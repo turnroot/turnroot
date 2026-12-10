@@ -96,6 +96,8 @@ namespace Turnroot.Utilities.AbstractScripts
 
         public UnityEvent IsInTopdownBattleViewChanged = new();
         private System.Action _onInterruptCompleted;
+        private System.Action _onPhaseIntroCompleted;
+        private bool _hasPlayedFirstPreTurn;
         private float _lastInterruptActivityTime;
         private bool _interruptIsWaitingForPlayerInput;
         private const float INTERRUPT_INACTIVITY_TIMEOUT = 60f;
@@ -193,6 +195,8 @@ namespace Turnroot.Utilities.AbstractScripts
             CurrentInterrupt = InterruptType.None;
             QueuedConversationData = null;
             _onInterruptCompleted = null;
+            _onPhaseIntroCompleted = null;
+            _hasPlayedFirstPreTurn = false;
             CurrentMiniBattleState = MiniBattleState.NoBattlePlayerInput;
             _lastInterruptActivityTime = 0f;
             _interruptIsWaitingForPlayerInput = false;
@@ -214,10 +218,27 @@ namespace Turnroot.Utilities.AbstractScripts
         {
             CurrentMiniBattleState = MiniBattleState.NoBattlePlayerInput;
             DisableBattleInput();
-            OnPlayerPreTurn?.Invoke();
+            if (_hasPlayedFirstPreTurn)
+            {
+                OnPreTurn?.Invoke();
+            }
+            else
+            {
+                _hasPlayedFirstPreTurn = true;
+                OnPreFirstTurn?.Invoke();
+            }
         }
 
-        public UnityEvent OnPlayerPreTurn = new();
+        public void BeginComputerControlledPhaseIntro(System.Action onCompleted)
+        {
+            CurrentMiniBattleState = MiniBattleState.NoBattlePlayerInput;
+            _onPhaseIntroCompleted = onCompleted;
+            DisableBattleInput();
+            OnPreTurn?.Invoke();
+        }
+
+        public UnityEvent OnPreFirstTurn = new();
+        public UnityEvent OnPreTurn = new();
 
         public void ProgressMiniBattleState()
         {
@@ -247,6 +268,13 @@ namespace Turnroot.Utilities.AbstractScripts
             {
                 ProcessQueuedInterrupt();
             }
+            else if (_onPhaseIntroCompleted != null)
+            {
+                CurrentMiniBattleState = MiniBattleState.NoBattlePlayerInput;
+                var onCompleted = _onPhaseIntroCompleted;
+                _onPhaseIntroCompleted = null;
+                onCompleted();
+            }
             else
             {
                 CurrentMiniBattleState = MiniBattleState.EnableBattlePlayerInput;
@@ -267,7 +295,7 @@ namespace Turnroot.Utilities.AbstractScripts
             // for now, just call it
             if (brain)
             {
-                OnPlayerPreTurn?.Invoke();
+                OnPreTurn?.Invoke();
             }
             DisableBattleInput();
         }
@@ -371,6 +399,14 @@ namespace Turnroot.Utilities.AbstractScripts
             if (segmentIndex < segments.Count)
             {
                 CurrentSegment?.onSegmentReached?.Invoke();
+
+                if (
+                    CurrentSegment?.stateId != null
+                    && CurrentSegment.stateId.EndsWith(BrainStateNames.PreBattle)
+                )
+                {
+                    _hasPlayedFirstPreTurn = false;
+                }
 
                 if (
                     CurrentSegment?.stateId != null

@@ -74,7 +74,16 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                     or BattlePhaseOrder.ThirdPartyPhaseStart
             )
             {
-                StartCoroutine(ExecuteAITurnCoroutine(activeUnit));
+                if (_currentRosterIndex == 0 && _sceneFlow != null)
+                {
+                    _sceneFlow.BeginComputerControlledPhaseIntro(() =>
+                        StartCoroutine(ExecuteAITurnCoroutine(activeUnit))
+                    );
+                }
+                else
+                {
+                    StartCoroutine(ExecuteAITurnCoroutine(activeUnit));
+                }
             }
 
             return OperationResult.Successful();
@@ -145,6 +154,15 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             }
 
             _unitsWithPendingMoveAnimation.Add(character.Id);
+            if (
+                targetPoint != null
+                && _currentPhaseOrder
+                    is BattlePhaseOrder.EnemyPhaseStart
+                        or BattlePhaseOrder.ThirdPartyPhaseStart
+            )
+            {
+                Brain?.cameraBrain.MoveCameraToPosition(targetPoint.CoordinatesInt);
+            }
         }
 
         private void HandleMoveAnimationCompleted(CharacterInstance character)

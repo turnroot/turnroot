@@ -138,6 +138,7 @@ namespace Turnroot.Gameplay.Brain
             if (_inputActions.Cancel?.WasPressedThisFrame() == true)
             {
                 Brain.Publish(new BattleContext.BattleInputCancelEvent());
+                HandleCancelInput();
                 return true;
             }
 

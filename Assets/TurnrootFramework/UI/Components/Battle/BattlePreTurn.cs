@@ -28,6 +28,8 @@ namespace Turnroot.UI.Components
         [HideInInspector]
         public BattleBrain battleBrain;
 
+        public GameObject[] onlyForFirstTurn;
+
         private void OnEnable()
         {
             if (battleBrain?.Brain != null)
@@ -73,7 +75,17 @@ namespace Turnroot.UI.Components
             UpdateTurnText();
         }
 
-        private void HandleBattleRoundStarted() => TurnNumber++;
+        private void HandleBattleRoundStarted()
+        {
+            TurnNumber++;
+            if (onlyForFirstTurn != null)
+            {
+                foreach (var obj in onlyForFirstTurn)
+                {
+                    obj.SetActive(TurnNumber == 1);
+                }
+            }
+        }
 
         public void Initialize(BattleBrain brain)
         {

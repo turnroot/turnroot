@@ -29,6 +29,7 @@ namespace Turnroot.Gameplay.Brain.Segments
             Brain.OnStateChanged += HandleStateChanged;
             Brain.OnBattleStarted += InitializeMapGrid;
             Brain.OnBattleStarted += HandleBattleStarted;
+            Brain.OnUnitTurnStarted += HandleUnitTurnStarted;
         }
 
         protected override void UnsubscribeFromBrainEvents()
@@ -37,6 +38,18 @@ namespace Turnroot.Gameplay.Brain.Segments
             Brain.OnStateChanged -= HandleStateChanged;
             Brain.OnBattleStarted -= InitializeMapGrid;
             Brain.OnBattleStarted -= HandleBattleStarted;
+            Brain.OnUnitTurnStarted -= HandleUnitTurnStarted;
+        }
+
+        private void HandleUnitTurnStarted(Turnroot.Characters.CharacterInstance unit)
+        {
+            if (
+                unit != null
+                && mapGrid != null
+            )
+            {
+                MoveCameraToPosition(unit.MapGridPosition);
+            }
         }
 
         public void InitializeMapGrid()

@@ -14,6 +14,9 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
 
         private void OnEnable()
         {
+            HubManager.SetCurrent(this);
+            _brain ??= Brain.Brain.Instance;
+
             if (ValidateRequired(InputProvider, nameof(InputProvider), nameof(OnEnable)))
             {
                 InputProvider.OnInput += HandleInput;
@@ -61,7 +64,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             ApplyLookPitch = GameplayPlayerSettings.Instance.ExploreVerticalTilt;
             gameDate = GameplayGeneralSettings.Instance.StartingGameDate;
 
-            _brain = Brain.Brain.Instance;
+            _brain ??= Brain.Brain.Instance;
 
             if (!ValidateRequired(_brain, nameof(_brain)))
             {

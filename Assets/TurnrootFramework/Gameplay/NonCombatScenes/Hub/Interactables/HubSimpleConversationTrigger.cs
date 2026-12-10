@@ -18,9 +18,14 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
         {
             _hubManager = HubManager.GetCurrent();
 
-            DisableIfNeeded();
             InitializeVisualMaterials();
             Hide();
+        }
+
+        private void Start()
+        {
+            _hubManager ??= HubManager.GetCurrent();
+            DisableIfNeeded();
         }
 
         private void DisableIfNeeded()
@@ -39,9 +44,12 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             if (!conversationPlayOnInteraction.CanRepeat)
             {
                 var conversationalBrain =
-                    _hubManager._brain?.conversationalBrain
-                    ?? Brain.Brain.Instance.conversationalBrain;
-                if (conversationalBrain.HasSeenConversation(conversationPlayOnInteraction))
+                    _hubManager?._brain?.conversationalBrain
+                    ?? Brain.Brain.Instance?.conversationalBrain;
+                if (
+                    conversationalBrain != null
+                    && conversationalBrain.HasSeenConversation(conversationPlayOnInteraction)
+                )
                 {
                     gameObject.SetActive(false);
                     return;
@@ -65,7 +73,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
 
             _isConversationActive = true;
             PlayPoiSelectSound();
-            _hubManager.SetInputMode(HubManager.HubInputMode.None);
+            _hubManager?.SetInputMode(HubManager.HubInputMode.None);
             Hide();
 
             controller.PlayConversationDirect(
@@ -77,7 +85,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
         private void OnConversationFinished()
         {
             _isConversationActive = false;
-            _hubManager.RevertToPreviousInputMode();
+            _hubManager?.RevertToPreviousInputMode();
 
             if (conversationPlayOnInteraction != null && !conversationPlayOnInteraction.CanRepeat)
             {

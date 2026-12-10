@@ -127,8 +127,6 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                     break;
                 case BattlePhaseOrder.PlayerPhaseEnd:
                     Brain.PublishPlayerPhaseEnded();
-                    // Notify scene flow to progress (handles interrupts before next phase)
-                    _sceneFlow?.ProgressMiniBattleState();
                     break;
                 case BattlePhaseOrder.EnemyPhaseStart:
                     Brain.PublishEnemyPhaseStarted();
