@@ -24,7 +24,11 @@ namespace Turnroot.Utilities
         )
             where T : class
         {
-            return value == null
+            var isNull =
+                value == null
+                || value is UnityEngine.Object unityObject && unityObject == null;
+
+            return isNull
                 ? OperationResult.Failure(
                     $"{paramName} is null",
                     caller,

@@ -40,6 +40,12 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
         {
             ClearRewardItems();
 
+            if (GoldRewardText != null)
+            {
+                GoldRewardText.text =
+                    battle.GoldReward > 0 ? $"{battle.GoldReward}G" : string.Empty;
+            }
+
             if (
                 ItemsRewardContainer == null
                 || ItemRewardLabelPrefab == null

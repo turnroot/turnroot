@@ -98,6 +98,7 @@ namespace Turnroot.Gameplay.Brain
             if (!result.Success)
             {
                 result.ErrorMessage.LogError();
+                Brain.battleBrain.IsInputEnabled = true;
             }
         }
 
