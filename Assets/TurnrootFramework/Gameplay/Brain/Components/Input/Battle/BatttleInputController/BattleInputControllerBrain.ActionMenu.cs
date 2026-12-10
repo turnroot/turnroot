@@ -7,6 +7,7 @@ using Turnroot.Skills.Nodes;
 using Turnroot.UI.Components.ListMenu;
 using Turnroot.UI.Components.Menu;
 using Turnroot.Utilities;
+using UnityEngine;
 
 namespace Turnroot.Gameplay.Brain
 {
@@ -329,8 +330,13 @@ namespace Turnroot.Gameplay.Brain
             Brain.battleBrain.IsInputEnabled = false;
 
             var menuEntry = Brain.uiBrain.battleActionSelectMenuLocation;
+            var menuPrefab = menuEntry?.prefab;
+            if (menuPrefab == null)
+            {
+                menuPrefab = Resources.Load<GameObject>("UI/BattleUnitSelectedMenu");
+            }
             var validation = OperationResultGuards.RequireNotNull(
-                menuEntry?.prefab,
+                menuPrefab,
                 "BattleActionSelectMenu prefab"
             );
             if (!validation.Success)
@@ -340,7 +346,7 @@ namespace Turnroot.Gameplay.Brain
 
             CloseActionMenu();
 
-            _currentActionMenu = Instantiate(menuEntry.prefab);
+            _currentActionMenu = Instantiate(menuPrefab);
             var battleSelectAction =
                 _currentActionMenu.GetComponent<UI.Components.BattleSelectAction>();
 

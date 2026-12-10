@@ -28,12 +28,12 @@ namespace Turnroot.Gameplay.Maps
         [InfoBox(
             "Models hidden in top-down view (roofs, trees, etc). Visible during combat animations"
         )]
-        public GameObject[] HideOnTopDownLayerModels;
+        public GameObject[] HideOnTopDownLayerModels = Array.Empty<GameObject>();
 
         [InfoBox(
             "Models that are only visible in top-down view (e.g. tree bases). Hidden during combat animations"
         )]
-        public GameObject[] ShowOnTopDownLayerModels;
+        public GameObject[] ShowOnTopDownLayerModels = Array.Empty<GameObject>();
 
         [Header("Player Team Spawn Points"), HorizontalLine(color: EColor.Yellow)]
         public List<Vector2Int> PlayerTeamSpawnPoints = new();

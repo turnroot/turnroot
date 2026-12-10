@@ -74,15 +74,21 @@ namespace Turnroot.Utilities.AbstractScripts
             }
             else
             {
-                var ObjectsToToggleVisibility = grid.HideOnTopDownLayerModels;
-                foreach (var obj in ObjectsToToggleVisibility)
+                var objectsToHideInTopDown = grid.HideOnTopDownLayerModels;
+                if (objectsToHideInTopDown != null)
                 {
-                    obj?.SetActive(!_isInTopdownBattleView);
+                    foreach (var obj in objectsToHideInTopDown)
+                    {
+                        obj?.SetActive(!_isInTopdownBattleView);
+                    }
                 }
                 var objectsToToggleVisibilityOn = grid.ShowOnTopDownLayerModels;
-                foreach (var obj in objectsToToggleVisibilityOn)
+                if (objectsToToggleVisibilityOn != null)
                 {
-                    obj?.SetActive(_isInTopdownBattleView);
+                    foreach (var obj in objectsToToggleVisibilityOn)
+                    {
+                        obj?.SetActive(_isInTopdownBattleView);
+                    }
                 }
             }
             return OperationResult.Successful();

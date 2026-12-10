@@ -19,7 +19,7 @@ namespace Turnroot.UI.Components
             ActionButtonPrefab =
                 ActionButtonPrefab != null
                     ? ActionButtonPrefab
-                    : Resources.Load<GameObject>("UI/BattleSelectActionButton");
+                    : Resources.Load<GameObject>("UI/BattleActionMenuSingleAction");
         }
 
         private OperationResult SetTextOnInstance(GameObject instance, string text)
@@ -103,4 +103,3 @@ namespace Turnroot.UI.Components
         }
     }
 }
-

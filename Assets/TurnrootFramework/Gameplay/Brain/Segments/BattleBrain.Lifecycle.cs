@@ -32,7 +32,12 @@ namespace Turnroot.Gameplay.Brain
             // Start in initializing mode (prevents premature snapshots)
             IsInitializing = true;
 
-            InitializeBattleRosters();
+            var rosterResult = InitializeBattleRosters();
+            if (!rosterResult.Success)
+            {
+                $"BattleBrain: Failed to initialize rosters: {rosterResult.ErrorMessage}".LogError();
+                return;
+            }
             Brain.PublishBattleObjectSet(BattleObject);
             Brain.PublishBattleStarted();
             ClearUnitBattleState();
