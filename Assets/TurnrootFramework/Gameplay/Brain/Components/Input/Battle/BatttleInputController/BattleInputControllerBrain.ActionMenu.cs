@@ -184,8 +184,7 @@ namespace Turnroot.Gameplay.Brain
         private void HandleStorehouseAction()
         {
             // TODO: Implement storehouse action
-            CloseActionMenu();
-            _playerTurnFlow.ActionChosen(PlayerTurnStates.StorehouseActionChosen);
+            "Storehouse action is not implemented yet.".LogWarning();
         }
 
         private void HandleMountAction()
@@ -197,6 +196,7 @@ namespace Turnroot.Gameplay.Brain
             Brain.PublishBattleUnitMounts(BattleContext.Unit.UnitInstance);
             CloseActionMenu();
             _playerTurnFlow.ActionChosen(PlayerTurnStates.MountActionChosen);
+            ReturnFromImmediateAction();
         }
 
         private void HandleDismountAction()
@@ -204,6 +204,20 @@ namespace Turnroot.Gameplay.Brain
             Brain.PublishBattleUnitDismounts(BattleContext.Unit.UnitInstance);
             CloseActionMenu();
             _playerTurnFlow.ActionChosen(PlayerTurnStates.DismountActionChosen);
+            ReturnFromImmediateAction();
+        }
+
+        private void ReturnFromImmediateAction()
+        {
+            var result = _playerTurnFlow.SpecialTurnReset();
+            if (!result.Success)
+            {
+                result.ErrorMessage.LogWarning();
+                return;
+            }
+
+            Brain.battleBrain.IsInputEnabled = true;
+            Brain.PublishPlayerControlledUnitActivated(BattleContext.Unit.UnitInstance);
         }
 
         private void HandleHealAction()
@@ -246,8 +260,7 @@ namespace Turnroot.Gameplay.Brain
         private void HandleStealAction()
         {
             // TODO: Implement logic for steal action
-            CloseActionMenu();
-            Brain.battleBrain.IsInputEnabled = true;
+            "Steal action is not implemented yet.".LogWarning();
         }
 
         public void HandleActionMenuBack()
