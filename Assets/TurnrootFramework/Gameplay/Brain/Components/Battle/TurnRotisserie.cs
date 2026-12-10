@@ -53,6 +53,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         // active unit until its movement/swap visuals are done.
         private readonly HashSet<string> _unitsWithPendingMoveAnimation = new();
         private readonly HashSet<string> _unitsWithPendingSwapAnimation = new();
+        private readonly HashSet<string> _completedPlayerTurnUnitIds = new();
         private string _pendingEndTurnUnitIdAwaitingAnimation;
 
         #endregion
@@ -78,6 +79,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
             _unitsWithPendingMoveAnimation.Clear();
             _unitsWithPendingSwapAnimation.Clear();
+            _completedPlayerTurnUnitIds.Clear();
             _pendingEndTurnUnitIdAwaitingAnimation = null;
             _sceneFlow = null;
         }
@@ -89,12 +91,37 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             _currentRosterIndex = -1;
             _unitsWithPendingMoveAnimation.Clear();
             _unitsWithPendingSwapAnimation.Clear();
+            _completedPlayerTurnUnitIds.Clear();
             _pendingEndTurnUnitIdAwaitingAnimation = null;
             _sceneFlow = FindFirstObjectByType<Utilities.AbstractScripts.BattleSceneFlow>();
         }
 
         private void HandleUnitTurnAdvanceRequested(CharacterInstance unit)
         {
+            if (
+                unit != null
+                && _currentPhaseOrder == BattlePhaseOrder.PlayerPhaseStart
+                && Context?.Unit?.UnitInstance == unit
+            )
+            {
+                _completedPlayerTurnUnitIds.Add(unit.Id);
+
+                var remainingUnits = GetCurrentRosterUnits()
+                    .Where(candidate => !_completedPlayerTurnUnitIds.Contains(candidate.Id))
+                    .ToList();
+
+                if (remainingUnits.Count == 0)
+                {
+                    AdvanceToNextFactionPhase();
+                }
+                else
+                {
+                    battleBrain?.playerTurnFlow?.BeginNextUnitSelection();
+                }
+
+                return;
+            }
+
             // Handle EndTurn for all factions. For AI/NPC turns, defer advancement until
             // the active unit's movement/swap visuals complete.
             var active = GetActiveUnit();
@@ -118,6 +145,11 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
             AdvanceToNextUnitOrPhase();
         }
+
+        public bool CanPlayerUnitAct(CharacterInstance unit) =>
+            unit != null
+            && _currentPhaseOrder == BattlePhaseOrder.PlayerPhaseStart
+            && !_completedPlayerTurnUnitIds.Contains(unit.Id);
 
         #endregion
 

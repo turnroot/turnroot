@@ -334,10 +334,22 @@ namespace Turnroot.Gameplay.Brain
                 case PlayerTurnStates.Inactive:
                     break;
                 case PlayerTurnStates.NoUnitSelected:
-                    if (unitAtCursor != null && BattleContext.IsPlayerControlledUnit(unitAtCursor))
+                    if (
+                        unitAtCursor != null
+                        && BattleContext.IsPlayerControlledUnit(unitAtCursor)
+                        && (Brain.battleBrain.turnRotisserie?.CanPlayerUnitAct(unitAtCursor) ?? true)
+                    )
                     {
                         _playerTurnFlow.SelectUnit(unitAtCursor);
                         ChangeSelectedUnit(unitAtCursor);
+                    }
+                    else if (
+                        unitAtCursor != null
+                        && BattleContext.IsPlayerControlledUnit(unitAtCursor)
+                    )
+                    {
+                        $"{unitAtCursor.CharacterTemplate.DisplayName} has already acted this player phase."
+                            .LogInfo();
                     }
                     else
                     {

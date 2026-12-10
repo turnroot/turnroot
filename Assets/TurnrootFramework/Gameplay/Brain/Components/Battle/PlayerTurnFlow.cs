@@ -133,6 +133,14 @@ namespace Turnroot.Gameplay.Brain.Components.Battle
 
         public void DeselectUnit() => TransitionAndPublish(PlayerTurnStates.NoUnitSelected);
 
+        public void BeginNextUnitSelection()
+        {
+            if (GetCurrentState() == PlayerTurnStates.UnitTurnEnded)
+            {
+                TransitionAndPublish(PlayerTurnStates.NoUnitSelected);
+            }
+        }
+
         public void ActionChosen(PlayerTurnStates actionState) => TransitionAndPublish(actionState);
 
         /// <summary>

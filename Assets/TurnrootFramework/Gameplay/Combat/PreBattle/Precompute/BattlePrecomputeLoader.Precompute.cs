@@ -41,7 +41,9 @@ namespace Turnroot.Gameplay.Combat.Precompute
             }
 
             _precomputeStarted = true;
-            _loadingController?.Initialize(); // Ensure loading UI is initialized before adding progress
+            // The precompute-completed event advances the battle flow. Do not let a
+            // percentage counter advance it early while the coroutine still has work.
+            _loadingController?.Initialize(progressSceneFlowOnCompletion: false);
 
             var context = GetBattleContext();
 
@@ -285,7 +287,6 @@ namespace Turnroot.Gameplay.Combat.Precompute
         private void CompleteWithMinimalProgressAndNotify()
         {
             CompleteWithMinimalProgress();
-            _brain.PublishPrecomputeCompleted();
         }
 
         private IEnumerator ProcessUnit(

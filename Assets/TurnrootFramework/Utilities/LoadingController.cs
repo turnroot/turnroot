@@ -15,6 +15,7 @@ namespace Turnroot.Gameplay.Brain
 
         // guard so we only fire the scene flow once when we first hit 100%
         private bool _completionTriggered = false;
+        private bool _progressSceneFlowOnCompletion = true;
 
         protected int LoadingPercentage =>
             TotalToLoad == 0 ? 0 : (int)((float)LoadedAmount / TotalToLoad * 100);
@@ -55,7 +56,12 @@ namespace Turnroot.Gameplay.Brain
 
         private void CheckCompletion()
         {
-            if (TotalToLoad > 0 && LoadedAmount >= TotalToLoad && !_completionTriggered)
+            if (
+                _progressSceneFlowOnCompletion
+                && TotalToLoad > 0
+                && LoadedAmount >= TotalToLoad
+                && !_completionTriggered
+            )
             {
                 _completionTriggered = true;
                 var flow = GetDynamicSceneFlow();
@@ -87,11 +93,12 @@ namespace Turnroot.Gameplay.Brain
             ReportProgress();
         }
 
-        public void Initialize()
+        public void Initialize(bool progressSceneFlowOnCompletion = true)
         {
             LoadedAmount = 0;
             TotalToLoad = 0;
             _completionTriggered = false;
+            _progressSceneFlowOnCompletion = progressSceneFlowOnCompletion;
             ReportProgress();
         }
 
