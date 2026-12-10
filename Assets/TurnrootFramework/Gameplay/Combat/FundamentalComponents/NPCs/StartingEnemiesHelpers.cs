@@ -88,6 +88,17 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
 
         private OperationResult EnsureAndSpawnEnemyInstance(GenericEnemyStartingPlacement placement)
         {
+            if (
+                EnemyInstancesByStartingPlacement != null
+                && EnemyInstancesByStartingPlacement.TryGetValue(placement, out var existing)
+                && existing != null
+                && existing.WasSpawnedDuringBattle
+            )
+            {
+                battleGameObject.Context.EnsureUnitIsParticipant(existing);
+                return OperationResult.Successful();
+            }
+
             var ltm = battleGameObject.Brain.ltm;
 
             var factory = new CharacterFactory(ltm);
@@ -136,6 +147,17 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
             UniqueEnemyStartingPlacement placement
         )
         {
+            if (
+                UniqueEnemyInstancesByStartingPlacement != null
+                && UniqueEnemyInstancesByStartingPlacement.TryGetValue(placement, out var existing)
+                && existing != null
+                && existing.WasSpawnedDuringBattle
+            )
+            {
+                battleGameObject.Context.EnsureUnitIsParticipant(existing);
+                return OperationResult.Successful();
+            }
+
             var ltm = battleGameObject.Brain.ltm;
             var factory = new CharacterFactory(ltm);
             var persistentInstance = factory.CreateOrRecall(placement.Enemy);

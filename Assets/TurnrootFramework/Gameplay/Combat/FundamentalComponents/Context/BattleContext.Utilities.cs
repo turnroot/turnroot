@@ -156,7 +156,15 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             }
 
             var parts = Participants;
-            if (parts.GetAllUnits().Contains(unit))
+            if (
+                parts.GetAllUnits().Any(existing =>
+                    existing != null
+                    && (
+                        ReferenceEquals(existing, unit)
+                        || !string.IsNullOrEmpty(unit.Id) && existing.Id == unit.Id
+                    )
+                )
+            )
             {
                 return; // already registered
             }

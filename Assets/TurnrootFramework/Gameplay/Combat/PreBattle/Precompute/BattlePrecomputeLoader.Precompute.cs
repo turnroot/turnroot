@@ -219,12 +219,6 @@ namespace Turnroot.Gameplay.Combat.Precompute
         private void InitializeEnemySupervisor(EnemySupervisor enemySupervisor)
         {
             enemySupervisor.CurrentDifficulty = GameplayPlayerSettings.Instance.GameDifficulty;
-            enemySupervisor.EnemyInstancesByStartingPlacement =
-                new System.Collections.Generic.Dictionary<
-                    EnemySupervisor.GenericEnemyStartingPlacement,
-                    Characters.CharacterInstance
-                >();
-
             EnsureBattleSeed();
             var result = enemySupervisor.InitializePreBattleEnemies();
             if (!result.Success)
