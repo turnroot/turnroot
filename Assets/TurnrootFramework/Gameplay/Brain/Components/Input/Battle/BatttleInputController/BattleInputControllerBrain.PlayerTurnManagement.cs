@@ -35,6 +35,14 @@ namespace Turnroot.Gameplay.Brain
                     HandleAttackActionChoosingTargetState();
                     break;
 
+                case PlayerTurnStates.UseItemActionChosenChoosingItem:
+                case PlayerTurnStates.HealActionChosenChoosingTarget:
+                case PlayerTurnStates.TalkActionChosenChoosingTarget:
+                case PlayerTurnStates.TradeActionChosenChoosingTarget:
+                case PlayerTurnStates.SupportActionChosenChoosingTarget:
+                    Brain.battleBrain.IsInputEnabled = true;
+                    break;
+
                 case PlayerTurnStates.ChoosingActionAfterMove:
                     HandleChoosingActionState();
                     break;
@@ -80,6 +88,7 @@ namespace Turnroot.Gameplay.Brain
 
         private void HandleAttackActionChoosingTargetState()
         {
+            Brain.battleBrain.IsInputEnabled = true;
             var attackPositions = GetValidAttackCoordinates();
             _tileHighlighter.HighlightTiles(attackPositions, TileHighlighter.HighlightType.Attack);
             Brain.cursorBrain.SetAllowedPositions(attackPositions);

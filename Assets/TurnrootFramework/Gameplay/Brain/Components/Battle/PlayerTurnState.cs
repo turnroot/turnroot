@@ -95,6 +95,8 @@ namespace Turnroot.Gameplay.Brain.Components.Battle
                 PlayerTurnStates.TradeActionChosenChoosingTarget,
                 PlayerTurnStates.SupportActionChosenChoosingTarget,
                 PlayerTurnStates.DismountActionChosen,
+                PlayerTurnStates.MountActionChosen,
+                PlayerTurnStates.StorehouseActionChosen,
             },
             [PlayerTurnStates.WaitActionChosen] = new()
             {
