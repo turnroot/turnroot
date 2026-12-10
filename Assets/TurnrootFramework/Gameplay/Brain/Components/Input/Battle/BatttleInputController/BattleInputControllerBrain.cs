@@ -341,8 +341,8 @@ namespace Turnroot.Gameplay.Brain
                         && (Brain.battleBrain.turnRotisserie?.CanPlayerUnitAct(unitAtCursor) ?? true)
                     )
                     {
-                        _playerTurnFlow.SelectUnit(unitAtCursor);
                         ChangeSelectedUnit(unitAtCursor);
+                        _playerTurnFlow.SelectUnit(unitAtCursor);
                     }
                     else if (
                         unitAtCursor != null
@@ -354,7 +354,8 @@ namespace Turnroot.Gameplay.Brain
                     }
                     else
                     {
-                        OpenActionMenu();
+                        // An action menu requires a selected unit. Empty-space confirm
+                        // while no unit is selected is intentionally a no-op.
                     }
                     break;
                 case PlayerTurnStates.UnitSelected:

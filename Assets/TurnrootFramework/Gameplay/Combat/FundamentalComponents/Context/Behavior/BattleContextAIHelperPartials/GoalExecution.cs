@@ -201,15 +201,26 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 unit == null
                 || goal.Destination == null
                 || tileHighlighter == null
-                || !_reusableMoveTiles.ContainsKey(goal.Destination)
             )
             {
+                LogVerbose(
+                    "Movement preview skipped because the active unit, destination, or tile highlighter was unavailable."
+                );
+                return false;
+            }
+
+            if (!_reusableMoveTiles.ContainsKey(goal.Destination))
+            {
+                LogVerbose(
+                    $"Movement preview skipped because destination {goal.Destination.CoordinatesInt} is not in the reachable tile cache."
+                );
                 return false;
             }
 
             var start = unit.UnitPositionToMapGridPoint(unit.MapGridPosition, _context.MapGrid);
             if (start == null)
             {
+                LogVerbose("Movement preview skipped because the unit start tile was unavailable.");
                 return false;
             }
 
@@ -220,6 +231,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             );
             if (pathPoints == null || pathPoints.Count == 0)
             {
+                LogVerbose("Movement preview skipped because no path was found.");
                 return false;
             }
 

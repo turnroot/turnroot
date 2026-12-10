@@ -104,11 +104,6 @@ namespace Turnroot.Gameplay.Brain
                 return;
             }
 
-            if (BattleContext.Unit.UnitInstance == unit)
-            {
-                return;
-            }
-
             BattleContext.Unit.UnitInstance = unit;
             if (BattleContext.Flags?.ActiveUnitFlags == null)
             {
@@ -116,7 +111,6 @@ namespace Turnroot.Gameplay.Brain
             }
 
             BattleContext.Flags.ActiveUnitFlags.Unit = unit;
-            Brain.PublishPlayerControlledUnitActivated(unit);
             ComputeValidTiles(unit);
 
             // Update adjacency and targets in range for the newly selected unit

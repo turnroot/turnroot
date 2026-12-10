@@ -1138,6 +1138,22 @@ namespace Turnroot.Characters.Editor
                 );
                 y += EditorGUIUtility.singleLineHeight + 2;
             }
+            var verboseLoggingProp = property.FindPropertyRelative("VerboseLogging");
+            if (verboseLoggingProp != null)
+            {
+                Rect verboseLoggingRect = new Rect(
+                    position.x,
+                    y,
+                    position.width,
+                    EditorGUIUtility.singleLineHeight
+                );
+                EditorGUI.PropertyField(
+                    verboseLoggingRect,
+                    verboseLoggingProp,
+                    new GUIContent("Verbose AI Logging")
+                );
+                y += EditorGUIUtility.singleLineHeight + 2;
+            }
 
             EditorGUI.indentLevel = indent;
             EditorGUI.EndProperty();
@@ -1148,7 +1164,7 @@ namespace Turnroot.Characters.Editor
             // no longer need extra space for info box; keep fixed rows only
             float height = EditorGUIUtility.singleLineHeight + 2; // preset
             height += (EditorGUIUtility.singleLineHeight + 2) * 5; // sliders
-            height += (EditorGUIUtility.singleLineHeight + 2) * 2; // movement/attack fields
+            height += (EditorGUIUtility.singleLineHeight + 2) * 3; // movement/attack/logging fields
             return height;
         }
 
