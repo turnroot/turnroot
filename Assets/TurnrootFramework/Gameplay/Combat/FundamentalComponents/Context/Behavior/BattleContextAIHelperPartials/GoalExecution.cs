@@ -1,4 +1,6 @@
+using System.Collections;
 using System.Collections.Generic;
+using Turnroot.GameSettings;
 using Turnroot.Utilities;
 using UnityEngine;
 
@@ -39,18 +41,30 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             if (potentialGoals.Count > 0)
             {
                 potentialGoals.Sort((a, b) => b.UtilityScore.CompareTo(a.UtilityScore));
+                LogGoalRanking("before formation bonus", potentialGoals);
 
                 //5. Add formation bonus to team-oriented units
                 ApplyFormationBonus(potentialGoals);
+                potentialGoals.Sort((a, b) => b.UtilityScore.CompareTo(a.UtilityScore));
+                LogGoalRanking("after formation bonus", potentialGoals);
 
                 // 6. Choose and execute the best goal- choose (weighted) from top 3 randomly
 
                 var chosenGoal = SelectWeightedGoal(potentialGoals);
 
-                ExecuteChosenGoal(chosenGoal);
+                var battleBrain = _context.Brain?.battleBrain;
+                if (battleBrain != null)
+                {
+                    battleBrain.StartCoroutine(ExecuteChosenGoalRoutine(chosenGoal));
+                }
+                else
+                {
+                    ExecuteChosenGoal(chosenGoal);
+                }
             }
             else
             {
+                LogVerbose("No goals were generated; ending the unit turn.");
                 _context.CompleteActiveUnitTurn();
             }
         }
@@ -132,12 +146,95 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         private void ExecuteChosenGoal(AIGoal chosenGoal)
         {
             LogChosenGoal(chosenGoal);
+            ShowGoalPath(chosenGoal);
+            ExecuteGoal(chosenGoal, _context);
+        }
+
+        private IEnumerator ExecuteChosenGoalRoutine(AIGoal chosenGoal)
+        {
+            LogChosenGoal(chosenGoal);
+            bool pathShown = ShowGoalPath(chosenGoal);
+            if (pathShown)
+            {
+                float delay =
+                    GameplayGeneralSettings.Instance?.EnemyMovementPreviewDelay ?? 0.5f;
+                if (delay > 0f)
+                {
+                    yield return new WaitForSeconds(delay);
+                }
+            }
 
             ExecuteGoal(chosenGoal, _context);
         }
 
         private void LogChosenGoal(AIGoal g) =>
-            $"AI Chose Goal: {g.Type} with Utility: {g.UtilityScore}, Action: {g.ActionToTake}, Tile: {g.Destination?.CoordinatesInt}, Target: {g.Target?.Id}".LogInfo();
+            LogVerbose(
+                $"Selected {g.Type}; utility={g.UtilityScore:F2}; action={g.ActionToTake}; "
+                    + $"tile={g.Destination?.CoordinatesInt}; target={g.Target?.Id ?? "none"}."
+            );
+
+        private void LogGoalRanking(string label, List<AIGoal> goals)
+        {
+            if (!BehaviorSettings.VerboseLogging)
+            {
+                return;
+            }
+
+            int displayed = Mathf.Min(goals.Count, 10);
+            for (int i = 0; i < displayed; i++)
+            {
+                var goal = goals[i];
+                LogVerbose(
+                    $"Rank {i + 1}/{goals.Count} {label}: {goal.Type}, "
+                        + $"utility={goal.UtilityScore:F2}, tile={goal.Destination?.CoordinatesInt}, "
+                        + $"target={goal.Target?.Id ?? "none"}."
+                );
+            }
+        }
+
+        private bool ShowGoalPath(AIGoal goal)
+        {
+            var unit = _context.Unit?.UnitInstance;
+            var tileHighlighter = _context.Brain?.battleBrain?.BattleObject?.TileHighlighter;
+            if (
+                unit == null
+                || goal.Destination == null
+                || tileHighlighter == null
+                || !_reusableMoveTiles.ContainsKey(goal.Destination)
+            )
+            {
+                return false;
+            }
+
+            var start = unit.UnitPositionToMapGridPoint(unit.MapGridPosition, _context.MapGrid);
+            if (start == null)
+            {
+                return false;
+            }
+
+            var pathPoints = new AStarModified().GetPathThroughReachable(
+                start,
+                goal.Destination,
+                _reusableMoveTiles
+            );
+            if (pathPoints == null || pathPoints.Count == 0)
+            {
+                return false;
+            }
+
+            var path = new List<Vector2Int> { start.CoordinatesInt };
+            foreach (var point in pathPoints)
+            {
+                if (point.CoordinatesInt != start.CoordinatesInt)
+                {
+                    path.Add(point.CoordinatesInt);
+                }
+            }
+
+            tileHighlighter.HighlightPath(path);
+            LogVerbose($"Showing movement path with {Mathf.Max(0, path.Count - 1)} step(s).");
+            return true;
+        }
 
         private void EnsureTilesAreComputed()
         {

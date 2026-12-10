@@ -13,28 +13,40 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
     {
         private void ChooseEvaluations(List<AIGoal> potentialGoals)
         {
+            LogVerbose("Starting goal evaluation.");
             PublishUnitEmotion(CharacterInstance.BattleEmotion.Neutral);
 
             bool shouldProceed = true;
             modifiedBehaviorSettings = BehaviorSettings.Clone();
 
             ApplyCriticalSituationalModifiers(potentialGoals, ref shouldProceed);
+            LogEvaluationCount("critical situational modifiers", potentialGoals.Count);
 
             ApplySituationalBehaviorModifiers(ref modifiedBehaviorSettings, ref shouldProceed);
+            LogVerbose(
+                $"Situational behavior: bloodthirst/greed={modifiedBehaviorSettings.BloodthirstGreed:F2}, "
+                    + $"brash/wary={modifiedBehaviorSettings.BrashWary:F2}, "
+                    + $"mindless/cunning={modifiedBehaviorSettings.MindlessCunning:F2}, "
+                    + $"selfish/selfless={modifiedBehaviorSettings.SelfishSelfless:F2}, "
+                    + $"soldier/lone wolf={modifiedBehaviorSettings.SoldierLoneWolf:F2}"
+            );
 
             EvaluateGreedAndTreasure(
                 potentialGoals,
                 ref modifiedBehaviorSettings,
                 ref shouldProceed
             );
+            LogEvaluationCount("greed/treasure", potentialGoals.Count);
 
             EvaluateStandardArchetypeGoals(
                 potentialGoals,
                 modifiedBehaviorSettings,
                 ref shouldProceed
             );
+            LogEvaluationCount("standard archetype", potentialGoals.Count);
 
             EvaluatePositioningGoalsIfNeeded(potentialGoals, modifiedBehaviorSettings);
+            LogEvaluationCount("positioning", potentialGoals.Count);
 
             // Protect allies / heal allies / explore
             EvaluateSupportAndExplorationGoals(
@@ -42,8 +54,10 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 modifiedBehaviorSettings,
                 ref shouldProceed
             );
+            LogEvaluationCount("support/exploration", potentialGoals.Count);
 
             EvaluateAdvancedGoals(potentialGoals, modifiedBehaviorSettings, ref shouldProceed);
+            LogEvaluationCount("advanced", potentialGoals.Count);
         }
 
         private void ApplyCriticalSituationalModifiers(
@@ -64,8 +78,24 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             }
         }
 
-        private void LogUnitInfo(string message) =>
-            $"{message} for unit {_context.Unit.UnitInstance.Id}.".LogInfo();
+        private void LogUnitInfo(string message)
+        {
+            if (BehaviorSettings.VerboseLogging)
+            {
+                $"{message} for unit {_context.Unit.UnitInstance.Id}.".LogInfo();
+            }
+        }
+
+        private void LogEvaluationCount(string stage, int count) =>
+            LogVerbose($"After {stage}: {count} candidate goal(s).");
+
+        private void LogVerbose(string message)
+        {
+            if (BehaviorSettings.VerboseLogging)
+            {
+                $"AI verbose [{_context.Unit.UnitInstance.Id}]: {message}".LogInfo();
+            }
+        }
 
         private void PublishUnitEmotion(CharacterInstance.BattleEmotion emotion) =>
             _context.Brain.PublishUnitBattleEmotionChanged(_context.Unit.UnitInstance, emotion);

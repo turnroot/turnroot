@@ -196,6 +196,11 @@ namespace Turnroot.GameSettings
         [BoxGroup("Audio")]
         public float FootstepIntervalScale = 0.5f;
 
+        [BoxGroup("AI")]
+        [Min(0f)]
+        [Tooltip("Time the selected enemy movement path remains visible before movement begins.")]
+        public float EnemyMovementPreviewDelay = 0.5f;
+
         public float GetFootstepInterval(float movementSpeed) =>
             Mathf.Max(
                 FootstepIntervalScale / Mathf.Max(movementSpeed, 0.01f),

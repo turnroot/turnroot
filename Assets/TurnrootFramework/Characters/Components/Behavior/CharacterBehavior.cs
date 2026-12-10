@@ -12,6 +12,7 @@ namespace Turnroot.Characters.Components.Behavior
     {
         public bool MovementDisabled;
         public bool AttackDisabled;
+        public bool VerboseLogging;
 
         [SerializeField, Range(0f, 1f)]
         public float SoldierLoneWolf;
@@ -46,6 +47,7 @@ namespace Turnroot.Characters.Components.Behavior
             {
                 MovementDisabled = MovementDisabled,
                 AttackDisabled = AttackDisabled,
+                VerboseLogging = VerboseLogging,
                 SoldierLoneWolf = SoldierLoneWolf,
                 MindlessCunning = MindlessCunning,
                 SelfishSelfless = SelfishSelfless,

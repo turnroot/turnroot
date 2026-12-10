@@ -36,8 +36,21 @@ namespace Turnroot.Gameplay.Brain
                 AnimateAlongSplinePath(
                     character,
                     path,
-                    clearTileHighlights: true,
-                    onComplete: () => Brain.PublishMoveAnimationCompleted(character)
+                    clearTileHighlights: Brain.battleBrain.BattleObject.Context.IsPlayerControlledUnit(
+                        character
+                    ),
+                    onComplete: () =>
+                    {
+                        if (
+                            !Brain.battleBrain.BattleObject.Context.IsPlayerControlledUnit(
+                                character
+                            )
+                        )
+                        {
+                            Brain.battleBrain.BattleObject.TileHighlighter.ClearPathPreview();
+                        }
+                        Brain.PublishMoveAnimationCompleted(character);
+                    }
                 )
             );
         }
