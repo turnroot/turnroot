@@ -378,7 +378,7 @@ namespace Turnroot.Utilities.AbstractScripts
                 )
                 {
                     StartPreLoading?.Invoke();
-                    loadingController?.Initialize();
+                    loadingController?.Initialize(progressSceneFlowOnCompletion: false);
                 }
             }
         }

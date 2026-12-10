@@ -26,7 +26,10 @@ namespace Turnroot.Gameplay.Brain
 
                 ApplyMaterials(unit);
 
-                SetBlendshapes(unit);
+                if (unit.CharacterTemplate.IsUnique) // generic units don't have blendshapes
+                {
+                    SetBlendshapes(unit);
+                }
             }
 
             SetupWalkAnimation(model, unit);

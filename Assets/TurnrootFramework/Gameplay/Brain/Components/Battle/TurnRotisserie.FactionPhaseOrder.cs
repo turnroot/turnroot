@@ -108,6 +108,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             {
                 // Notify end of previous round, increment battle turn counter, then notify start of new round
                 PublishBattleRoundEnded();
+                _completedPlayerTurnUnitIds.Clear();
                 battleBrain?.IncrementTurnNumber();
                 PublishBattleRoundStarted();
             }
