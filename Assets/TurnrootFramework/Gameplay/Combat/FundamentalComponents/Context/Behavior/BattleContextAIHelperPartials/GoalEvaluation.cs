@@ -241,7 +241,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             var NoEnemiesCrossRowOrColumnConditions =
                 new List<NoEnemiesCrossRowOrColumnBattleCondition>();
             var NoEnemyReachesTileConditions = new List<NoEnemyReachesTilesBattleCondition>();
-            foreach (var condition in BattleConditions)
+            foreach (var condition in BattleConditions ?? System.Array.Empty<BattleCondition>())
             {
                 if (condition is NoEnemiesCrossRowOrColumnBattleCondition necc)
                 {

@@ -11,6 +11,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         private void EvaluateExploreVillagesGoals(List<AIGoal> goals, CharacterBehavior behavior)
         {
             float BestUtility = 0f; // This one just adds the best one instead of top 3
+            AIGoal bestGoal = default;
+            bool hasBestGoal = false;
             var allVillageFeaturePoints = _context.MapGrid.GetAllGridPointsByFeatureType(
                 FeatureType.Village
             );
@@ -29,18 +31,22 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                     if (utility > BestUtility)
                     {
                         BestUtility = utility;
-                        goals.Add(
-                            new AIGoal
-                            {
-                                Type = AIGoal.GoalType.ExploreVillages,
-                                UtilityScore = utility,
-                                Target = null,
-                                Destination = villagePoint,
-                                ActionToTake = AIGoal.Action.Feature,
-                            }
-                        );
+                        bestGoal = new AIGoal
+                        {
+                            Type = AIGoal.GoalType.ExploreVillages,
+                            UtilityScore = utility,
+                            Target = null,
+                            Destination = villagePoint,
+                            ActionToTake = AIGoal.Action.Feature,
+                        };
+                        hasBestGoal = true;
                     }
                 }
+            }
+
+            if (hasBestGoal)
+            {
+                goals.Add(bestGoal);
             }
         }
 

@@ -24,20 +24,33 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
         // Context dependent bools
         private bool WasDamagedThisTurn;
-        private bool AllyDiedLastTurn;
+        private bool _playerAllyDiedLastTurn;
+        private bool _enemyAllyDiedLastTurn;
+        private bool _thirdPartyAllyDiedLastTurn;
+        private bool AllyDiedLastTurn =>
+            _context.Unit?.UnitInstance switch
+            {
+                var unit when _context.Participants.Allies.Contains(unit) =>
+                    _playerAllyDiedLastTurn,
+                var unit when _context.Participants.Enemies.Contains(unit) =>
+                    _enemyAllyDiedLastTurn,
+                var unit when _context.Participants.ThirdParty.Contains(unit) =>
+                    _thirdPartyAllyDiedLastTurn,
+                _ => false,
+            };
         private CharacterInstance LastAttackerThisTurn;
 
         // Computed situational states
         private bool IsWounded =>
-            _context
-                .Unit.UnitInstance.GetBoundedStat(Characters.Stats.BoundedStatType.Health)
-                .Current < ((MindlessCunning / 2.5f) + .1f);
+            _context.Unit.UnitInstance.GetHealthPercentage()
+            <= ((MindlessCunning / 2.5f) + 0.1f);
 
         private bool IsSurrounded =>
             _context.Participants.AdjacentUnits.GetAdjacentTrueEnemyCount(_context)
             >= (SoldierLoneWolf >= .6f ? 2 : 3);
 
         private Vector2Int LastTurnPosition;
+        private string _tilesCachedForUnitId;
 
         private Vector2Int CurrentTurnPosition => _context.Unit.UnitInstance.MapGridPosition;
         private bool HasMovedSinceLastTurn => LastTurnPosition != CurrentTurnPosition;
@@ -117,6 +130,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             {
                 _context.Brain.OnUnitTurnEnded += HandleUnitTurnEnded;
                 _context.Brain.OnLastAttackerSet += HandleLastAttackerSet;
+                _context.Brain.OnUnitDefeated += HandleUnitDefeated;
             }
         }
 
@@ -126,6 +140,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             {
                 _context.Brain.OnUnitTurnEnded -= HandleUnitTurnEnded;
                 _context.Brain.OnLastAttackerSet -= HandleLastAttackerSet;
+                _context.Brain.OnUnitDefeated -= HandleUnitDefeated;
             }
         }
 
@@ -138,8 +153,40 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
                 // Reset per-turn transient flags
                 WasDamagedThisTurn = false;
-                AllyDiedLastTurn = false;
+                if (_context.Participants.Allies.Contains(unit))
+                {
+                    _playerAllyDiedLastTurn = false;
+                }
+                else if (_context.Participants.Enemies.Contains(unit))
+                {
+                    _enemyAllyDiedLastTurn = false;
+                }
+                else if (_context.Participants.ThirdParty.Contains(unit))
+                {
+                    _thirdPartyAllyDiedLastTurn = false;
+                }
                 LastAttackerThisTurn = null;
+            }
+        }
+
+        private void HandleUnitDefeated(CharacterInstance unit)
+        {
+            if (unit == null)
+            {
+                return;
+            }
+
+            if (_context.Participants.Allies.Contains(unit))
+            {
+                _playerAllyDiedLastTurn = true;
+            }
+            else if (_context.Participants.Enemies.Contains(unit))
+            {
+                _enemyAllyDiedLastTurn = true;
+            }
+            else if (_context.Participants.ThirdParty.Contains(unit))
+            {
+                _thirdPartyAllyDiedLastTurn = true;
             }
         }
 
@@ -162,6 +209,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             }
 
             _aStarModified ??= new AStarModified();
+            ClearReusableTileDictionaries();
 
             if (_context.Brain.battleBrain.BattleObject != null)
             {

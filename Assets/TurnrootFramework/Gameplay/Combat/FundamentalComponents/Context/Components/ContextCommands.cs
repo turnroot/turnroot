@@ -22,6 +22,21 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         /// <returns>True if the move succeeded.</returns>
         public OperationResult MoveUnitToPointInt(CharacterInstance unit, Vector2Int CoordinatesInt)
         {
+            var destination = MapGrid?.GetGridPoint(CoordinatesInt.x, CoordinatesInt.y);
+            if (destination == null)
+            {
+                return OperationResult.Failure(
+                    $"Cannot move {unit?.Id ?? "unit"} to out-of-bounds destination {CoordinatesInt}"
+                );
+            }
+
+            if (destination.CurrentInstance != null && destination.CurrentInstance != unit)
+            {
+                return OperationResult.Failure(
+                    $"Cannot move {unit?.Id ?? "unit"} to occupied destination {CoordinatesInt}"
+                );
+            }
+
             var command = new MoveCommand(
                 unit.Id,
                 CoordinatesInt,

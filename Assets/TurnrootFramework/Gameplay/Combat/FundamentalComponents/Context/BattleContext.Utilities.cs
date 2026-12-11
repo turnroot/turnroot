@@ -150,24 +150,15 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         /// </summary>
         public void EnsureUnitIsParticipant(CharacterInstance unit)
         {
-            if (unit == null)
+            if (unit == null || Participants == null)
             {
                 return;
             }
 
             var parts = Participants;
-            if (
-                parts.GetAllUnits().Any(existing =>
-                    existing != null
-                    && (
-                        ReferenceEquals(existing, unit)
-                        || !string.IsNullOrEmpty(unit.Id) && existing.Id == unit.Id
-                    )
-                )
-            )
-            {
-                return; // already registered
-            }
+            RemoveDuplicateParticipantById(parts.Allies, unit);
+            RemoveDuplicateParticipantById(parts.Enemies, unit);
+            RemoveDuplicateParticipantById(parts.ThirdParty, unit);
 
             bool added = false;
             var battleObj = Brain?.battleBrain?.BattleObject;
@@ -195,6 +186,21 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 // default to treating as an enemy
                 parts.Enemies.Add(unit);
             }
+        }
+
+        private static void RemoveDuplicateParticipantById(
+            List<CharacterInstance> participants,
+            CharacterInstance unit
+        )
+        {
+            if (participants == null || string.IsNullOrEmpty(unit?.Id))
+            {
+                return;
+            }
+
+            participants.RemoveAll(existing =>
+                existing != null && existing.Id == unit.Id
+            );
         }
 
         #endregion

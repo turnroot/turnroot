@@ -55,7 +55,14 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             };
 
             // Filter out defeated units and return as list
-            return instances.Where(u => u != null && !u.IsDefeatedInCurrentBattle).ToList();
+            var seenIds = new HashSet<string>();
+            return instances
+                .Where(u =>
+                    u != null
+                    && !u.IsDefeatedInCurrentBattle
+                    && (string.IsNullOrEmpty(u.Id) || seenIds.Add(u.Id))
+                )
+                .ToList();
         }
 
         private OperationResult ActivateCurrentUnit()
