@@ -73,9 +73,11 @@ namespace Turnroot.Characters.Editor
                 return;
             }
 
-            _matrixScroll = EditorGUILayout.BeginScrollView(_matrixScroll, GUILayout.MinHeight(280));
-            float matrixWidth =
-                RowHeaderWidth + (_characters.Count * CellWidth);
+            _matrixScroll = EditorGUILayout.BeginScrollView(
+                _matrixScroll,
+                GUILayout.MinHeight(280)
+            );
+            float matrixWidth = RowHeaderWidth + (_characters.Count * CellWidth);
 
             using (new EditorGUILayout.HorizontalScope(GUILayout.Width(matrixWidth)))
             {
@@ -135,7 +137,8 @@ namespace Turnroot.Characters.Editor
                 : indices.Count > 1 ? new Color(0.9f, 0.72f, 0.25f)
                 : new Color(0.35f, 0.35f, 0.35f);
 
-            string label = indices.Count == 0 ? ""
+            string label =
+                indices.Count == 0 ? ""
                 : indices.Count == 1 ? GetMaxRank(table.Pairings[indices[0]])
                 : $"×{indices.Count}";
 
@@ -156,11 +159,10 @@ namespace Turnroot.Characters.Editor
 
         private void DrawIssues(SupportRelationshipTable table)
         {
-            var duplicateGroups = table.Pairings
-                .Select((pairing, index) => new { pairing, index })
+            var duplicateGroups = table
+                .Pairings.Select((pairing, index) => new { pairing, index })
                 .Where(entry =>
-                    entry.pairing.CharacterA != null
-                    && entry.pairing.CharacterB != null
+                    entry.pairing.CharacterA != null && entry.pairing.CharacterB != null
                 )
                 .GroupBy(entry =>
                 {
@@ -184,7 +186,10 @@ namespace Turnroot.Characters.Editor
             EditorGUILayout.LabelField("Validation", EditorStyles.boldLabel);
             if (duplicateGroups.Count == 0 && invalidCount == 0)
             {
-                EditorGUILayout.HelpBox("No duplicate or invalid pairings found.", MessageType.None);
+                EditorGUILayout.HelpBox(
+                    "No duplicate or invalid pairings found.",
+                    MessageType.None
+                );
                 return;
             }
 
@@ -196,10 +201,7 @@ namespace Turnroot.Characters.Editor
 
         private void DrawSelectedPairing(SupportRelationshipTable table)
         {
-            if (
-                _selectedPairingIndex < 0
-                || _selectedPairingIndex >= table.Pairings.Count
-            )
+            if (_selectedPairingIndex < 0 || _selectedPairingIndex >= table.Pairings.Count)
             {
                 EditorGUILayout.HelpBox(
                     "Select a matrix cell to edit its pairing inline.",
@@ -295,11 +297,7 @@ namespace Turnroot.Characters.Editor
             EditorGUILayout.PropertyField(property, new GUIContent(label), includeChildren: true);
         }
 
-        private void AddPairing(
-            SupportRelationshipTable table,
-            CharacterData a,
-            CharacterData b
-        )
+        private void AddPairing(SupportRelationshipTable table, CharacterData a, CharacterData b)
         {
             Undo.RecordObject(table, "Add Support Pairing");
             table.Pairings.Add(
@@ -325,8 +323,8 @@ namespace Turnroot.Characters.Editor
             {
                 var pairing = table.Pairings[i];
                 if (
-                    pairing.CharacterA == a && pairing.CharacterB == b
-                    || pairing.CharacterA == b && pairing.CharacterB == a
+                    (pairing.CharacterA == a && pairing.CharacterB == b)
+                    || (pairing.CharacterA == b && pairing.CharacterB == a)
                 )
                 {
                     indices.Add(i);
@@ -344,20 +342,13 @@ namespace Turnroot.Characters.Editor
             return name.Length <= 7 ? name : name.Substring(0, 7);
         }
 
-        private static bool IsEligibleForSupportMatrix(CharacterData character)
-        {
-            if (character == null)
-            {
-                return false;
-            }
-
-            if (character.Which == CharacterWhich.ALLY)
-            {
-                return true;
-            }
-
-            return character.Which == CharacterWhich.ENEMY && character.IsRecruitable;
-        }
+        private static bool IsEligibleForSupportMatrix(CharacterData character) =>
+            character != null
+            && (
+                character.Which == CharacterWhich.AVATAR
+                || character.Which == CharacterWhich.ALLY
+                || (character.Which == CharacterWhich.ENEMY && character.IsRecruitable)
+            );
 
         private static List<CharacterData> LoadCharacters()
         {
