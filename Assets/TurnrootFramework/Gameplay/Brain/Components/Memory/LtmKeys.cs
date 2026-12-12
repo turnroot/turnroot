@@ -1,4 +1,6 @@
 using Turnroot.Gameplay.Objects;
+using Turnroot.Gameplay.Brain.Components;
+using Turnroot.Utilities;
 
 namespace Turnroot.Gameplay.Brain
 {
@@ -67,6 +69,18 @@ namespace Turnroot.Gameplay.Brain
         public const string GameDateYear = "GameDate.Year";
         public const string GameDateMonth = "GameDate.Month"; // 1-based (1=January)
         public const string GameDateDay = "GameDate.Day";
+
+        public const string Renown = "GameState.Renown";
+        public const string Reputation = "GameState.Reputation";
+        public const string ReputationDailyInteractionPrefix =
+            "GameState.Reputation.DailyInteraction.";
+
+        public static string ReputationDailyInteraction(
+            GameDate date,
+            string unitId,
+            string interactionType
+        ) =>
+            $"{ReputationDailyInteractionPrefix}{date.year:0000}{date.month:00}{date.day:00}.{interactionType}.{LongTermMemory.EncodeKey(unitId)}";
 
         #endregion
 

@@ -1225,12 +1225,42 @@ namespace Turnroot.Characters.Editor
             EditorGUILayout.HelpBox(
                 "Recruitment checks run in this order:\n"
                     + "1. If 'Will Join If Ally Is Already Recruited' is set, the character joins immediately when that ally is recruited — all other checks are bypassed.\n"
-                    + "2. If 'Avatar Must Have Minimum Experience Levels To Recruit', the avatar's proficiency ranks are verified. If this check fails and 'Support Can Compensate For Missing Experience Levels' is enabled, a sufficiently high support rank with this character can substitute for the missing experience.\n"
-                    + "3. Independently, if 'Recruit Requires Min Support Level', the avatar must have at least the specified support rank with this character.",
+                    + "2. If the global recruitment mode is Renown or Reputation, only that mode's enabled requirement is checked before the standard experience/support checks. With mode set to Neither, this check is skipped.\n"
+                    + "3. If 'Avatar Must Have Minimum Experience Levels To Recruit', the avatar's proficiency ranks are verified. If this check fails and 'Support Can Compensate For Missing Experience Levels' is enabled, a sufficiently high support rank with this character can substitute for the missing experience.\n"
+                    + "4. Independently, if 'Recruit Requires Min Support Level', the avatar must have at least the specified support rank with this character. A configured compensation support rank can also satisfy an enabled Renown, Reputation, or experience requirement.",
                 MessageType.Info
             );
 
             ValidateRecruitmentSection();
+
+            var globalMode =
+                GameSettings.GameplayGeneralSettings.Instance?.UseRenownReputationForRecruitment
+                ?? GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Neither;
+            if (globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown)
+            {
+                DrawAutoPropertyField("UseRenownToRecruit");
+                var useRenownProp = FindAutoProperty("UseRenownToRecruit");
+                if (useRenownProp != null && useRenownProp.boolValue)
+                {
+                    EditorGUI.indentLevel++;
+                    DrawAutoPropertyField("MinRenownToRecruit");
+                    DrawAutoPropertyField("SupportCanCompensateForMissingRenown");
+                    EditorGUI.indentLevel--;
+                }
+            }
+            else if (globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation)
+            {
+                DrawAutoPropertyField("UseReputationToRecruit");
+                DrawAutoPropertyField("ReputationIsPositive");
+                var useRepProp = FindAutoProperty("UseReputationToRecruit");
+                if (useRepProp != null && useRepProp.boolValue)
+                {
+                    EditorGUI.indentLevel++;
+                    DrawAutoPropertyField("MinReputationToRecruit");
+                    DrawAutoPropertyField("SupportCanCompensateForMissingReputation");
+                    EditorGUI.indentLevel--;
+                }
+            }
 
             DrawAutoPropertyField("RecruitRequiresMinSupportLevel");
 
@@ -1256,16 +1286,44 @@ namespace Turnroot.Characters.Editor
 
             DrawAutoPropertyField("SupportCanCompensateForMissingExperienceLevels");
 
-            var compensateProp = serializedObject.FindProperty(
+            var renownUseProp = FindAutoProperty("UseRenownToRecruit");
+            var reputationUseProp = FindAutoProperty("UseReputationToRecruit");
+            var renownCompensationProp = FindAutoProperty(
+                "SupportCanCompensateForMissingRenown"
+            );
+            var reputationCompensationProp = FindAutoProperty(
+                "SupportCanCompensateForMissingReputation"
+            );
+            var experienceCompensationProp = FindAutoProperty(
                 "SupportCanCompensateForMissingExperienceLevels"
             );
-            if (compensateProp != null && compensateProp.boolValue)
+            var hasActiveCompensation =
+                globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown
+                    && renownUseProp != null
+                    && renownUseProp.boolValue
+                    && renownCompensationProp != null
+                    && renownCompensationProp.boolValue
+                || globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
+                    && reputationUseProp != null
+                    && reputationUseProp.boolValue
+                    && reputationCompensationProp != null
+                    && reputationCompensationProp.boolValue
+                || experienceCompensationProp != null && experienceCompensationProp.boolValue;
+            if (hasActiveCompensation)
             {
                 EditorGUI.indentLevel++;
-                DrawAutoPropertyField("RecruitCompensationSupportLevel");
+                var compensationSupportProp = FindAutoProperty(
+                    "RecruitCompensationSupportLevel"
+                );
+                if (compensationSupportProp != null)
+                {
+                    EditorGUILayout.PropertyField(
+                        compensationSupportProp,
+                        new GUIContent("Support Compensation Minimum Rank")
+                    );
+                }
                 EditorGUI.indentLevel--;
 
-                // Validate: compensation level must be strictly higher than the base min support level
                 var reqMinSupportProp = FindAutoProperty("RecruitRequiresMinSupportLevel");
                 if (reqMinSupportProp != null && reqMinSupportProp.boolValue)
                 {
@@ -1282,11 +1340,11 @@ namespace Turnroot.Characters.Editor
                             if (compRank <= minRank)
                             {
                                 EditorGUILayout.HelpBox(
-                                    "Compensation Support Level ("
+                                    "Support Compensation Minimum Rank ("
                                         + compValueProp.stringValue
                                         + ") must be strictly higher than the Minimum Recruit Support Level ("
                                         + minValueProp.stringValue
-                                        + "). Otherwise the avatar will already meet the base requirement before reaching the compensation threshold.",
+                                        + "). Otherwise compensation is already available whenever the base support requirement is met.",
                                     MessageType.Warning
                                 );
                             }
@@ -1329,6 +1387,11 @@ namespace Turnroot.Characters.Editor
             var specificAllyProp = serializedObject.FindProperty(
                 "SpecificAllyRequiredForRecruitment"
             );
+            var globalMode = GameSettings.GameplayGeneralSettings.Instance?.UseRenownReputationForRecruitment ?? GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Neither;
+            var renownUseProp = serializedObject.FindProperty("UseRenownToRecruit");
+            var reputationUseProp = serializedObject.FindProperty("UseReputationToRecruit");
+            var renownMinimumProp = serializedObject.FindProperty("MinRenownToRecruit");
+            var reputationMinimumProp = serializedObject.FindProperty("MinReputationToRecruit");
 
             if (
                 compensateProp != null
@@ -1344,6 +1407,34 @@ namespace Turnroot.Characters.Editor
             }
 
             if (
+                globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown
+                && renownUseProp != null
+                && renownUseProp.boolValue
+                && renownMinimumProp != null
+                && (renownMinimumProp.intValue < 0 || renownMinimumProp.intValue > 9999)
+            )
+            {
+                EditorGUILayout.HelpBox(
+                    "Renown recruitment minimum must be between 0 and 9999.",
+                    MessageType.Warning
+                );
+            }
+
+            if (
+                globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
+                && reputationUseProp != null
+                && reputationUseProp.boolValue
+                && reputationMinimumProp != null
+                && (reputationMinimumProp.intValue < -10 || reputationMinimumProp.intValue > 10)
+            )
+            {
+                EditorGUILayout.HelpBox(
+                    "Reputation recruitment minimum must be between -10 and 10.",
+                    MessageType.Warning
+                );
+            }
+
+            if (
                 willJoinProp != null
                 && willJoinProp.boolValue
                 && specificAllyProp != null
@@ -1351,8 +1442,8 @@ namespace Turnroot.Characters.Editor
             )
             {
                 EditorGUILayout.HelpBox(
-                    "'Will Join If Ally Is Already Recruited' is enabled, but no Specific Ally Required For Recruitment is assigned. This may cause a null reference at runtime.",
-                    MessageType.Error
+                    "'Will Join If Ally Is Already Recruited' is enabled, but no Specific Ally Required For Recruitment is assigned. The ally bypass will not activate until an ally is assigned.",
+                    MessageType.Warning
                 );
             }
         }

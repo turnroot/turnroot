@@ -92,6 +92,41 @@ namespace Turnroot.GameSettings
             RequirementBased,
         }
 
+        public enum RecruitmentRenownReputationMode
+        {
+            Neither,
+            Renown,
+            Reputation,
+        }
+
+        [BoxGroup("Recruitment")]
+        [Tooltip("Choose whether recruitment uses Renown, Reputation, or neither.")]
+        public RecruitmentRenownReputationMode UseRenownReputationForRecruitment =
+            RecruitmentRenownReputationMode.Neither;
+
+        [BoxGroup("Recruitment")]
+        [Tooltip("Maximum Renown value before it clamps.")]
+        [Range(0, 9999)]
+        public int MaxRenown = 9999;
+
+        [BoxGroup("Recruitment")]
+        [Tooltip("Initial Renown value for a new save file.")]
+        [Range(0, 9999)]
+        public int StartingRenown = 0;
+
+        [BoxGroup("Recruitment")]
+        [Tooltip("Initial Reputation value for a new save file.")]
+        [Range(-10, 10)]
+        public int StartingReputation = 0;
+
+        [BoxGroup("Recruitment")]
+        [Tooltip("Label shown for positive reputation in UI.")]
+        public string PositiveReputationLabel = "Positive";
+
+        [BoxGroup("Recruitment")]
+        [Tooltip("Label shown for negative reputation in UI.")]
+        public string NegativeReputationLabel = "Negative";
+
         public float MinimumPercentChanceToAttemptClassChange => .6f;
 
         [System.Serializable]

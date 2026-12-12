@@ -69,6 +69,27 @@ namespace Turnroot.Characters
         public LeveledLetteredField RecruitSupportRelationshipMinRank { get; private set; } =
             new LeveledLetteredField(LeveledLetteredField.E);
 
+        [field: SerializeField, HideInInspector]
+        public bool UseRenownToRecruit { get; private set; } = false;
+
+        [field: SerializeField, HideInInspector, Range(0, 9999)]
+        public int MinRenownToRecruit { get; private set; } = 0;
+
+        [field: SerializeField, HideInInspector]
+        public bool SupportCanCompensateForMissingRenown { get; private set; } = false;
+
+        [field: SerializeField, HideInInspector]
+        public bool UseReputationToRecruit { get; private set; } = false;
+
+        [field: SerializeField, HideInInspector]
+        public bool ReputationIsPositive { get; private set; } = true;
+
+        [field: SerializeField, HideInInspector, Range(-10, 10)]
+        public int MinReputationToRecruit { get; private set; } = 0;
+
+        [field: SerializeField, HideInInspector]
+        public bool SupportCanCompensateForMissingReputation { get; private set; } = false;
+
         [HideInInspector]
         public bool AvatarMustHaveMinimumExperienceLevelsToRecruit;
 

@@ -18,12 +18,12 @@ namespace Turnroot.Gameplay.Brain
         public void PublishSupportRelationshipAdded(
             CharacterInstance source,
             SupportRelationshipInstance relationship
-        ) => OnSupportRelationshipAdded.Invoke(source, relationship);
+        ) => OnSupportRelationshipAdded?.Invoke(source, relationship);
 
         public void PublishSupportRelationshipRemoved(
             CharacterInstance source,
             CharacterData target
-        ) => OnSupportRelationshipRemoved.Invoke(source, target);
+        ) => OnSupportRelationshipRemoved?.Invoke(source, target);
 
         public void PublishSupportLevelIncreased(
             CharacterInstance source,

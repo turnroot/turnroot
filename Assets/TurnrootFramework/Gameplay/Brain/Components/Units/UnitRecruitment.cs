@@ -1,6 +1,7 @@
 using System.Linq;
 using Turnroot.Characters;
 using Turnroot.Gameplay.Brain.Components;
+using Turnroot.GameSettings;
 using Turnroot.Utilities;
 using Turnroot.Utilities.AbstractScripts.UI;
 using UnityEngine;
@@ -30,90 +31,102 @@ namespace Turnroot.Gameplay.Brain
 
         private NullSafeAvatar avatar;
 
-        private bool AvatarHasMinExperienceLevels(CharacterData characterData)
+        private bool AvatarMeetsRecruitRenownRequirement(
+            CharacterData characterData,
+            out bool isNearMiss
+        )
         {
-            if (!characterData.AvatarMustHaveMinimumExperienceLevelsToRecruit)
+            isNearMiss = false;
+            if (!characterData.UseRenownToRecruit)
             {
                 return true;
             }
 
-            // check avatar experience ranks against characterData.AvatarMinimumExperienceRanksToRecruit
-            foreach (var required in characterData.AvatarMinimumExperienceRanksToRecruit)
+            var settings = GameplayGeneralSettings.Instance;
+            var hasSavedRenown =
+                _ltm != null && _ltm.RecallKeysByPrefix(LtmKeys.Renown).Contains(LtmKeys.Renown);
+            var currentRenown = RecruitmentOutcomeRules.ResolveRenownValue(
+                hasSavedRenown,
+                hasSavedRenown && _ltm != null ? _ltm.RecallInt(LtmKeys.Renown) : 0,
+                settings != null ? settings.StartingRenown : 0,
+                settings != null ? settings.MaxRenown : 9999
+            );
+            var minRenown = RecruitmentOutcomeRules.ClampRenownRequirement(
+                characterData.MinRenownToRecruit
+            );
+            return RecruitmentOutcomeRules.MeetsIntegerMinimum(
+                currentRenown,
+                minRenown,
+                out isNearMiss
+            );
+        }
+
+        private bool AvatarMeetsRecruitReputationRequirement(
+            CharacterData characterData,
+            out bool isNearMiss
+        )
+        {
+            isNearMiss = false;
+            if (!characterData.UseReputationToRecruit)
             {
-                var avatarRank = avatar.Avatar.ExperienceRanks.Find(r =>
-                    r.ExperienceTypeId == required.ExperienceTypeId
-                );
-                if (avatarRank == null || required.Rank.CompareTo(avatarRank.Rank.Value) > 0)
-                {
-                    return false;
-                }
+                return true;
             }
-            return true;
+
+            var settings = GameplayGeneralSettings.Instance;
+            var hasSavedReputation =
+                _ltm != null
+                && _ltm.RecallKeysByPrefix(LtmKeys.Reputation).Contains(LtmKeys.Reputation);
+            var currentReputation = RecruitmentOutcomeRules.ResolveReputationValue(
+                hasSavedReputation,
+                hasSavedReputation && _ltm != null
+                    ? _ltm.RecallInt(LtmKeys.Reputation)
+                    : 0,
+                settings != null ? settings.StartingReputation : 0
+            );
+            var minReputation = RecruitmentOutcomeRules.ClampReputationRequirement(
+                characterData.MinReputationToRecruit
+            );
+            return RecruitmentOutcomeRules.MeetsIntegerMinimum(
+                currentReputation,
+                minReputation,
+                out isNearMiss
+            );
         }
 
         private bool AvatarHasMinExperienceLevels(CharacterData characterData, out bool isNearMiss)
-        {
-            isNearMiss = false;
-
-            if (!characterData.AvatarMustHaveMinimumExperienceLevelsToRecruit)
-            {
-                return true;
-            }
-
-            var status = true;
-            foreach (var required in characterData.AvatarMinimumExperienceRanksToRecruit)
-            {
-                var avatarRank = avatar.Avatar.ExperienceRanks.Find(r =>
-                    r.ExperienceTypeId == required.ExperienceTypeId
-                );
-                if (avatarRank == null)
-                {
-                    status = false;
-                    continue;
-                }
-
-                var difference = required.Rank.CompareTo(avatarRank.Rank.Value);
-                if (difference > 0)
-                {
-                    status = false;
-                    if (difference == 1)
-                    {
-                        isNearMiss = true;
-                    }
-                }
-            }
-
-            return status;
-        }
+            => RecruitmentOutcomeRules.MeetsExperienceRequirements(
+                characterData.AvatarMustHaveMinimumExperienceLevelsToRecruit,
+                characterData.AvatarMinimumExperienceRanksToRecruit,
+                avatar.Avatar.ExperienceRanks,
+                out isNearMiss
+            );
 
         private bool AvatarMeetsRecruitSupportRequirement(
             CharacterData characterData,
             out bool isNearMiss
         )
         {
-            isNearMiss = false;
-
-            if (!characterData.RecruitRequiresMinSupportLevel)
-            {
-                return true;
-            }
-
-            var supportRel = avatar.Avatar.GetSupportRelationship(characterData);
-            if (supportRel == null)
-            {
-                return false;
-            }
-
-            var difference = characterData.RecruitSupportRelationshipMinRank.CompareTo(
-                supportRel.CurrentLevel
+            var requirementEnabled = characterData.RecruitRequiresMinSupportLevel;
+            var supportRel = requirementEnabled
+                ? avatar.Avatar.GetSupportRelationship(characterData)
+                : null;
+            return RecruitmentOutcomeRules.MeetsSupportRequirement(
+                requirementEnabled,
+                supportRel != null,
+                characterData.RecruitSupportRelationshipMinRank,
+                supportRel?.CurrentLevel,
+                out isNearMiss
             );
-            if (difference > 0)
-            {
-                isNearMiss = difference == 1;
-                return false;
-            }
+        }
 
-            return true;
+        private bool AvatarMeetsRecruitCompensationSupportLevel(CharacterData characterData)
+        {
+            var supportRel = avatar.Avatar.GetSupportRelationship(characterData);
+            return RecruitmentOutcomeRules.MeetsCompensationSupportLevel(
+                supportRel != null,
+                characterData.RecruitCompensationSupportLevel,
+                supportRel?.CurrentLevel
+            );
         }
 
         private bool RequiredAllyIsRecruited(CharacterData characterData)
@@ -136,7 +149,15 @@ namespace Turnroot.Gameplay.Brain
             }
 
             var rosterInstance = _gamewideContextBrain?.GetOrCreatePlayerTeamRoster(roster);
-            return rosterInstance?.GetInstanceFor(requiredAlly) != null;
+            var specificAllyIsRecruited = rosterInstance?.Instances?.Any(instance =>
+                instance?.CharacterTemplate != null
+                && instance.CharacterTemplate.Matches(requiredAlly)
+            ) == true;
+            return RecruitmentOutcomeRules.ShouldUseAllyBypass(
+                characterData.WillJoinIfAllyIsAlreadyRecruited,
+                true,
+                specificAllyIsRecruited
+            );
         }
 
         private int GetCurrentPlayerRosterAverageLevel()
@@ -154,45 +175,112 @@ namespace Turnroot.Gameplay.Brain
         public RecruitmentAttemptOutcome GetRecruitmentAttemptOutcome(CharacterInstance character)
         {
             avatar = new NullSafeAvatar(_gamewideContextBrain?.GetOrCreateAvatarInstance());
-            if (!avatar.IsValid || character?.CharacterTemplate == null)
+            if (
+                !RecruitmentOutcomeRules.HasValidRecruitmentInputs(
+                    avatar.IsValid,
+                    character?.CharacterTemplate != null
+                )
+            )
             {
                 return RecruitmentAttemptOutcome.Failure;
             }
 
             var characterData = character.CharacterTemplate;
+            var recruitmentMode =
+                GameplayGeneralSettings.Instance?.UseRenownReputationForRecruitment
+                ?? GameplayGeneralSettings.RecruitmentRenownReputationMode.Neither;
 
             if (RequiredAllyIsRecruited(characterData))
             {
-                return RecruitmentAttemptOutcome.Success;
+                return RecruitmentOutcomeRules.Evaluate(
+                    true,
+                    recruitmentMode,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false
+                );
             }
 
             var experienceNearMiss = false;
             var supportNearMiss = false;
-
-            var experienceMet = AvatarHasMinExperienceLevels(characterData, out experienceNearMiss);
-            if (!experienceMet && characterData.SupportCanCompensateForMissingExperienceLevels)
+            var renownNearMiss = false;
+            var reputationNearMiss = false;
+            var renownMet = true;
+            var reputationMet = true;
+            switch (recruitmentMode)
             {
-                var supportRel = avatar.Avatar.GetSupportRelationship(characterData);
-                if (
-                    supportRel != null
-                    && characterData.RecruitCompensationSupportLevel.CompareTo(
-                        supportRel.CurrentLevel
-                    ) <= 0
-                )
-                {
-                    experienceMet = true;
-                    experienceNearMiss = false;
-                }
+                case GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown:
+                    renownMet = AvatarMeetsRecruitRenownRequirement(
+                        characterData,
+                        out renownNearMiss
+                    );
+                    break;
+
+                case GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation:
+                    reputationMet = AvatarMeetsRecruitReputationRequirement(
+                        characterData,
+                        out reputationNearMiss
+                    );
+                    break;
             }
 
+            var experienceMet = AvatarHasMinExperienceLevels(characterData, out experienceNearMiss);
             var supportMet = AvatarMeetsRecruitSupportRequirement(
                 characterData,
                 out supportNearMiss
             );
 
-            return experienceMet && supportMet ? RecruitmentAttemptOutcome.Success
-                : experienceNearMiss || supportNearMiss ? RecruitmentAttemptOutcome.NearlySucceeded
-                : RecruitmentAttemptOutcome.Failure;
+            var renownCompensationEnabled =
+                recruitmentMode == GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown
+                && !renownMet
+                && characterData.SupportCanCompensateForMissingRenown;
+            var reputationCompensationEnabled =
+                recruitmentMode
+                    == GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
+                && !reputationMet
+                && characterData.SupportCanCompensateForMissingReputation;
+            var experienceCompensationEnabled =
+                !experienceMet && characterData.SupportCanCompensateForMissingExperienceLevels;
+            var supportAtCompensationLevel =
+                (
+                    renownCompensationEnabled
+                    || reputationCompensationEnabled
+                    || experienceCompensationEnabled
+                ) && AvatarMeetsRecruitCompensationSupportLevel(characterData);
+
+            return RecruitmentOutcomeRules.EvaluateWithSupportCompensation(
+                false,
+                recruitmentMode,
+                new RecruitmentRequirementStatus(
+                    characterData.UseRenownToRecruit,
+                    renownMet,
+                    renownNearMiss
+                ),
+                new RecruitmentRequirementStatus(
+                    characterData.UseReputationToRecruit,
+                    reputationMet,
+                    reputationNearMiss
+                ),
+                new RecruitmentRequirementStatus(
+                    characterData.AvatarMustHaveMinimumExperienceLevelsToRecruit,
+                    experienceMet,
+                    experienceNearMiss
+                ),
+                new RecruitmentRequirementStatus(
+                    characterData.RecruitRequiresMinSupportLevel,
+                    supportMet,
+                    supportNearMiss
+                ),
+                characterData.SupportCanCompensateForMissingRenown,
+                characterData.SupportCanCompensateForMissingReputation,
+                characterData.SupportCanCompensateForMissingExperienceLevels,
+                supportAtCompensationLevel
+            );
         }
 
         public bool CanRecruit(CharacterInstance character) =>

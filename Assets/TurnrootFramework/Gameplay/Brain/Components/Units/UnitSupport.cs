@@ -7,6 +7,24 @@ using UnityEngine;
 
 namespace Turnroot.Gameplay.Brain
 {
+    public enum ReputationInteractionType
+    {
+        HubInteraction,
+        HubTalk,
+        Gift,
+        LostItem,
+        RecruitmentSuccess,
+        RecruitmentFailure,
+        ConversationAction,
+        SupportConversation,
+        BattleAdjacent,
+        BattleCombat,
+        BattleHeal,
+        BattleDefeatAdjacent,
+        BattleDefeatNearby,
+        BattleCompletion,
+    }
+
     /// <summary>
     /// Manages character support relationships, including increasing support levels and handling support-related operations.
     /// </summary>
@@ -21,22 +39,48 @@ namespace Turnroot.Gameplay.Brain
             float amount
         )
         {
-            if (!Validate(character, targetCharacter))
+            if (
+                !Validate(character, targetCharacter)
+                || float.IsNaN(amount)
+                || float.IsInfinity(amount)
+                || amount == 0f
+            )
             {
                 return;
             }
 
-            character.IncreaseSupport(targetCharacter, amount);
-            Brain.PublishSupportIncreased(character, targetCharacter, amount);
+            var previousRelationship = character.GetSupportRelationship(targetCharacter);
+            var previousPoints = previousRelationship?.SupportPoints ?? 0f;
+            var result = character.IncreaseSupport(targetCharacter, amount);
+            if (!result.Success)
+            {
+                $"CharactersBrain: Could not change support for {character.CharacterTemplate?.name}/{targetCharacter.name}.".LogWarning();
+                return;
+            }
 
             var relationship = character.GetSupportRelationship(targetCharacter);
-            if (relationship != null)
+            if (relationship == null)
             {
-                Brain.PublishSupportPointsChanged(relationship);
-                if (character.HasSupportConversationAvailable(targetCharacter))
-                {
-                    Brain.PublishSupportConversationAvailable(relationship);
-                }
+                $"CharactersBrain: Support change succeeded without a relationship for {character.CharacterTemplate?.name}/{targetCharacter.name}.".LogWarning();
+                return;
+            }
+
+            if (previousRelationship == null)
+            {
+                Brain.PublishSupportRelationshipAdded(character, relationship);
+            }
+
+            var actualChange = relationship.SupportPoints - previousPoints;
+            if (actualChange == 0f)
+            {
+                return;
+            }
+
+            Brain.PublishSupportIncreased(character, targetCharacter, actualChange);
+            Brain.PublishSupportPointsChanged(relationship);
+            if (character.HasSupportConversationAvailable(targetCharacter))
+            {
+                Brain.PublishSupportConversationAvailable(relationship);
             }
 
             $"Support increased between {character.CharacterTemplate?.DisplayName} and {targetCharacter.DisplayName}".LogInfo();
@@ -52,7 +96,18 @@ namespace Turnroot.Gameplay.Brain
                 return;
             }
 
-            character.AddSupportRelationship(template);
+            if (character.GetSupportRelationship(template.Character) != null)
+            {
+                return;
+            }
+
+            var result = character.AddSupportRelationship(template);
+            if (!result.Success)
+            {
+                $"CharactersBrain: Could not add support relationship for {character.CharacterTemplate?.name}/{template.Character.name}.".LogWarning();
+                return;
+            }
+
             var added = character.GetSupportRelationship(template.Character);
             if (added != null)
             {
@@ -69,7 +124,18 @@ namespace Turnroot.Gameplay.Brain
                 return;
             }
 
-            character.RemoveSupportRelationship(target);
+            if (character.GetSupportRelationship(target) == null)
+            {
+                return;
+            }
+
+            var result = character.RemoveSupportRelationship(target);
+            if (!result.Success)
+            {
+                $"CharactersBrain: Could not remove support relationship for {character.CharacterTemplate?.name}/{target.name}.".LogWarning();
+                return;
+            }
+
             Brain.PublishSupportRelationshipRemoved(character, target);
 
             $"Removed support relationship for {target.DisplayName} on {character.Id}".LogInfo();
@@ -86,6 +152,11 @@ namespace Turnroot.Gameplay.Brain
             {
                 return;
             }
+
+            AwardReputationForUnitInteraction(
+                visitedCharacter.CharacterTemplate,
+                ReputationInteractionType.HubInteraction
+            );
 
             if (NonCombatScenes.Hub.HubDayStateStore.HasInteractionHappenedToday(fullName))
             {
@@ -104,18 +175,28 @@ namespace Turnroot.Gameplay.Brain
         {
             AwardHubSupportPointsAvatarPairing(
                 visitedCharacter,
-                GameplayGeneralSettings.Instance?.HubInteractionTalkSupportPoints ?? 0f
+                GameplayGeneralSettings.Instance?.HubInteractionTalkSupportPoints ?? 0f,
+                ReputationInteractionType.HubTalk
             );
         }
 
         public void AwardHubSupportPointsAvatarPairing(
             CharacterInstance visitedCharacter,
-            float basePoints
+            float basePoints,
+            ReputationInteractionType? reputationEvent = null
         )
         {
-            if (visitedCharacter?.CharacterTemplate == null || basePoints == 0f)
+            if (visitedCharacter?.CharacterTemplate == null)
             {
                 return;
+            }
+
+            if (reputationEvent.HasValue)
+            {
+                AwardReputationForUnitInteraction(
+                    visitedCharacter.CharacterTemplate,
+                    reputationEvent.Value
+                );
             }
 
             var avatar = _gamewideContextBrain?.GetOrCreateAvatarInstance();
@@ -124,40 +205,142 @@ namespace Turnroot.Gameplay.Brain
                 return;
             }
 
-            var settings = GameplayGeneralSettings.Instance;
-            var charmA = avatar.GetUnboundedStat(UnboundedStatType.Charm)?.Get() ?? 0f;
-            var charmB = visitedCharacter.GetUnboundedStat(UnboundedStatType.Charm)?.Get() ?? 0f;
-            var charmMultiplier = 1f + ((charmA + charmB) / 25f);
-
-            var speed = settings.SupportGrowthSpeed;
-            SupportRelationshipTable.SupportPairing? pairing =
-                SupportRelationshipTable.Instance.TryGetPairing(
-                    avatar.CharacterTemplate,
-                    visitedCharacter.CharacterTemplate,
-                    out var foundPairing
-                )
-                    ? foundPairing
-                    : null;
-            if (pairing != null)
+            if (basePoints == 0f)
             {
-                speed *=
-                    pairing.Value.SupportGainMultiplier > 0f
-                        ? pairing.Value.SupportGainMultiplier
-                        : 1f;
-                var finalPoints = basePoints * charmMultiplier * speed;
-                $"Support gain multiplier from pairing: {pairing.Value.SupportGainMultiplier}".LogInfo();
-                $"Final support points awarded: {finalPoints}".LogInfo();
-                IncreaseSupport(avatar, visitedCharacter.CharacterTemplate, finalPoints);
+                return;
             }
-            else
-            {
-                $"Warning: No support pairing found between {avatar.CharacterTemplate.DisplayName} and {visitedCharacter.CharacterTemplate.DisplayName}. Using default support gain multiplier.".LogWarning();
-                var finalPoints = basePoints * charmMultiplier * speed;
-                $"Final support points awarded: {finalPoints}".LogInfo();
 
-                IncreaseSupport(avatar, visitedCharacter.CharacterTemplate, finalPoints);
-            }
+            AwardSupportBetween(avatar, visitedCharacter, basePoints);
         }
+
+        public void AwardSupportBetween(
+            CharacterInstance source,
+            CharacterInstance target,
+            float basePoints
+        )
+        {
+            if (
+                source?.CharacterTemplate == null
+                || target?.CharacterTemplate == null
+                || basePoints == 0f
+            )
+            {
+                return;
+            }
+
+            var settings = GameplayGeneralSettings.Instance;
+            var finalPoints = CalculateSupportPoints(source, target, basePoints, settings);
+            IncreaseSupport(source, target.CharacterTemplate, finalPoints);
+        }
+
+        private static float CalculateSupportPoints(
+            CharacterInstance source,
+            CharacterInstance target,
+            float basePoints,
+            GameplayGeneralSettings settings
+        )
+        {
+            var charmA = source.GetUnboundedStat(UnboundedStatType.Charm)?.Get() ?? 0f;
+            var charmB = target.GetUnboundedStat(UnboundedStatType.Charm)?.Get() ?? 0f;
+            var useCharmMultiplier =
+                basePoints >= 0f || settings?.UseCharmMultiplierForNegativePoints == true;
+            var charmMultiplier = useCharmMultiplier
+                ? 1f + ((charmA + charmB) / 25f)
+                : 1f;
+
+            var speed = settings?.SupportGrowthSpeed ?? 1f;
+            return basePoints * charmMultiplier * speed;
+        }
+
+        public bool AwardReputationForUnitInteraction(
+            CharacterData unit,
+            ReputationInteractionType interactionType
+        )
+        {
+            var settings = GameplayGeneralSettings.Instance;
+            if (
+                unit == null
+                || settings?.UseRenownReputationForRecruitment
+                    != GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
+                || _ltm == null
+                || !_ltm.Initialized
+            )
+            {
+                return false;
+            }
+
+            int amount = GetReputationChange(settings, interactionType);
+            if (amount <= 0)
+            {
+                return false;
+            }
+
+            var unitId = string.IsNullOrWhiteSpace(unit.name) ? unit.FullName : unit.name;
+            var eventKey = LtmKeys.ReputationDailyInteraction(
+                _ltm.GetGameDate(),
+                unitId,
+                interactionType.ToString()
+            );
+            if (_ltm.RecallBool(eventKey))
+            {
+                return false;
+            }
+
+            var savedKeys = _ltm.RecallKeysByPrefix(LtmKeys.Reputation);
+            int currentReputation = savedKeys.Contains(LtmKeys.Reputation)
+                ? _ltm.RecallInt(LtmKeys.Reputation)
+                : settings.StartingReputation;
+            currentReputation = Mathf.Clamp(currentReputation, -10, 10);
+            var change = unit.ReputationIsPositive ? amount : -amount;
+            var newReputation = Mathf.Clamp(currentReputation + change, -10, 10);
+
+            _ltm.RememberInt(LtmKeys.Reputation, newReputation);
+            _ltm.RememberBool(eventKey, true);
+            if (newReputation != currentReputation)
+            {
+                Brain.PublishReputationChanged(
+                    unit,
+                    currentReputation,
+                    newReputation,
+                    interactionType
+                );
+            }
+
+            $"Reputation changed by {newReputation - currentReputation} after {interactionType} with {unit.DisplayName}.".LogInfo();
+            return true;
+        }
+
+        private static int GetReputationChange(
+            GameplayGeneralSettings settings,
+            ReputationInteractionType interactionType
+        ) =>
+            interactionType switch
+            {
+                ReputationInteractionType.HubInteraction =>
+                    settings.HubInteractionReputationChange,
+                ReputationInteractionType.HubTalk => settings.HubTalkReputationChange,
+                ReputationInteractionType.Gift => settings.GiftReputationChange,
+                ReputationInteractionType.LostItem => settings.LostItemReputationChange,
+                ReputationInteractionType.RecruitmentSuccess =>
+                    settings.RecruitmentSuccessReputationChange,
+                ReputationInteractionType.RecruitmentFailure =>
+                    settings.RecruitmentFailureReputationChange,
+                ReputationInteractionType.ConversationAction =>
+                    settings.ConversationActionReputationChange,
+                ReputationInteractionType.SupportConversation =>
+                    settings.SupportConversationReputationChange,
+                ReputationInteractionType.BattleAdjacent =>
+                    settings.BattleAdjacentReputationChange,
+                ReputationInteractionType.BattleCombat => settings.BattleCombatReputationChange,
+                ReputationInteractionType.BattleHeal => settings.BattleHealReputationChange,
+                ReputationInteractionType.BattleDefeatAdjacent =>
+                    settings.BattleDefeatAdjacentReputationChange,
+                ReputationInteractionType.BattleDefeatNearby =>
+                    settings.BattleDefeatNearbyReputationChange,
+                ReputationInteractionType.BattleCompletion =>
+                    settings.BattleCompletionReputationChange,
+                _ => 0,
+            };
 
         #endregion
     }

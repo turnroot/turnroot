@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Turnroot.Characters.Components.Support;
 using Turnroot.Characters.Subclasses;
 using Turnroot.Conversations;
@@ -11,8 +12,17 @@ namespace Turnroot.Characters
     public partial class CharacterInstance
     {
         #region Support Relationships
-        public SupportRelationshipInstance GetSupportRelationship(CharacterData character) =>
-            _supportRelationships.Find(s => s.Character.Matches(character));
+        public SupportRelationshipInstance GetSupportRelationship(CharacterData character)
+        {
+            if (character == null || _supportRelationships == null)
+            {
+                return null;
+            }
+
+            return _supportRelationships.Find(s =>
+                s?.Character != null && s.Character.Matches(character)
+            );
+        }
 
         public bool HasSupportConversationAvailable(CharacterData character) =>
             TryGetAvailableSupportConversation(character, out _, out _);
@@ -55,7 +65,8 @@ namespace Turnroot.Characters
 
             var table = SupportRelationshipTable.Instance;
             if (
-                !table.TryGetSupportConversation(
+                table == null
+                || !table.TryGetSupportConversation(
                     _characterTemplate,
                     character,
                     nextLevel.Value,
@@ -98,7 +109,9 @@ namespace Turnroot.Characters
             // Check if relationship already exists
             if (GetSupportRelationship(template.Character) == null)
             {
+                _supportRelationships ??= new List<SupportRelationshipInstance>();
                 _supportRelationships.Add(new SupportRelationshipInstance(template));
+                NeedsPersist = true;
             }
 
             return OperationResult.Successful();
@@ -119,21 +132,81 @@ namespace Turnroot.Characters
                 );
             }
 
-            var relationship = GetSupportRelationship(character);
-            if (relationship != null)
+            if (float.IsNaN(amount) || float.IsInfinity(amount))
             {
-                relationship.Increase(amount);
-                NeedsPersist = true;
+                return OperationResult.Failure("Support amount must be a finite number.");
+            }
+
+            if (amount == 0f)
+            {
                 return OperationResult.Successful();
             }
 
-            $"Support relationship with {character.name} does not exist. Creating new relationship.".LogInfo();
-            var res = AddSupportRelationship(new SupportRelationship { Character = character });
-            if (!res.Success)
+            _supportRelationships ??= new List<SupportRelationshipInstance>();
+            var relationship = GetSupportRelationship(character);
+            if (relationship != null)
             {
-                return res;
+                var previousPoints = relationship.SupportPoints;
+                relationship.Increase(amount);
+                if (relationship.SupportPoints != previousPoints)
+                {
+                    NeedsPersist = true;
+                }
+
+                return OperationResult.Successful();
             }
-            GetSupportRelationship(character)?.Increase(amount);
+
+            if (amount < 0f)
+            {
+                return OperationResult.Failure(
+                    $"Cannot decrease support with {character.name} before a relationship exists."
+                );
+            }
+
+            if (_characterTemplate == null || character.Matches(_characterTemplate))
+            {
+                return OperationResult.Failure(
+                    "Cannot create a support relationship with a missing or identical character."
+                );
+            }
+
+            var supportTable = SupportRelationshipTable.Instance;
+            var pairing = default(SupportRelationshipTable.SupportPairing);
+            if (
+                supportTable != null
+                && !supportTable.TryGetPairing(_characterTemplate, character, out pairing)
+            )
+            {
+                return OperationResult.Failure(
+                    $"No support pairing is configured between {_characterTemplate.DisplayName} and {character.DisplayName}."
+                );
+            }
+
+            $"Support relationship with {character.name} does not exist. Creating new relationship.".LogInfo();
+            if (supportTable != null)
+            {
+                relationship = new SupportRelationshipInstance(pairing, character);
+                _supportRelationships.Add(relationship);
+            }
+            else
+            {
+                var result = AddSupportRelationship(new SupportRelationship { Character = character });
+                if (!result.Success)
+                {
+                    return result;
+                }
+
+                relationship = GetSupportRelationship(character);
+            }
+
+            if (relationship == null)
+            {
+                return OperationResult.Failure(
+                    $"Failed to create a support relationship with {character.name}."
+                );
+            }
+
+            relationship.Increase(amount);
             NeedsPersist = true;
             return OperationResult.Successful();
         }
@@ -153,7 +226,19 @@ namespace Turnroot.Characters
                 );
             }
 
-            _ = _supportRelationships.RemoveAll(s => s.Character.Matches(character));
+            if (_supportRelationships == null)
+            {
+                return OperationResult.Successful();
+            }
+
+            var removed = _supportRelationships.RemoveAll(s =>
+                s?.Character != null && s.Character.Matches(character)
+            );
+            if (removed > 0)
+            {
+                NeedsPersist = true;
+            }
+
             return OperationResult.Successful();
         }
 

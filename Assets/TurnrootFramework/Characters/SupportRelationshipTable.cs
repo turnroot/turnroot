@@ -57,6 +57,12 @@ namespace Turnroot.Characters
         /// </summary>
         public bool TryGetPairing(CharacterData a, CharacterData b, out SupportPairing pairing)
         {
+            if (a == null || b == null || Pairings == null)
+            {
+                pairing = default;
+                return false;
+            }
+
             foreach (var p in Pairings)
             {
                 if (

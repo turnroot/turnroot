@@ -74,8 +74,8 @@ namespace Turnroot.Characters.Components.Support
         }
         public float SupportPoints
         {
-            get => _supportPoints;
-            set => _supportPoints = value;
+            get => IsFinite(_supportPoints) ? Mathf.Max(0f, _supportPoints) : 0f;
+            set => _supportPoints = IsFinite(value) ? Mathf.Max(0f, value) : 0f;
         }
 
         public string CurrentLevel
@@ -89,16 +89,30 @@ namespace Turnroot.Characters.Components.Support
             }
         }
 
-        public void Increase(float points) => _supportPoints += points * _supportSpeed * _supportGainMultiplier;
+        public void Increase(float points)
+        {
+            if (!IsFinite(points))
+            {
+                return;
+            }
+
+            var supportSpeed = Mathf.Max(1, _supportSpeed);
+            var gainMultiplier = _supportGainMultiplier > 0f ? _supportGainMultiplier : 1f;
+            var adjustedPoints = points * supportSpeed * gainMultiplier;
+            if (IsFinite(adjustedPoints))
+            {
+                SupportPoints = SupportPoints + adjustedPoints;
+            }
+        }
 
         public void Decrease(float points)
         {
-            _supportPoints -= points;
-
-            if (_supportPoints < 0f)
+            if (!IsFinite(points) || points <= 0f)
             {
-                _supportPoints = 0f;
+                return;
             }
+
+            Increase(-points);
         }
 
         /// <summary>
@@ -114,7 +128,7 @@ namespace Turnroot.Characters.Components.Support
             if (
                 owner == null
                 || conversationalBrain == null
-                || _supportPoints < 100f
+                || SupportPoints < 100f
                 || !CommonAncestors.LeveledLetteredField.IsValid(CurrentLevel)
                 || !CommonAncestors.LeveledLetteredField.IsValid(_maxLevel)
             )
@@ -132,10 +146,13 @@ namespace Turnroot.Characters.Components.Support
                 return false;
             }
 
-            _supportPoints -= 100f;
+            SupportPoints -= 100f;
             CurrentLevel = nextLevel.Value;
-            conversationalBrain?.NotifySupportLevelIncreased(owner, this);
+            conversationalBrain.NotifySupportLevelIncreased(owner, this);
+            conversationalBrain.NotifySupportPointsChanged(this);
             return true;
         }
+
+        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }
