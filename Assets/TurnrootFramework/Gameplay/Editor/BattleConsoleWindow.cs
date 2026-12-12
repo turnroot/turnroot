@@ -30,7 +30,9 @@ namespace Turnroot.EditorTools
         private Vector2 _scroll;
         private int _historyIndex = -1;
         private GUIStyle _inputStyle;
+        private GUIStyle _commandStyle;
         private GUIStyle _outputStyle;
+        private Font _monoFont;
 
         [MenuItem("Tools/Turnroot/Battle Console")]
         public static void ShowWindow()
@@ -42,9 +44,20 @@ namespace Turnroot.EditorTools
 
         private void OnGUI()
         {
-            _inputStyle ??= new GUIStyle(EditorStyles.textField) { fontSize = 13, richText = false };
+            _monoFont ??= Font.CreateDynamicFontFromOSFont(
+                new[] { "Consolas", "Cascadia Mono", "Courier New", "monospace" },
+                12
+            );
+            _inputStyle ??= new GUIStyle(EditorStyles.textField) { font = _monoFont, fontSize = 13, richText = false };
+            _commandStyle ??= new GUIStyle(EditorStyles.boldLabel)
+            {
+                font = _monoFont,
+                fontSize = 12,
+                richText = false,
+            };
             _outputStyle ??= new GUIStyle(EditorStyles.label)
             {
+                font = _monoFont,
                 richText = false,
                 wordWrap = true,
                 fontSize = 12,
@@ -62,6 +75,10 @@ namespace Turnroot.EditorTools
                 GUILayout.Label("NO ACTIVE BATTLE", EditorStyles.miniLabel);
             }
             GUILayout.FlexibleSpace();
+            if (GUILayout.Button("Copy", EditorStyles.toolbarButton, GUILayout.Width(50f)))
+            {
+                GUIUtility.systemCopyBuffer = BuildTranscript();
+            }
             if (GUILayout.Button("Clear", EditorStyles.toolbarButton, GUILayout.Width(50f)))
             {
                 _entries.Clear();
@@ -75,12 +92,14 @@ namespace Turnroot.EditorTools
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             foreach (var entry in _entries)
             {
-                EditorGUILayout.LabelField("> " + entry.Command, EditorStyles.boldLabel);
+                var command = "> " + entry.Command;
+                var commandHeight = _commandStyle.CalcHeight(new GUIContent(command), position.width);
+                EditorGUILayout.SelectableLabel(command, _commandStyle, GUILayout.Height(Mathf.Max(commandHeight, 18f)));
                 var height = _outputStyle.CalcHeight(
                     new GUIContent(entry.Output),
                     Mathf.Max(300f, position.width - 28f)
                 );
-                EditorGUILayout.LabelField(entry.Output, _outputStyle, GUILayout.Height(Mathf.Max(height, 18f)));
+                EditorGUILayout.SelectableLabel(entry.Output, _outputStyle, GUILayout.Height(Mathf.Max(height, 18f)));
                 EditorGUILayout.Space(4f);
             }
             EditorGUILayout.EndScrollView();
@@ -166,6 +185,17 @@ namespace Turnroot.EditorTools
             _scroll.y = float.MaxValue;
         }
 
+        private string BuildTranscript()
+        {
+            var builder = new StringBuilder();
+            foreach (var entry in _entries)
+            {
+                builder.Append("> ").Append(entry.Command).Append('\n');
+                builder.Append(entry.Output).Append("\n\n");
+            }
+            return builder.ToString().TrimEnd();
+        }
+
         private void AddHelp()
         {
             _entries.Add(new ConsoleEntry(
@@ -177,14 +207,19 @@ namespace Turnroot.EditorTools
                 "  b.map.features.doors.unlocked\n" +
                 "  b.map.features.treasure\n" +
                 "  b.map.occupied_spaces\n" +
+                "  b.map.points.at(2, 3)\n" +
                 "  b.context.conditions.met\n" +
                 "  b.context.enemies.generic.byspecies(\"Isopod\")\n" +
                 "  b.context.units.allies[\"Felicity\"].stats.strength.bonus\n" +
                 "  b.context.units.allies[\"Felicity\"].skills.active\n" +
+                "  b.context.units.allies.pluck(\"hp\")\n" +
+                "  b.context.units.allies.sum(\"hp\")\n" +
                 "  b.context.current_turn\n\n" +
                 "Useful list methods:\n" +
-                "  .count  .names  .values  .byname(\"...\")  .byclass(\"...\")\n" +
-                "  .byspecies(\"...\")  .by_type(\"door\")  .first  .last"
+                "  .count  .any  .empty  .names  .values  .first  .last\n" +
+                "  .byname(\"...\")  .byid(\"...\")  .byclass(\"...\")  .byspecies(\"...\")\n" +
+                "  .by_type(\"door\")  .at(row, col)  .where(\"field\", \"...\")\n" +
+                "  .pluck(\"field\")  .sum(\"field\")  .min(\"field\")  .max(\"field\")"
             ));
         }
 
@@ -288,9 +323,43 @@ namespace Turnroot.EditorTools
             {
                 return ConsoleValue.List(value.Properties.Values.ToList());
             }
+            if (name == "any")
+            {
+                return ConsoleValue.Scalar(value.IsList ? value.Items.Count > 0 : value.Properties.Count > 0);
+            }
+            if (name == "empty" || name == "is_empty")
+            {
+                return ConsoleValue.Scalar(value.IsList ? value.Items.Count == 0 : value.Properties.Count == 0);
+            }
+            if (args.Count == 1 && (name == "pluck" || name == "sum" || name == "min" || name == "max"))
+            {
+                return ApplyListSelector(value, name, args[0].ScalarText);
+            }
+            if (args.Count == 2 && name == "at")
+            {
+                if (!value.IsList)
+                {
+                    throw new ArgumentException("This method requires a list.");
+                }
+                var row = args[0].ScalarText;
+                var col = args[1].ScalarText;
+                return ConsoleValue.List(value.Items
+                    .Where(item => FieldEquals(item, "row", row) && FieldEquals(item, "col", col))
+                    .ToList());
+            }
             if (args.Count == 1)
             {
                 var argument = args[0].ScalarText;
+                if (name == "byid" || name == "by_id")
+                {
+                    if (!value.IsList)
+                    {
+                        throw new ArgumentException("This method requires a list.");
+                    }
+                    return ConsoleValue.List(value.Items
+                        .Where(item => FieldEquals(item, "id", argument))
+                        .ToList());
+                }
                 if (name == "byspecies")
                 {
                     return FilterList(value, new[] { "species", "species_name", "race" }, argument);
@@ -313,6 +382,52 @@ namespace Turnroot.EditorTools
                 return FilterList(value, new[] { NormalizeName(args[0].ScalarText) }, args[1].ScalarText);
             }
             throw new ArgumentException("Unknown method or argument count: " + methodName);
+        }
+
+        private static ConsoleValue ApplyListSelector(ConsoleValue value, string name, string fieldName)
+        {
+            if (!value.IsList)
+            {
+                throw new ArgumentException("This method requires a list.");
+            }
+            if (name == "pluck")
+            {
+                return ConsoleValue.List(value.Items
+                    .Select(item => TryResolve(item, fieldName, out var field) ? field : ConsoleValue.Null())
+                    .ToList());
+            }
+            var numbers = value.Items
+                .Select(item => TryResolve(item, fieldName, out var field) ? ParseNumber(field) : null)
+                .Where(number => number.HasValue)
+                .Select(number => number.Value)
+                .ToList();
+            if (name == "sum")
+            {
+                return ConsoleValue.Scalar(numbers.Sum());
+            }
+            if (numbers.Count == 0)
+            {
+                return ConsoleValue.Null();
+            }
+            return ConsoleValue.Scalar(name == "min" ? numbers.Min() : numbers.Max());
+        }
+
+        private static double? ParseNumber(ConsoleValue value)
+        {
+            if (value == null || !value.IsScalar || value.ScalarText == null)
+            {
+                return null;
+            }
+            return double.TryParse(value.ScalarText, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+                ? number
+                : null;
+        }
+
+        private static bool FieldEquals(ConsoleValue item, string propertyName, string expected)
+        {
+            return TryResolve(item, propertyName, out var field) &&
+                field.ScalarText != null &&
+                field.ScalarText.Equals(expected, StringComparison.OrdinalIgnoreCase);
         }
 
         private static ConsoleValue FilterList(ConsoleValue value, IEnumerable<string> propertyNames, string argument)
