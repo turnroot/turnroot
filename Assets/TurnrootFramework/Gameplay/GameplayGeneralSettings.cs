@@ -53,6 +53,13 @@ namespace Turnroot.GameSettings
         Cloak,
     }
 
+    public enum EnemyMovementPathDisplay
+    {
+        FullPath,
+        DestinationOnly,
+        None,
+    }
+
     public enum ReplenishUseType
     {
         None,
@@ -216,6 +223,10 @@ namespace Turnroot.GameSettings
         [Min(0f)]
         [Tooltip("Time the selected enemy movement path remains visible before movement begins.")]
         public float EnemyMovementPreviewDelay = 0.5f;
+
+        [BoxGroup("AI")]
+        public EnemyMovementPathDisplay ShowEnemyMovementPath =
+            EnemyMovementPathDisplay.FullPath;
 
         public float GetFootstepInterval(float movementSpeed) =>
             Mathf.Max(

@@ -37,6 +37,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             // 3. Populate goals
             ChooseEvaluations(potentialGoals);
             RemoveUnexecutableGoals(potentialGoals);
+            MergeMovementIntoActionGoals(potentialGoals);
 
             // 4. Sort by utility
 
@@ -264,9 +265,34 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 }
             }
 
-            tileHighlighter.HighlightPath(path);
-            LogVerbose($"Showing movement path with {Mathf.Max(0, path.Count - 1)} step(s).");
-            return true;
+            var displayMode =
+                GameplayGeneralSettings.Instance?.ShowEnemyMovementPath
+                ?? EnemyMovementPathDisplay.FullPath;
+
+            switch (displayMode)
+            {
+                case EnemyMovementPathDisplay.FullPath:
+                    tileHighlighter.HighlightPath(path);
+                    LogVerbose(
+                        $"Showing movement path with {Mathf.Max(0, path.Count - 1)} step(s)."
+                    );
+                    return true;
+
+                case EnemyMovementPathDisplay.DestinationOnly:
+                    // TODO: Add destination-only enemy path preview.
+                    tileHighlighter.HighlightPath(path);
+                    LogVerbose("Destination-only preview is not implemented; showing full path.");
+                    return true;
+
+                case EnemyMovementPathDisplay.None:
+                    // TODO: Add an explicit no-preview indicator/timing behavior if desired.
+                    tileHighlighter.ClearPathPreview();
+                    LogVerbose("Enemy movement path preview is disabled.");
+                    return false;
+
+                default:
+                    return false;
+            }
         }
 
         private void RemoveUnexecutableGoals(List<AIGoal> goals)
@@ -302,6 +328,58 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 {
                     goals.RemoveAt(i);
                 }
+            }
+        }
+
+        private void MergeMovementIntoActionGoals(List<AIGoal> goals)
+        {
+            for (int i = goals.Count - 1; i >= 0; i--)
+            {
+                var movementGoal = goals[i];
+                if (
+                    movementGoal.Type != AIGoal.GoalType.GainPosition
+                    || movementGoal.Destination == null
+                )
+                {
+                    continue;
+                }
+
+                int actionIndex = -1;
+                for (int j = 0; j < goals.Count; j++)
+                {
+                    var candidate = goals[j];
+                    if (
+                        candidate.Destination?.CoordinatesInt
+                            == movementGoal.Destination.CoordinatesInt
+                        && candidate.Type
+                            is AIGoal.GoalType.AttackEnemy
+                                or AIGoal.GoalType.KillEnemy
+                                or AIGoal.GoalType.HealAlly
+                    )
+                    {
+                        actionIndex = j;
+                        break;
+                    }
+                }
+
+                if (actionIndex < 0)
+                {
+                    continue;
+                }
+
+                var actionGoal = goals[actionIndex];
+                actionGoal.UtilityScore = Mathf.Max(
+                    actionGoal.UtilityScore,
+                    movementGoal.UtilityScore
+                );
+                goals[actionIndex] = actionGoal;
+                goals.RemoveAt(i);
+
+                LogVerbose(
+                    $"Merged movement into {actionGoal.Type} at "
+                        + $"{movementGoal.Destination.CoordinatesInt}; "
+                        + $"combined utility={actionGoal.UtilityScore:F2}."
+                );
             }
         }
 
