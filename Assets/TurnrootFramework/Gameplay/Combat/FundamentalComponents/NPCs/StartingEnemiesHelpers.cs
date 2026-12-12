@@ -86,11 +86,14 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
             public int[] PlayerTeamLevels;
         }
 
-        private OperationResult EnsureAndSpawnEnemyInstance(GenericEnemyStartingPlacement placement)
+        private OperationResult EnsureAndSpawnEnemyInstance(
+            GenericEnemyStartingPlacement placement,
+            int placementIndex
+        )
         {
             if (
                 EnemyInstancesByStartingPlacement != null
-                && EnemyInstancesByStartingPlacement.TryGetValue(placement, out var existing)
+                && EnemyInstancesByStartingPlacement.TryGetValue(placementIndex, out var existing)
                 && existing != null
                 && existing.WasSpawnedDuringBattle
             )
@@ -102,7 +105,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
             var ltm = battleGameObject.Brain.ltm;
 
             var factory = new CharacterFactory(ltm);
-            var persistentInstance = factory.CreateOrRecall(placement.Enemy);
+            var persistentInstance = factory.CreateTransient(placement.Enemy);
             if (persistentInstance == null)
             {
                 return OperationResult.Failure(
@@ -110,6 +113,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
                 );
             }
             var created = persistentInstance.CreateBattleCopy();
+            // Scale before spawning so the spawned model uses the final class outfit.
+            ApplyGenericEnemyScaling(created);
 
             var ctx = battleGameObject.Context;
             if (ctx == null)
@@ -138,9 +143,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
                 );
             }
 
-            EnemyInstancesByStartingPlacement ??=
-                new Dictionary<GenericEnemyStartingPlacement, CharacterInstance>();
-            EnemyInstancesByStartingPlacement[placement] = created;
+            EnemyInstancesByStartingPlacement ??= new Dictionary<int, CharacterInstance>();
+            EnemyInstancesByStartingPlacement[placementIndex] = created;
             return OperationResult.Successful();
         }
 
