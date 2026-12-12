@@ -43,6 +43,34 @@ namespace Turnroot.Gameplay.Brain
             return created;
         }
 
+        /// <summary>
+        /// Creates a non-unique, throwaway instance (e.g. a generic enemy) without saving it to long-term memory.
+        /// </summary>
+        public CharacterInstance CreateTransient(CharacterData template)
+        {
+            if (template == null || template.IsUnique)
+            {
+                return null;
+            }
+
+            var instance = CharacterInstance.Create(template);
+            if (instance != null && instance.CurrentClass?.ClassData == null)
+            {
+                var classToApply =
+                    template.GetPreferredStartingClass()
+                    ?? GameSettings.GameplayGeneralSettings.Instance.GetDefaultStartingClass();
+                if (classToApply != null)
+                {
+                    instance.ChangeClass(
+                        classToApply,
+                        applyClassChangeBonuses: false,
+                        bypassSelectionRules: true
+                    );
+                }
+            }
+            return instance;
+        }
+
         private void EnsureDefaultClassAndPersist(CharacterInstance instance)
         {
             if (instance == null)

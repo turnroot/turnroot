@@ -37,10 +37,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
         public UniqueEnemyPlacementContainer UniqueEnemyStartingPlacements;
 
         [HideInInspector]
-        public Dictionary<
-            GenericEnemyStartingPlacement,
-            CharacterInstance
-        > EnemyInstancesByStartingPlacement;
+        public Dictionary<int, CharacterInstance> EnemyInstancesByStartingPlacement;
 
         [HideInInspector]
         public Dictionary<
@@ -76,15 +73,12 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
         public OperationResult InitializePreBattleEnemies()
         {
             var failures = new List<string>();
-            EnemyInstancesByStartingPlacement ??=
-                new Dictionary<GenericEnemyStartingPlacement, CharacterInstance>();
+            EnemyInstancesByStartingPlacement ??= new Dictionary<int, CharacterInstance>();
             UniqueEnemyInstancesByStartingPlacement =
                 new Dictionary<UniqueEnemyStartingPlacement, CharacterInstance>();
 
             SpawnGenericEnemyPlacements(failures);
             SpawnUniqueEnemyPlacements(failures);
-
-            UpdateGenericEnemiesBasedOnPlayerTeamDetails();
 
             return failures.Count == 0
                 ? OperationResult.Successful()
@@ -93,11 +87,12 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
 
         private void SpawnGenericEnemyPlacements(List<string> failures)
         {
-            foreach (
-                var placement in GenericEnemyStartingPlacements?.placements
-                    ?? Array.Empty<GenericEnemyStartingPlacement>()
-            )
+            var placements =
+                GenericEnemyStartingPlacements?.placements
+                ?? Array.Empty<GenericEnemyStartingPlacement>();
+            for (int placementIndex = 0; placementIndex < placements.Length; placementIndex++)
             {
+                var placement = placements[placementIndex];
                 if (placement.Enemy == null)
                 {
                     failures.Add("Generic enemy placement has no CharacterData assigned");
@@ -115,7 +110,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
                     continue;
                 }
 
-                var createRes = EnsureAndSpawnEnemyInstance(placement);
+                var createRes = EnsureAndSpawnEnemyInstance(placement, placementIndex);
                 if (!createRes.Success)
                 {
                     failures.Add(
@@ -239,12 +234,14 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
 
         #region Generic Enemy Scaling and Loadouts
 
-        private Dictionary<CharacterInstance, int> CalculateAdjustedLevels()
+        private int CalculateAdjustedLevel(CharacterInstance instance)
         {
-            var averagePlayerLevel =
-                Details.PlayerTeamSize > 0
-                    ? (int)Math.Round(Math.Round(Enumerable.Average(Details.PlayerTeamLevels)))
-                    : 1;
+            var teamLevels = Details.PlayerTeamLevels;
+            bool hasTeam = teamLevels != null && teamLevels.Length > 0;
+            var averagePlayerLevel = hasTeam
+                ? (int)Math.Round(Enumerable.Average(teamLevels))
+                : 1;
+            var minPlayerLevel = hasTeam ? Enumerable.Min(teamLevels) : 1;
 
             var h = GameplayPlayerSettings.Instance.GameDifficulty switch
             {
@@ -261,7 +258,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
             highest = (int)Math.Round(highest / 10f);
 
             var lowest =
-                (Enumerable.Min(Details.PlayerTeamLevels) * 10)
+                (minPlayerLevel * 10)
                 - Math.Ceiling((7f - h) * (GenericEnemyDifficultyMultiplierForThisBattle * 10));
             lowest = (int)Math.Round(lowest / 10f);
             if (lowest < 1)
@@ -269,8 +266,6 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
                 lowest = 1;
             }
 
-            Dictionary<CharacterInstance, int> adjustedLevels =
-                new Dictionary<CharacterInstance, int>();
             // Load deterministic per-battle seed from LTM (fallback to instance-based hash if absent)
             int battleSeed = 0;
             try
@@ -284,63 +279,37 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
             }
             catch { }
 
-            foreach (var kv in EnemyInstancesByStartingPlacement)
-            {
-                var instance = kv.Value;
+            var salt = instance?.Id ?? instance?.CharacterTemplate?.name ?? "";
+            var localSkew =
+                GenericEnemyDifficultyMultiplierForThisBattle
+                - 1f
+                + DeterministicDouble(
+                    GameplayGeneralSettings.Instance.GenericEnemySkewAdjustmentRange.x,
+                    GameplayGeneralSettings.Instance.GenericEnemySkewAdjustmentRange.y,
+                    battleSeed,
+                    salt
+                );
 
-                var localSkew =
-                    GenericEnemyDifficultyMultiplierForThisBattle
-                    - 1f
-                    + DeterministicDouble(
-                        GameplayGeneralSettings.Instance.GenericEnemySkewAdjustmentRange.x,
-                        GameplayGeneralSettings.Instance.GenericEnemySkewAdjustmentRange.y,
-                        battleSeed,
-                        instance?.Id ?? instance?.CharacterTemplate?.name ?? ""
-                    );
-
-                if (localSkew <= 0)
-                {
-                    var modLowest = DeterministicDouble(
-                        (float)lowest,
-                        averagePlayerLevel,
-                        battleSeed,
-                        instance?.Id ?? instance?.CharacterTemplate?.name ?? ""
-                    );
-                    adjustedLevels[instance] = (int)modLowest;
-                }
-                else
-                {
-                    var modHighest = DeterministicDouble(
-                        averagePlayerLevel,
-                        (float)highest,
-                        battleSeed,
-                        instance?.Id ?? instance?.CharacterTemplate?.name ?? ""
-                    );
-                    adjustedLevels[instance] = (int)modHighest;
-                }
-            }
-            return adjustedLevels;
+            return localSkew <= 0
+                ? (int)DeterministicDouble((float)lowest, averagePlayerLevel, battleSeed, salt)
+                : (int)DeterministicDouble(averagePlayerLevel, (float)highest, battleSeed, salt);
         }
 
-        private void UpdateGenericEnemiesBasedOnPlayerTeamDetails()
+        /// <summary>
+        /// Levels, classes and equips a generic enemy. Must run before the unit is spawned so the
+        /// model is built from the final class.
+        /// </summary>
+        private void ApplyGenericEnemyScaling(CharacterInstance instance)
         {
-            var adjustedLevels = CalculateAdjustedLevels();
-
-            foreach (var kv in EnemyInstancesByStartingPlacement)
+            if (instance == null)
             {
-                var instance = kv.Value;
-                if (instance == null)
-                {
-                    continue;
-                }
-
-                int adjustedLevel = adjustedLevels.ContainsKey(instance)
-                    ? adjustedLevels[instance]
-                    : instance.CurrentLevel;
-
-                var loadout = LevelUpAsNeeded(instance, adjustedLevel);
-                EquipLoadout(loadout, instance);
+                return;
             }
+
+            var loadout = LevelUpAsNeeded(instance, CalculateAdjustedLevel(instance));
+            EquipLoadout(loadout, instance);
+            // Generic enemies are throwaway battle copies and must not be written to the save.
+            instance.NeedsPersist = false;
         }
 
         private List<CharacterData.LoadoutEntry> LevelUpAsNeeded(
@@ -368,9 +337,24 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
                 }
             }
 
+            if (selected == null)
+            {
+                $"EnemySupervisor: Generic enemy '{instance.CharacterTemplate.DisplayName}' has no usable class in its ProgressionLadder for level {adjustedLevel}. Generic enemies MUST have a ProgressionLadder with at least one class whose level requirement they meet.".LogError();
+                return new List<CharacterData.LoadoutEntry>();
+            }
             if (selected != null && selected != instance.CurrentClass?.ClassData)
             {
-                instance.ChangeClass(selected, applyClassChangeBonuses: false);
+                var changeResult = instance.ChangeClass(
+                    selected,
+                    applyClassChangeBonuses: false,
+                    bypassSelectionRules: true
+                );
+                if (!changeResult.Success)
+                {
+                    $"EnemySupervisor: Failed to apply {selected.name} to {instance.CharacterTemplate.DisplayName}: {changeResult.ErrorMessage}".LogError();
+                    // Keep the loadout consistent with the class the unit actually has.
+                    return new List<CharacterData.LoadoutEntry>();
+                }
             }
             instance.CurrentProgressionTier = tierUsed;
 
@@ -391,6 +375,16 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
         {
             if (loadout != null && loadout.Count > 0)
             {
+                // Generic enemies' gear is entirely driven by the progression ladder, so drop whatever they carried before.
+                var inventory = instance.InventoryInstance;
+                if (inventory != null)
+                {
+                    foreach (var old in inventory.Items())
+                    {
+                        inventory.RemoveFromInventory(old);
+                    }
+                }
+
                 foreach (var entry in loadout)
                 {
                     if (entry.Item == null)
@@ -408,6 +402,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
                     }
                 }
                 instance.InventoryInstance.AutoEquipNextWeapon();
+                instance.EnsureEquippedWeaponMatchesClass();
+                instance.GetAvailableWeapons();
             }
         }
 

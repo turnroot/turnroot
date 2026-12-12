@@ -43,6 +43,61 @@ namespace Turnroot.Characters
             );
         }
 
+        public void EnsureEquippedWeaponMatchesClass()
+        {
+            if (_inventoryInstance == null || _currentClass?.ClassData == null)
+            {
+                GetAvailableWeapons();
+                return;
+            }
+
+            var allowedWeapons = _currentClass.ClassData.Requirements?.AllowedWeaponTypes;
+            var inventoryItems = _inventoryInstance.Items() ?? Array.Empty<ObjectItemInstance>();
+
+            var validWeapons = inventoryItems
+                .Where(item =>
+                    item?.Template != null
+                    && item.Template.Subtype == Gameplay.Objects.Components.ObjectSubtype.Weapon
+                    && (
+                        allowedWeapons == null
+                        || allowedWeapons.Count == 0
+                        || allowedWeapons.Contains(item.Template.WeaponType)
+                    )
+                )
+                .ToList();
+
+            if (validWeapons.Count == 0)
+            {
+                foreach (var item in inventoryItems.Where(item =>
+                             item?.Template != null
+                             && item.Template.Subtype == Gameplay.Objects.Components.ObjectSubtype.Weapon))
+                {
+                    item.IsEquipped = false;
+                }
+
+                GetAvailableWeapons();
+                return;
+            }
+
+            var preferred = validWeapons.FirstOrDefault(w => w.IsEquipped)
+                ?? validWeapons.FirstOrDefault(w => w.Slot == 0)
+                ?? validWeapons[0];
+
+            foreach (var item in inventoryItems.Where(item =>
+                         item?.Template != null
+                         && item.Template.Subtype == Gameplay.Objects.Components.ObjectSubtype.Weapon))
+            {
+                bool isPreferred = ReferenceEquals(item, preferred);
+                item.IsEquipped = isPreferred;
+                if (isPreferred)
+                {
+                    item.Slot = 0;
+                }
+            }
+
+            GetAvailableWeapons();
+        }
+
         public ObjectItemInstance GetEquippedShield()
         {
             return _inventoryInstance
@@ -147,7 +202,8 @@ namespace Turnroot.Characters
         #region Change
         public OperationResult ChangeClass(
             CharacterClassData newClassData,
-            bool applyClassChangeBonuses = true
+            bool applyClassChangeBonuses = true,
+            bool bypassSelectionRules = false
         )
         {
             var validation = OperationResultGuards.RequireNotNull(
@@ -159,11 +215,15 @@ namespace Turnroot.Characters
                 return validation;
             }
 
-            // Validate class change policy (promotion vs requirement-based rules)
-            var selectionValidation = ValidateClassChangeSelectionMode(newClassData);
-            if (!selectionValidation.Success)
+            // Validate class change policy (promotion vs requirement-based rules).
+            // Systems like generic-enemy scaling assign classes directly and skip the player-facing rules.
+            if (!bypassSelectionRules)
             {
-                return selectionValidation;
+                var selectionValidation = ValidateClassChangeSelectionMode(newClassData);
+                if (!selectionValidation.Success)
+                {
+                    return selectionValidation;
+                }
             }
 
             // Remove old class (if present) and clear bonuses
@@ -211,7 +271,7 @@ namespace Turnroot.Characters
             _currentClass.EnforceStatMinimums(this);
             _currentClass.ApplyStatCaps(this);
 
-            GetAvailableWeapons();
+            EnsureEquippedWeaponMatchesClass();
 
             // Persist stat changes that resulted from bonuses / minimums / caps.
             // Guard with applyClassChangeBonuses so we skip when ChangeClass is called

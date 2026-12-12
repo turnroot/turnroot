@@ -7,6 +7,7 @@ using Turnroot.Characters.Components.Support;
 using Turnroot.Characters.Stats;
 using Turnroot.Characters.StatusEffects;
 using Turnroot.Gameplay.Maps;
+using Turnroot.Gameplay.Objects.Components;
 using Turnroot.GameSettings;
 using Turnroot.Skills;
 using Turnroot.Utilities;
@@ -248,6 +249,7 @@ namespace Turnroot.Characters
                 _currentShieldPrefab = _currentShieldPrefab,
                 _isMounted = _isMounted,
                 _currentMountModel = _currentMountModel,
+                _currentProgressionTier = _currentProgressionTier,
 
                 // Battle-specific state (RESET for new battle)
                 _mapGridPosition = new Vector2Int(-9999, -9999),
@@ -261,10 +263,33 @@ namespace Turnroot.Characters
                 _totalKills = _totalKills,
                 _totalBattles = _totalBattles,
                 _isBattleCopy = true,
-                _persistentSource = _isBattleCopy ? _persistentSource : this,
+                _persistentSource = this,
             };
 
             copy._currentClass = _currentClass?.CreateBattleCopy(copy);
+            copy._currentClass ??= _characterTemplate?.StartingClass != null
+                ? new CharacterClassDataInstance(copy, _characterTemplate.StartingClass, copy._meshRenderer)
+                : null;
+            if (copy._currentClass != null)
+            {
+                copy._currentClass.InitializeWithRenderer(copy._meshRenderer);
+                copy._currentClass.ApplyClassBonuses(copy);
+            }
+
+            copy.GetAvailableWeapons();
+            if (copy._inventoryInstance != null)
+            {
+                copy._inventoryInstance.OnAfterDeserialize();
+                if (copy._currentClass != null)
+                {
+                    copy.EnsureEquippedWeaponMatchesClass();
+                }
+                else if (copy.GetEquippedWeapon() == null)
+                {
+                    copy._inventoryInstance.AutoEquipNextWeapon();
+                    copy.GetAvailableWeapons();
+                }
+            }
             return copy;
         }
 
