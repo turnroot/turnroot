@@ -84,6 +84,10 @@ namespace Turnroot.GameSettings
                 {
                     DrawRecruitmentSettings(visible);
                 }
+                else if (group.Key == "Reputation Settings")
+                {
+                    DrawReputationSettings(visible);
+                }
                 else
                 {
                     foreach (var property in visible)
@@ -152,6 +156,27 @@ namespace Turnroot.GameSettings
             }
         }
 
+        private void DrawReputationSettings(List<SerializedProperty> properties)
+        {
+            var modeProperty = serializedObject.FindProperty(
+                nameof(GameplayGeneralSettings.UseRenownReputationForRecruitment)
+            );
+            if (
+                modeProperty == null
+                || (GameplayGeneralSettings.RecruitmentRenownReputationMode)
+                    modeProperty.enumValueIndex
+                    != GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
+            )
+            {
+                return;
+            }
+
+            foreach (var property in properties)
+            {
+                NaughtyEditorGUI.PropertyField_Layout(property, includeChildren: true);
+            }
+        }
+
         private static string GetGroupName(SerializedProperty property)
         {
             var boxGroup = PropertyUtility.GetAttribute<BoxGroupAttribute>(property);
@@ -183,7 +208,7 @@ namespace Turnroot.GameSettings
                 or "Experience/Extra Types"
                 or "Extra Experience Types" => 3,
                 "UI" or "Visuals" or "Visuals/3D/Fog" or "Audio" or "Animations" or "Maps" => 4,
-                "Support Settings" or "Avatar Settings" => 5,
+                "Support Settings" or "Reputation Settings" or "Avatar Settings" => 5,
                 _ => 0,
             };
         }

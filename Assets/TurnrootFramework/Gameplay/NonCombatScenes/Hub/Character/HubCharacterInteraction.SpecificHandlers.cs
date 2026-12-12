@@ -220,7 +220,8 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
                 );
                 CharacterManager._brain.charactersBrain.AwardHubSupportPointsAvatarPairing(
                     ActiveCharacter,
-                    GameplayGeneralSettings.Instance.RecruitFailureSupportPoints
+                    GameplayGeneralSettings.Instance.RecruitFailureSupportPoints,
+                    Brain.ReputationInteractionType.RecruitmentFailure
                 );
                 OneShotPlayer.PlayOneShotThen(oneShot, OnRecruitFailedOneShotFinished);
                 return;
@@ -235,7 +236,8 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
                 );
                 CharacterManager._brain.charactersBrain.AwardHubSupportPointsAvatarPairing(
                     ActiveCharacter,
-                    GameplayGeneralSettings.Instance.RecruitFailureSupportPoints
+                    GameplayGeneralSettings.Instance.RecruitFailureSupportPoints,
+                    Brain.ReputationInteractionType.RecruitmentFailure
                 );
                 OneShotPlayer.PlayOneShotThen(oneShot, OnRecruitFailedOneShotFinished);
                 return;
@@ -252,7 +254,8 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
                 );
                 CharacterManager._brain.charactersBrain.AwardHubSupportPointsAvatarPairing(
                     ActiveCharacter,
-                    GameplayGeneralSettings.Instance.RecruitFailureSupportPoints
+                    GameplayGeneralSettings.Instance.RecruitFailureSupportPoints,
+                    Brain.ReputationInteractionType.RecruitmentFailure
                 );
                 OneShotPlayer.PlayOneShotThen(oneShot, OnRecruitFailedOneShotFinished);
                 return;
@@ -260,7 +263,8 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
 
             CharacterManager._brain.charactersBrain.AwardHubSupportPointsAvatarPairing(
                 ActiveCharacter,
-                GameplayGeneralSettings.Instance.RecruitSuccessSupportPoints
+                GameplayGeneralSettings.Instance.RecruitSuccessSupportPoints,
+                Brain.ReputationInteractionType.RecruitmentSuccess
             );
             var successOneShot = CharacterManager.GetDailyOneShotForType(
                 ActiveCharacter,
@@ -421,7 +425,10 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
             var basePoints = reaction * item.GiftRank;
             CharacterManager._brain.charactersBrain.AwardHubSupportPointsAvatarPairing(
                 ActiveCharacter,
-                basePoints
+                basePoints,
+                isGift
+                    ? Brain.ReputationInteractionType.Gift
+                    : Brain.ReputationInteractionType.LostItem
             );
             if (reaction == positive)
             {

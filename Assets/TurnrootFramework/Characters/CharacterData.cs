@@ -81,6 +81,9 @@ namespace Turnroot.Characters
         [field: SerializeField, HideInInspector]
         public bool UseReputationToRecruit { get; private set; } = false;
 
+        [field: SerializeField, HideInInspector]
+        public bool ReputationIsPositive { get; private set; } = true;
+
         [field: SerializeField, HideInInspector, Range(-10, 10)]
         public int MinReputationToRecruit { get; private set; } = 0;
 

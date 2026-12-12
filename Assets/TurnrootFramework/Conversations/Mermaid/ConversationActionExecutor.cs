@@ -116,6 +116,10 @@ namespace Turnroot.Conversations.Mermaid
             }
 
             brain.charactersBrain.IncreaseSupport(avatar, person.Character, amount);
+            brain.charactersBrain.AwardReputationForUnitInteraction(
+                person.Character,
+                ReputationInteractionType.ConversationAction
+            );
 
             $"ConversationActionExecutor: {action.Value.Operation} {action.Value.Magnitude} support with {person.Character.DisplayName} (amount: {amount}).".LogInfo();
             return OperationResult.Successful();

@@ -108,5 +108,71 @@ namespace Turnroot.GameSettings
 
         [BoxGroup("Support Settings")]
         public float SupportConversationSupportPoints = 2f;
+
+        [BoxGroup("Support Settings")]
+        [Tooltip(
+            "Support points gained by eligible allied pairs when either unit is within Nearby Ally Radius of a combat."
+        )]
+        public float CombatWithNearbyAllySupportPoints = 1f;
+
+        [BoxGroup("Support Settings")]
+        [Tooltip("Support points gained by each eligible pair at the end of a battle.")]
+        public float BattleCompletionSupportPoints = 2f;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int HubInteractionReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int HubTalkReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int GiftReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int LostItemReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int RecruitmentSuccessReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int RecruitmentFailureReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int ConversationActionReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int SupportConversationReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int BattleAdjacentReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int BattleCombatReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int BattleHealReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int BattleDefeatAdjacentReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int BattleDefeatNearbyReputationChange = 1;
+
+        [BoxGroup("Reputation Settings")]
+        [Min(0)]
+        public int BattleCompletionReputationChange = 1;
     }
 }

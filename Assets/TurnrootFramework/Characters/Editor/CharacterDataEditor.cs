@@ -1251,6 +1251,7 @@ namespace Turnroot.Characters.Editor
             else if (globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation)
             {
                 DrawAutoPropertyField("UseReputationToRecruit");
+                DrawAutoPropertyField("ReputationIsPositive");
                 var useRepProp = FindAutoProperty("UseReputationToRecruit");
                 if (useRepProp != null && useRepProp.boolValue)
                 {

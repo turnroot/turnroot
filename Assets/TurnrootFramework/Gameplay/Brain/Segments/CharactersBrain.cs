@@ -6,6 +6,9 @@ using Turnroot.Characters.CharacterClass;
 using Turnroot.Characters.Stats;
 using Turnroot.Conversations;
 using Turnroot.Gameplay.Brain.Components;
+using Turnroot.Gameplay.Brain.Events;
+using Turnroot.Gameplay.Combat;
+using Turnroot.Gameplay.Combat.FundamentalComponents.Battles;
 using Turnroot.Gameplay.Objects;
 using Turnroot.GameSettings;
 using Turnroot.Utilities;
@@ -95,6 +98,9 @@ namespace Turnroot.Gameplay.Brain
         {
             _brain.OnBattleStarted += HandleStartBattle;
             _brain.OnBattleCompleted += HandleExitBattle;
+            _brain.OnBattleCompleted += HandleBattleSupportCompletion;
+            _brain.OnBattleRoundEnded += HandleBattleSupportRoundEnded;
+            _brain.OnCombatEnded += HandleBattleCombatEnded;
             _brain.OnPlayerPhaseStarted += HandlePlayerPhaseStarted;
             _brain.OnEnemyPhaseStarted += HandleEnemyPhaseStarted;
             _brain.OnThirdPartyPhaseStarted += HandleThirdPartyPhaseStarted;
@@ -107,6 +113,8 @@ namespace Turnroot.Gameplay.Brain
             _brain.OnHubCharacterInteracted += HandleHubCharacterInteracted;
             _brain.OnHubCharacterTalked += HandleHubCharacterTalked;
             _brain.OnSupportConversationCompleted += HandleSupportConversationCompleted;
+            _brain.Subscribe<UnitHealedEvent>(HandleUnitHealed);
+            _brain.Subscribe<UnitDefeatedEvent>(HandleBattleUnitDefeated);
             SubscribeBlacksmithItemEvents();
         }
 
@@ -114,6 +122,9 @@ namespace Turnroot.Gameplay.Brain
         {
             _brain.OnBattleStarted -= HandleStartBattle;
             _brain.OnBattleCompleted -= HandleExitBattle;
+            _brain.OnBattleCompleted -= HandleBattleSupportCompletion;
+            _brain.OnBattleRoundEnded -= HandleBattleSupportRoundEnded;
+            _brain.OnCombatEnded -= HandleBattleCombatEnded;
             _brain.OnPlayerPhaseStarted -= HandlePlayerPhaseStarted;
             _brain.OnEnemyPhaseStarted -= HandleEnemyPhaseStarted;
             _brain.OnThirdPartyPhaseStarted -= HandleThirdPartyPhaseStarted;
@@ -126,6 +137,8 @@ namespace Turnroot.Gameplay.Brain
             _brain.OnHubCharacterInteracted -= HandleHubCharacterInteracted;
             _brain.OnHubCharacterTalked -= HandleHubCharacterTalked;
             _brain.OnSupportConversationCompleted -= HandleSupportConversationCompleted;
+            _brain.Unsubscribe<UnitHealedEvent>(HandleUnitHealed);
+            _brain.Unsubscribe<UnitDefeatedEvent>(HandleBattleUnitDefeated);
             UnsubscribeBlacksmithItemEvents();
         }
         #endregion
@@ -137,8 +150,22 @@ namespace Turnroot.Gameplay.Brain
             Conversation conversation
         )
         {
+            if (source?.CharacterTemplate == null || partner == null)
+            {
+                "CharactersBrain: Cannot complete a support conversation without both characters.".LogWarning();
+                return;
+            }
+
             try
             {
+                if (source?.CharacterTemplate?.IsNotAvatar == false)
+                {
+                    AwardReputationForUnitInteraction(
+                        partner,
+                        ReputationInteractionType.SupportConversation
+                    );
+                }
+
                 var relationship = source.GetSupportRelationship(partner);
                 if (
                     relationship == null
@@ -158,6 +185,234 @@ namespace Turnroot.Gameplay.Brain
             catch (Exception ex)
             {
                 $"CharactersBrain: Exception in HandleSupportConversationCompleted: {ex}".LogError();
+            }
+        }
+
+        private BattleContext GetCurrentBattleContext() => _battleBrain?.BattleObject?.Context;
+
+        private static int GetGridDistance(CharacterInstance first, CharacterInstance second)
+        {
+            if (first == null || second == null)
+            {
+                return int.MaxValue;
+            }
+
+            var firstPosition = first.MapGridPosition;
+            var secondPosition = second.MapGridPosition;
+            if (
+                firstPosition == new Vector2Int(-9999, -9999)
+                || secondPosition == new Vector2Int(-9999, -9999)
+            )
+            {
+                return int.MaxValue;
+            }
+
+            return Mathf.Abs(firstPosition.x - secondPosition.x)
+                + Mathf.Abs(firstPosition.y - secondPosition.y);
+        }
+
+        private void AwardBattlePairSupport(
+            CharacterInstance first,
+            CharacterInstance second,
+            float supportPoints,
+            ReputationInteractionType reputationEvent
+        )
+        {
+            if (
+                first?.CharacterTemplate == null
+                || second?.CharacterTemplate == null
+                || first == second
+            )
+            {
+                return;
+            }
+
+            var supportTable = SupportRelationshipTable.Instance;
+            if (
+                supportTable != null
+                && supportTable.HasPairing(first.CharacterTemplate, second.CharacterTemplate)
+            )
+            {
+                AwardSupportBetween(first, second, supportPoints);
+                AwardSupportBetween(second, first, supportPoints);
+            }
+
+            AwardReputationForUnitInteraction(first.CharacterTemplate, reputationEvent);
+            AwardReputationForUnitInteraction(second.CharacterTemplate, reputationEvent);
+        }
+
+        private void HandleBattleSupportRoundEnded()
+        {
+            var context = GetCurrentBattleContext();
+            var allies = context?.Participants?.Allies;
+            if (allies == null)
+            {
+                return;
+            }
+
+            var supportPoints =
+                GameplayGeneralSettings.Instance?.AdjacentInBattleSupportPointsPerTurn ?? 0f;
+            for (int firstIndex = 0; firstIndex < allies.Count; firstIndex++)
+            {
+                var first = allies[firstIndex];
+                if (first == null)
+                {
+                    continue;
+                }
+
+                for (int secondIndex = firstIndex + 1; secondIndex < allies.Count; secondIndex++)
+                {
+                    var second = allies[secondIndex];
+                    if (second != null && GetGridDistance(first, second) <= 1)
+                    {
+                        AwardBattlePairSupport(
+                            first,
+                            second,
+                            supportPoints,
+                            ReputationInteractionType.BattleAdjacent
+                        );
+                    }
+                }
+            }
+        }
+
+        private void HandleBattleCombatEnded(CharacterInstance attacker, CharacterInstance defender)
+        {
+            var context = GetCurrentBattleContext();
+            var allies = context?.Participants?.Allies;
+            if (allies == null || attacker == null || defender == null)
+            {
+                return;
+            }
+
+            var settings = GameplayGeneralSettings.Instance;
+            var nearbyRadius = Mathf.Max(1, settings?.NearbyAllyRadius ?? 1);
+            var supportPoints = settings?.CombatWithNearbyAllySupportPoints ?? 0f;
+            var nearbyAllies = allies
+                .Where(ally =>
+                    ally != null
+                    && (
+                        GetGridDistance(ally, attacker) <= nearbyRadius
+                        || GetGridDistance(ally, defender) <= nearbyRadius
+                    )
+                )
+                .ToList();
+            for (int firstIndex = 0; firstIndex < nearbyAllies.Count; firstIndex++)
+            {
+                for (
+                    int secondIndex = firstIndex + 1;
+                    secondIndex < nearbyAllies.Count;
+                    secondIndex++
+                )
+                {
+                    AwardBattlePairSupport(
+                        nearbyAllies[firstIndex],
+                        nearbyAllies[secondIndex],
+                        supportPoints,
+                        ReputationInteractionType.BattleCombat
+                    );
+                }
+            }
+        }
+
+        private void HandleBattleUnitDefeated(UnitDefeatedEvent evt)
+        {
+            var context = GetCurrentBattleContext();
+            var allies = context?.Participants?.Allies;
+            var killer = evt?.Killer;
+            if (allies == null || killer == null || !allies.Contains(killer))
+            {
+                return;
+            }
+
+            var settings = GameplayGeneralSettings.Instance;
+            var nearbyRadius = Mathf.Max(1, settings?.NearbyAllyRadius ?? 1);
+            var adjacentSupportPoints =
+                settings?.AdjacentAllyDefeatsEnemySupportPoints ?? 0f;
+            var nearbySupportPoints =
+                settings?.NearbyAllyDefeatsEnemySupportPoints ?? 0f;
+            foreach (var ally in allies)
+            {
+                if (ally == null || ally == killer)
+                {
+                    continue;
+                }
+
+                var distance = GetGridDistance(killer, ally);
+                if (distance > nearbyRadius)
+                {
+                    continue;
+                }
+
+                bool adjacent = distance <= 1;
+                AwardBattlePairSupport(
+                    killer,
+                    ally,
+                    adjacent ? adjacentSupportPoints : nearbySupportPoints,
+                    adjacent
+                        ? ReputationInteractionType.BattleDefeatAdjacent
+                        : ReputationInteractionType.BattleDefeatNearby
+                );
+            }
+        }
+
+        private void HandleUnitHealed(UnitHealedEvent evt)
+        {
+            var allies = GetCurrentBattleContext()?.Participants?.Allies;
+            var healer = evt?.Healer;
+            var target = evt?.Target;
+            if (
+                allies == null
+                || healer == null
+                || target == null
+                || !allies.Contains(healer)
+                || !allies.Contains(target)
+            )
+            {
+                return;
+            }
+
+            AwardBattlePairSupport(
+                healer,
+                target,
+                GameplayGeneralSettings.Instance?.HealAnAllySupportPoints ?? 0f,
+                ReputationInteractionType.BattleHeal
+            );
+        }
+
+        private void HandleBattleSupportCompletion(BattleExitType _)
+        {
+            var allies = GetCurrentBattleContext()?.Participants?.Allies;
+            if (allies == null)
+            {
+                return;
+            }
+
+            var supportPoints =
+                GameplayGeneralSettings.Instance?.BattleCompletionSupportPoints ?? 0f;
+            for (int firstIndex = 0; firstIndex < allies.Count; firstIndex++)
+            {
+                var first = allies[firstIndex];
+                if (first == null)
+                {
+                    continue;
+                }
+
+                for (int secondIndex = firstIndex + 1; secondIndex < allies.Count; secondIndex++)
+                {
+                    var second = allies[secondIndex];
+                    if (second == null)
+                    {
+                        continue;
+                    }
+
+                    AwardBattlePairSupport(
+                        first,
+                        second,
+                        supportPoints,
+                        ReputationInteractionType.BattleCompletion
+                    );
+                }
             }
         }
 
