@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Turnroot.Characters;
 using Turnroot.Characters.CharacterClass;
+using Turnroot.Characters.Stats;
 using Turnroot.Conversations;
 using Turnroot.Gameplay.Brain.Components;
+using Turnroot.Gameplay.Objects;
+using Turnroot.GameSettings;
 using Turnroot.Utilities;
 using UnityEngine;
 
@@ -209,15 +213,236 @@ namespace Turnroot.Gameplay.Brain
 
         public void AddExperience(CharacterInstance character, string experienceTypeId, int amount)
         {
-            if (!Validate(character) || string.IsNullOrEmpty(experienceTypeId))
+            if (!Validate(character) || string.IsNullOrEmpty(experienceTypeId) || amount <= 0)
             {
                 return;
             }
 
+            var rank = character.GetExperienceRank(experienceTypeId);
+            string previousRank = rank?.Rank.Value;
             character.AddExperience(experienceTypeId, amount);
+            rank = character.GetExperienceRank(experienceTypeId);
+            if (
+                previousRank != null
+                && rank != null
+                && !string.Equals(previousRank, rank.Rank.Value, StringComparison.Ordinal)
+            )
+            {
+                Brain.PublishExperienceRankChanged(
+                    character,
+                    experienceTypeId,
+                    previousRank,
+                    rank.Rank.Value
+                );
+            }
             Brain.PublishExperienceGained(character, experienceTypeId, amount);
 
             $"{character.CharacterTemplate?.DisplayName} gained {amount} {experienceTypeId} XP".LogInfo();
+        }
+
+        public void AwardCombatExperience(
+            CharacterInstance character,
+            CharacterInstance opponent,
+            ObjectItemInstance weapon,
+            bool defeatedOpponent,
+            bool weaponEffective,
+            bool triangleAdvantage
+        )
+        {
+            if (!Validate(character))
+            {
+                return;
+            }
+
+            var settings = GameplayGeneralSettings.Instance;
+            if (settings == null)
+            {
+                return;
+            }
+
+            int levelExperience =
+                CalculateCombatLevelExperience(
+                    character,
+                    opponent,
+                    settings,
+                    defeatedOpponent,
+                    weaponEffective,
+                    triangleAdvantage
+                );
+            AwardLevelExperience(character, levelExperience);
+
+            var weaponType = weapon?.Template?.WeaponType;
+            var experienceType = settings.GetAllExperienceTypes()?.FirstOrDefault(type =>
+                type != null
+                && type.HasWeaponType
+                && type.AssociatedWeaponType == weaponType
+            );
+            if (experienceType != null)
+            {
+                int weaponExperience =
+                    settings.BaseCombatWeaponExperience
+                    + (
+                        defeatedOpponent && settings.UseCombatKillWeaponExperienceBonus
+                            ? settings.CombatKillWeaponExperienceBonus
+                            : 0
+                    );
+                if (weaponExperience > 0)
+                {
+                    AddExperience(character, experienceType.Name, weaponExperience);
+                }
+            }
+
+            AwardClassSpecificExperience(character, defeatedOpponent, settings);
+        }
+
+        private void AwardClassSpecificExperience(
+            CharacterInstance character,
+            bool defeatedOpponent,
+            GameplayGeneralSettings settings
+        )
+        {
+            var classIdentity = character.CurrentClassTemplate?.Identity;
+            if (classIdentity == null)
+            {
+                return;
+            }
+
+            if (
+                settings.RidingExperienceType.Enabled
+                && classIdentity.MovementType == MovementType.Riding
+            )
+            {
+                AddExperience(
+                    character,
+                    settings.RidingExperienceType.Name,
+                    settings.RidingExperiencePerCombat
+                        + (defeatedOpponent ? settings.RidingExperiencePerKill : 0)
+                );
+            }
+
+            if (
+                settings.FlyingExperienceType.Enabled
+                && classIdentity.MovementType == MovementType.Flying
+            )
+            {
+                AddExperience(
+                    character,
+                    settings.FlyingExperienceType.Name,
+                    settings.FlyingExperiencePerCombat
+                        + (defeatedOpponent ? settings.FlyingExperiencePerKill : 0)
+                );
+            }
+
+            if (
+                settings.ArmorExperienceType.Enabled
+                && classIdentity.MovementType == MovementType.Armored
+            )
+            {
+                AddExperience(
+                    character,
+                    settings.ArmorExperienceType.Name,
+                    settings.ArmorExperiencePerCombat
+                        + (defeatedOpponent ? settings.ArmorExperiencePerKill : 0)
+                );
+            }
+
+        }
+
+        private static int CalculateCombatLevelExperience(
+            CharacterInstance participant,
+            CharacterInstance opponent,
+            GameplayGeneralSettings settings,
+            bool defeatedOpponent,
+            bool weaponEffective,
+            bool triangleAdvantage
+        )
+        {
+            int amount = Mathf.Max(0, settings.BaseCombatLevelExperience);
+
+            if (settings.UseCombatLevelDifference && opponent != null)
+            {
+                int difference = opponent.CurrentLevel - participant.CurrentLevel;
+                if (difference > 0)
+                {
+                    amount +=
+                        difference
+                        * Mathf.Max(0, settings.LevelExperiencePerHigherOpponentLevel);
+                }
+                else if (difference < 0)
+                {
+                    amount -=
+                        (-difference)
+                        * Mathf.Max(0, settings.LevelExperiencePenaltyPerLowerOpponentLevel);
+                    amount = Mathf.Max(settings.MinimumCombatLevelExperience, amount);
+                }
+            }
+
+            if (settings.UseCombatKillExperienceBonus && defeatedOpponent)
+            {
+                amount += settings.CombatKillExperienceBonus;
+            }
+
+            if (
+                settings.UseCombatBossExperienceBonus
+                && defeatedOpponent
+                && opponent?.CharacterTemplate?.IsBoss == true
+            )
+            {
+                amount += settings.CombatBossExperienceBonus;
+            }
+
+            if (
+                settings.UseCombatEffectivenessExperienceBonus
+                && weaponEffective
+                && (
+                    !settings.CombatEffectivenessExperienceBonusRequiresKill
+                    || defeatedOpponent
+                )
+            )
+            {
+                amount += settings.CombatEffectivenessExperienceBonus;
+            }
+
+            if (
+                settings.UseCombatTriangleAdvantageExperienceBonus
+                && triangleAdvantage
+                && (
+                    !settings.CombatTriangleAdvantageExperienceBonusRequiresKill
+                    || defeatedOpponent
+                )
+            )
+            {
+                amount += settings.CombatTriangleAdvantageExperienceBonus;
+            }
+
+            return Mathf.Max(0, amount);
+        }
+
+        private void AwardLevelExperience(CharacterInstance character, int amount)
+        {
+            if (!Validate(character) || amount <= 0)
+            {
+                return;
+            }
+
+            var levelExpStat = character.GetBoundedStat(BoundedStatType.LevelExperience);
+            float previousExperience = levelExpStat?.Current ?? 0f;
+            int levelsGained = character.AddLevelExperience(amount);
+            for (int i = 0; i < levelsGained; i++)
+            {
+                Brain.PublishCharacterLevelUp(character);
+            }
+            Brain.PublishCharacterBoundedStatChanged(
+                character,
+                BoundedStatType.LevelExperience,
+                previousExperience,
+                levelExpStat?.Current ?? 0f
+            );
+            Brain.PublishExperienceGained(
+                character,
+                BoundedStatType.LevelExperience.ToString(),
+                amount
+            );
         }
         #endregion
 

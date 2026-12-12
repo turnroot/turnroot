@@ -38,7 +38,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             }
 
             // Apply effectiveness bonus
-            if (context?.AttackIsEffective(attacker, target) == true)
+            if (context?.AttackIsEffective(attacker, target, weaponItem) == true)
             {
                 baseDamage *= settings?.GetEffectivenessMultiplier() ?? 1.5f;
             }

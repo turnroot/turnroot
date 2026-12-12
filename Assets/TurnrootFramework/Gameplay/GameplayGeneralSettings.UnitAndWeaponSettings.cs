@@ -144,6 +144,93 @@ namespace Turnroot.GameSettings
         [Tooltip("Experience points required to advance one weapon/skill rank (E→D, D→C, etc.).")]
         public int ExperienceRankUpThreshold = 100;
 
+        [BoxGroup("Experience/Level")]
+        [Min(0)]
+        public int BaseCombatLevelExperience = 10;
+
+        [BoxGroup("Experience/Level")]
+        public bool UseCombatLevelDifference;
+
+        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatLevelDifference)), Min(0)]
+        [Tooltip("Level EXP added for every level the opponent is above the participant.")]
+        public int LevelExperiencePerHigherOpponentLevel = 2;
+
+        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatLevelDifference)), Min(0)]
+        [Tooltip("Level EXP removed for every level the opponent is below the participant.")]
+        public int LevelExperiencePenaltyPerLowerOpponentLevel = 1;
+
+        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatLevelDifference)), Min(0)]
+        public int MinimumCombatLevelExperience = 1;
+
+        [BoxGroup("Experience/Level")]
+        public bool UseCombatKillExperienceBonus = true;
+
+        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatKillExperienceBonus)), Min(0)]
+        public int CombatKillExperienceBonus = 20;
+
+        [BoxGroup("Experience/Level")]
+        public bool UseCombatBossExperienceBonus;
+
+        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatBossExperienceBonus)), Min(0)]
+        public int CombatBossExperienceBonus = 20;
+
+        [BoxGroup("Experience/Level")]
+        public bool UseCombatEffectivenessExperienceBonus;
+
+        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatEffectivenessExperienceBonus)), Min(0)]
+        [Tooltip("Bonus when fighting an opponent the weapon is explicitly effective against.")]
+        public int CombatEffectivenessExperienceBonus = 5;
+
+        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatEffectivenessExperienceBonus))]
+        public bool CombatEffectivenessExperienceBonusRequiresKill = true;
+
+        [BoxGroup("Experience/Level")]
+        public bool UseCombatTriangleAdvantageExperienceBonus;
+
+        [
+            BoxGroup("Experience/Level"),
+            ShowIf(nameof(UseCombatTriangleAdvantageExperienceBonus)),
+            Min(0)
+        ]
+        public int CombatTriangleAdvantageExperienceBonus = 5;
+
+        [
+            BoxGroup("Experience/Level"),
+            ShowIf(nameof(UseCombatTriangleAdvantageExperienceBonus))
+        ]
+        public bool CombatTriangleAdvantageExperienceBonusRequiresKill = false;
+
+        [BoxGroup("Experience/Weapon")]
+        [Min(0)]
+        public int BaseCombatWeaponExperience = 1;
+
+        [BoxGroup("Experience/Weapon")]
+        public bool UseCombatKillWeaponExperienceBonus = true;
+
+        [BoxGroup("Experience/Weapon"), ShowIf(nameof(UseCombatKillWeaponExperienceBonus)), Min(0)]
+        public int CombatKillWeaponExperienceBonus = 1;
+
+        [BoxGroup("Experience/Extra Types"), ShowIf(nameof(IsRidingExperienceEnabled)), Min(0)]
+        public int RidingExperiencePerCombat = 1;
+
+        [BoxGroup("Experience/Extra Types"), ShowIf(nameof(IsRidingExperienceEnabled)), Min(0)]
+        public int RidingExperiencePerKill = 1;
+
+        [BoxGroup("Experience/Extra Types"), ShowIf(nameof(IsFlyingExperienceEnabled)), Min(0)]
+        public int FlyingExperiencePerCombat = 1;
+
+        [BoxGroup("Experience/Extra Types"), ShowIf(nameof(IsFlyingExperienceEnabled)), Min(0)]
+        public int FlyingExperiencePerKill = 1;
+
+        [BoxGroup("Experience/Extra Types"), ShowIf(nameof(IsArmorExperienceEnabled)), Min(0)]
+        public int ArmorExperiencePerCombat = 1;
+
+        [BoxGroup("Experience/Extra Types"), ShowIf(nameof(IsArmorExperienceEnabled)), Min(0)]
+        public int ArmorExperiencePerKill = 1;
+
+        private bool IsRidingExperienceEnabled() => RidingExperienceType?.Enabled == true;
+        private bool IsFlyingExperienceEnabled() => FlyingExperienceType?.Enabled == true;
+        private bool IsArmorExperienceEnabled() => ArmorExperienceType?.Enabled == true;
         [BoxGroup("Hub")]
         public bool HubHasTeamLocations;
 

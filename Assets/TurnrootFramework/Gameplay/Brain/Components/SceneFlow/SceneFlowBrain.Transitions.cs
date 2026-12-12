@@ -142,13 +142,22 @@ namespace Turnroot.Utilities.SceneFlows
 
         private void HandleBattleCompleted(BattleExitType exitType)
         {
-            if (exitType != BattleExitType.Victory || CurrentSceneKind != GameSceneKind.Battle)
+            if (CurrentSceneKind != GameSceneKind.Battle)
             {
                 return;
             }
 
-            SetBattleCompleted(_currentSceneName, true);
-            RefreshChapter(force: false);
+            if (exitType == BattleExitType.Withdraw)
+            {
+                GoToHub();
+                return;
+            }
+
+            if (exitType == BattleExitType.Victory)
+            {
+                SetBattleCompleted(_currentSceneName, true);
+                RefreshChapter(force: false);
+            }
         }
 
         #endregion

@@ -1,6 +1,7 @@
 using Turnroot.Gameplay.Brain;
 using System;
 using Newtonsoft.Json;
+using Turnroot.Characters.Stats;
 using Turnroot.GameSettings;
 using Turnroot.Utilities;
 using UnityEngine;
@@ -29,10 +30,19 @@ namespace Turnroot.Characters.CharacterClass
 
         public ClassMasteryInstance() { }
 
+        public ClassMasteryInstance CreateBattleCopy() =>
+            new()
+            {
+                _progressPercent = _progressPercent,
+                _isMastered = _isMastered,
+                _battlesCompleted = _battlesCompleted,
+            };
+
         public ClassMasteryInstance(CharacterInstance owner, CharacterClassData classData)
         {
             _battlesCompleted = 0;
             EnsureMasteryProgressInitialized(classData);
+            SyncClassExperience(owner);
         }
 
         public void OnAfterDeserialize() { }
@@ -64,7 +74,12 @@ namespace Turnroot.Characters.CharacterClass
                 }
             }
 
-            Brain.Instance.PublishCharacterClassMasteryTargetUnlocked(owner, classData, 0, skill);
+            Brain.Instance?.PublishCharacterClassMasteryTargetUnlocked(
+                owner,
+                classData,
+                0,
+                skill
+            );
         }
 
         /// <summary>
@@ -73,7 +88,8 @@ namespace Turnroot.Characters.CharacterClass
         public void IncrementBattleCount(
             CharacterInstance owner,
             CharacterClassData classData,
-            int points = 1
+            int points = 1,
+            bool battleSuccess = false
         )
         {
             var settings = GameplayGeneralSettings.Instance;
@@ -82,7 +98,7 @@ namespace Turnroot.Characters.CharacterClass
             {
                 var mt = settings.MasterySettings;
                 float multiplier = mt.BattlePointMultiplier;
-                if (points > 1)
+                if (battleSuccess)
                 {
                     multiplier *= mt.BattleSuccessMultiplier;
                 }
@@ -91,7 +107,7 @@ namespace Turnroot.Characters.CharacterClass
             }
 
             _battlesCompleted += effectivePoints;
-            AddProgress(owner, classData, effectivePoints);
+            AddProgressInternal(owner, classData, effectivePoints);
             if (owner != null)
             {
                 owner.NeedsPersist = true;
@@ -103,6 +119,23 @@ namespace Turnroot.Characters.CharacterClass
         /// </summary>
         public void AddProgress(CharacterInstance owner, CharacterClassData classData, int points)
         {
+            var settings = GameplayGeneralSettings.Instance;
+            int effectivePoints = Math.Max(0, points);
+            if (settings != null)
+            {
+                effectivePoints = Mathf.CeilToInt(
+                    effectivePoints * settings.MasterySettings.BattlePointMultiplier
+                );
+            }
+            AddProgressInternal(owner, classData, effectivePoints);
+        }
+
+        private void AddProgressInternal(
+            CharacterInstance owner,
+            CharacterClassData classData,
+            int effectivePoints
+        )
+        {
             if (classData == null || classData.Mastery == null)
             {
                 return;
@@ -113,17 +146,14 @@ namespace Turnroot.Characters.CharacterClass
                 return;
             }
 
-            var settings = GameplayGeneralSettings.Instance;
-            int effectivePoints = Math.Max(0, points);
-            if (settings != null)
-            {
-                var mt = settings.MasterySettings;
-                effectivePoints = Mathf.CeilToInt(effectivePoints * mt.BattlePointMultiplier);
-            }
-
             _progressPercent = Math.Clamp(_progressPercent + effectivePoints, 0, 100);
+            if (owner != null)
+            {
+                owner.NeedsPersist = true;
+            }
+            SyncClassExperience(owner);
 
-            Brain.Instance.PublishCharacterClassMasteryProgressChanged(
+            Brain.Instance?.PublishCharacterClassMasteryProgressChanged(
                 owner,
                 classData,
                 0,
@@ -135,6 +165,24 @@ namespace Turnroot.Characters.CharacterClass
             {
                 UnlockMasteredSkill(owner, classData);
             }
+        }
+
+        public void SyncClassExperience(CharacterInstance owner)
+        {
+            var classExperience = owner?.GetBoundedStat(BoundedStatType.ClassExperience);
+            if (classExperience == null)
+            {
+                return;
+            }
+
+            float previous = classExperience.Current;
+            classExperience.SetCurrent(_progressPercent);
+            Brain.Instance?.PublishCharacterBoundedStatChanged(
+                owner,
+                BoundedStatType.ClassExperience,
+                previous,
+                classExperience.Current
+            );
         }
     }
 }

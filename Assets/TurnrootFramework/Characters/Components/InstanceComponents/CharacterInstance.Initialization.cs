@@ -140,7 +140,6 @@ namespace Turnroot.Characters
                 if (lvlStat != null)
                 {
                     lvlStat.SetCurrent(_currentLevel);
-                    lvlStat.SetMax(_currentLevel);
                 }
                 var expStat = _runtimeBoundedStats.Find(s =>
                     s.StatType == BoundedStatType.LevelExperience

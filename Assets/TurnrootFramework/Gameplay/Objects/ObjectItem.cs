@@ -34,7 +34,7 @@ namespace Turnroot.Gameplay.Objects
     /// Represents a gameplay item template with properties for weapons, consumables, gifts, and equipment.
     /// </summary>
     [CreateAssetMenu(fileName = "ObjectItem", menuName = "Turnroot/Objects/Gameplay Item")]
-    public class ObjectItem : ScriptableObject
+    public partial class ObjectItem : ScriptableObject
     {
         [Foldout("Identity"), SerializeField, HorizontalLine(color: EColor.Black)]
         private string _name = "New Item";
@@ -219,6 +219,9 @@ namespace Turnroot.Gameplay.Objects
 
         [field: Foldout("Combat"), SerializeField, ShowIf(nameof(IsCombatSectionVisible))]
         public WeaponType[] WeaponTypesEffectiveAgainst { get; set; } = new WeaponType[0];
+
+        [field: Foldout("Combat"), SerializeField, ShowIf(nameof(IsCombatSectionVisible))]
+        public bool EffectiveAgainstInfantry { get; set; } = false;
 
         [field: Foldout("Combat"), SerializeField, ShowIf(nameof(IsCombatSectionVisible))]
         public bool EffectiveAgainstFlying { get; set; } = false;

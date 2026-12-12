@@ -231,11 +231,26 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             public HashSet<Objects.Components.WeaponType> WeaponTypesEffectiveAgainst { get; } =
                 new HashSet<Objects.Components.WeaponType>();
 
+            public bool EffectiveAgainstInfantry { get; set; }
+            public bool EffectiveAgainstFlying { get; set; }
+            public bool EffectiveAgainstArmored { get; set; }
+            public bool EffectiveAgainstRiding { get; set; }
+
             public bool HasAnyWeaponEffectiveAgainstSpecies(SpeciesType species) =>
                 SpeciesTypesEffectiveAgainst.Contains(species);
 
             public bool HasAnyWeaponEffectiveAgainstWeaponType(Objects.Components.WeaponType wt) =>
                 WeaponTypesEffectiveAgainst.Contains(wt);
+
+            public bool HasAnyWeaponEffectiveAgainstMovementType(MovementType movementType) =>
+                movementType switch
+                {
+                    MovementType.Infantry => EffectiveAgainstInfantry,
+                    MovementType.Flying => EffectiveAgainstFlying,
+                    MovementType.Armored => EffectiveAgainstArmored,
+                    MovementType.Riding => EffectiveAgainstRiding,
+                    _ => false,
+                };
         }
 
         /// <summary>
@@ -301,6 +316,11 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                                     info.WeaponTypesEffectiveAgainst.Add(wt);
                                 }
                             }
+
+                            info.EffectiveAgainstInfantry |= item.Template.EffectiveAgainstInfantry;
+                            info.EffectiveAgainstFlying |= item.Template.EffectiveAgainstFlying;
+                            info.EffectiveAgainstArmored |= item.Template.EffectiveAgainstArmored;
+                            info.EffectiveAgainstRiding |= item.Template.EffectiveAgainstRiding;
                         }
                     }
                 }

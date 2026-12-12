@@ -93,6 +93,9 @@ namespace Turnroot.Characters
         private bool _isUnique = false;
         public bool IsUnique => Which == CharacterWhich.AVATAR || _isUnique;
 
+        [field: SerializeField, HideInInspector]
+        public bool IsBoss { get; private set; }
+
         [field: Foldout("Class and Skills"), HorizontalLine(color: EColor.Yellow), SerializeField]
         public CharacterClassData StartingClass { get; private set; }
 

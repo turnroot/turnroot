@@ -10,93 +10,110 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         /// </summary>
         private void ExecuteGoal(AIGoal goal, BattleContext context)
         {
+            var unit = context.Unit?.UnitInstance;
+            if (unit == null)
+            {
+                LogVerbose("Goal execution skipped because no active unit is available.");
+                return;
+            }
+
+            bool RequiresMovement() =>
+                goal.Destination != null
+                && goal.Destination.CoordinatesInt != unit.MapGridPosition;
+
+            bool MoveIfRequired()
+            {
+                if (!RequiresMovement())
+                {
+                    return true;
+                }
+
+                var result = context.MoveUnitToPointInt(
+                    unit,
+                    goal.Destination.CoordinatesInt
+                );
+                if (!result.Success)
+                {
+                    LogVerbose($"Movement failed: {result.ErrorMessage}");
+                    return false;
+                }
+
+                return true;
+            }
+
             switch (goal.Type)
             {
                 case AIGoal.GoalType.AttackEnemy:
-
-                    context.MoveUnitToPointInt(
-                        _context.Unit.UnitInstance,
-                        goal.Destination.CoordinatesInt
-                    );
-                    context.ExecuteCombatExchange(
-                        _context.Unit.UnitInstance,
-                        goal.Target,
-                        goal.ChosenWeapon
-                    );
-                    context.CompleteActiveUnitTurn();
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
+                    context.ExecuteCombatExchange(unit, goal.Target, goal.ChosenWeapon);
                     break;
 
                 case AIGoal.GoalType.HealAlly:
-                    context.MoveUnitToPointInt(
-                        _context.Unit.UnitInstance,
-                        goal.Destination.CoordinatesInt
-                    );
-                    context.HealUnit(_context.Unit.UnitInstance, goal.Target); // TODO: Specify healing item if using
-                    context.CompleteActiveUnitTurn();
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
+                    context.HealUnit(unit, goal.Target);
                     break;
 
                 case AIGoal.GoalType.ProtectAlly:
-                    context.MoveUnitToPointInt(
-                        _context.Unit.UnitInstance,
-                        goal.Destination.CoordinatesInt
-                    );
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
                     // TODO: Apply protective buff to target or attack enemies threatening them
-                    context.CompleteActiveUnitTurn();
                     break;
 
                 case AIGoal.GoalType.KillEnemy:
-                    context.MoveUnitToPointInt(
-                        _context.Unit.UnitInstance,
-                        goal.Destination.CoordinatesInt
-                    );
-                    context.ExecuteCombatExchange(
-                        _context.Unit.UnitInstance,
-                        goal.Target,
-                        goal.ChosenWeapon
-                    );
-                    context.CompleteActiveUnitTurn();
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
+                    context.ExecuteCombatExchange(unit, goal.Target, goal.ChosenWeapon);
                     break;
 
                 case AIGoal.GoalType.HealSelf:
-                    context.MoveUnitToPointInt(
-                        _context.Unit.UnitInstance,
-                        goal.Destination.CoordinatesInt
-                    );
-                    context.HealUnit(_context.Unit.UnitInstance, _context.Unit.UnitInstance); // TODO: Specify healing item if using
-                    context.CompleteActiveUnitTurn();
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
+                    context.HealUnit(unit, unit);
                     break;
 
                 case AIGoal.GoalType.GainPosition:
-                    context.MoveUnitToPointInt(
-                        _context.Unit.UnitInstance,
-                        goal.Destination.CoordinatesInt
-                    );
-                    context.CompleteActiveUnitTurn();
+                case AIGoal.GoalType.DefensiveRetreat:
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
                     break;
 
                 case AIGoal.GoalType.CollectTreasure:
-                    context.MoveUnitToPointInt(
-                        _context.Unit.UnitInstance,
-                        goal.Destination.CoordinatesInt
-                    );
-                    // TODO: Trigger treasure collection
-                    context.CompleteActiveUnitTurn();
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
+                    // TODO: Implement treasure feature interaction and publish LastTurnCollectedTreasure.
+                    LogVerbose("Treasure destination reached; feature interaction is not implemented.");
                     break;
 
-                case AIGoal.GoalType.DefensiveRetreat:
-                    context.MoveUnitToPointInt(
-                        _context.Unit.UnitInstance,
-                        goal.Destination.CoordinatesInt
-                    );
-                    // End turn after retreating to a safe tile
-                    context.CompleteActiveUnitTurn();
+                case AIGoal.GoalType.ExploreVillages:
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
+                    // TODO: Implement village/feature interaction and battle-condition completion.
+                    LogVerbose("Village destination reached; feature interaction is not implemented.");
                     break;
 
                 case AIGoal.GoalType.HoldPosition:
-                    // Hold position — end turn immediately
-                    context.CompleteActiveUnitTurn();
                     break;
             }
+
+            context.CompleteActiveUnitTurn();
         }
 
         #endregion

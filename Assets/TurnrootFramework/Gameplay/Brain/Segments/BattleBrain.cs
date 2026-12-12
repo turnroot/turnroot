@@ -31,6 +31,7 @@ namespace Turnroot.Gameplay.Brain
 
         private BattleContextAIHelper _aiHelper;
         private SkillTriggerRouter _skillExecutor;
+        private bool _withdrawRequested;
         #endregion
 
         #region State

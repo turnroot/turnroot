@@ -7,20 +7,26 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
     {
         #region Combat State and Effectiveness
 
-        public bool AttackIsEffective(CharacterInstance unit, CharacterInstance target)
+        public bool AttackIsEffective(CharacterInstance unit, CharacterInstance target) =>
+            AttackIsEffective(unit, target, unit?.GetEquippedWeapon());
+
+        public bool AttackIsEffective(
+            CharacterInstance unit,
+            CharacterInstance target,
+            Objects.ObjectItemInstance weapon
+        )
         {
             if (unit == null || target == null)
             {
                 return false;
             }
 
-            var attackerWeapon = unit.GetEquippedWeapon();
-            if (attackerWeapon == null || attackerWeapon.Template == null)
+            if (weapon == null || weapon.Template == null)
             {
                 return false;
             }
 
-            var weaponTemplate = attackerWeapon.Template;
+            var weaponTemplate = weapon.Template;
 
             var targetSpecies = target.CharacterTemplate?.Species;
             if (targetSpecies != null && weaponTemplate.SpeciesEffectiveAgainst != null)
@@ -42,12 +48,42 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 {
                     foreach (var wt in weaponTemplate.WeaponTypesEffectiveAgainst)
                     {
-                        return wt == targetWeaponType;
+                        if (wt == targetWeaponType)
+                        {
+                            return true;
+                        }
                     }
                 }
             }
 
-            return false;
+            return weaponTemplate.EffectiveAgainstMovementType(target);
+        }
+
+        public bool HasWeaponTriangleAdvantage(
+            CharacterInstance attacker,
+            CharacterInstance target,
+            Objects.ObjectItemInstance attackerWeapon = null
+        )
+        {
+            if (attacker == null || target == null)
+            {
+                return false;
+            }
+
+            attackerWeapon ??= attacker.GetEquippedWeapon();
+            var targetWeapon = target.GetEquippedWeapon();
+            if (
+                attackerWeapon?.Template?.WeaponType?.TrianglePosition == null
+                || targetWeapon?.Template?.WeaponType?.TrianglePosition == null
+            )
+            {
+                return false;
+            }
+
+            return attackerWeapon
+                .Template.WeaponType.TrianglePosition.WinsAgainst(
+                    targetWeapon.Template.WeaponType.TrianglePosition
+                );
         }
 
         public bool AttackWouldKill(CharacterInstance target)

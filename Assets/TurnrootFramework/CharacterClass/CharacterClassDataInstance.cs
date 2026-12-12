@@ -62,6 +62,15 @@ namespace Turnroot.Characters.CharacterClass
 
         public CharacterClassDataInstance() { }
 
+        public CharacterClassDataInstance CreateBattleCopy(CharacterInstance owner)
+        {
+            var copy = new CharacterClassDataInstance(owner, _classData, _meshRenderer);
+            copy._stats = new ClassStatsInstance(_stats?.IsFirstTimeEquipped ?? true);
+            copy._mastery = _mastery?.CreateBattleCopy() ?? new ClassMasteryInstance();
+            copy._mastery.SyncClassExperience(owner);
+            return copy;
+        }
+
         public OperationResult Validate()
         {
             var checks = new (object obj, string name)[]
@@ -167,8 +176,12 @@ namespace Turnroot.Characters.CharacterClass
         /// Apply class stat bonuses to a character instance.
         /// These are persistent bonuses while the class is equipped.
         /// </summary>
-        public OperationResult ApplyClassBonuses(CharacterInstance character) =>
-            _stats.ApplyClassBonuses(character, _classData);
+        public OperationResult ApplyClassBonuses(CharacterInstance character)
+        {
+            var result = _stats.ApplyClassBonuses(character, _classData);
+            _mastery?.SyncClassExperience(character);
+            return result;
+        }
 
         /// <summary>
         /// Remove class stat bonuses from a character instance.
@@ -196,8 +209,11 @@ namespace Turnroot.Characters.CharacterClass
         #endregion
 
         #region Mastery Tracking
-        public void IncrementBattleCount(CharacterInstance owner = null, int points = 1) =>
-            _mastery.IncrementBattleCount(owner, _classData, points);
+        public void IncrementBattleCount(
+            CharacterInstance owner = null,
+            int points = 1,
+            bool battleSuccess = false
+        ) => _mastery.IncrementBattleCount(owner, _classData, points, battleSuccess);
 
         #endregion
 

@@ -35,6 +35,12 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             CharacterInstance target = null
         )
         {
+            if (user == null || item == null)
+            {
+                this.LogWarning("UseItem: user and item are required");
+                return false;
+            }
+
             var command = new UseItemCommand(
                 user.Id,
                 item.InstanceID,
@@ -51,27 +57,29 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             ObjectItemInstance fromItem = null
         )
         {
+            if (user == null || target == null || user != target && !AreAllies(user, target))
+            {
+                this.LogWarning("HealUnit: user or target is invalid");
+                return false;
+            }
+
             // If healing comes from an item, use UseItem
             if (fromItem != null)
             {
-                UseItem(user, fromItem, target);
+                return UseItem(user, fromItem, target);
+            }
+
+            var command = new HealCommand(
+                user.Id,
+                target.Id,
+                Brain?.battleBrain.CurrentTurnNumber ?? 0
+            );
+            var success = Brain.ExecuteCommand(command);
+            if (success)
+            {
                 Brain?.PublishHealLogicCompleted(user);
             }
-            else
-            {
-                var command = new HealCommand(
-                    user.Id,
-                    target.Id,
-                    Brain?.battleBrain.CurrentTurnNumber ?? 0
-                );
-                var success = Brain.ExecuteCommand(command);
-                if (success)
-                {
-                    Brain?.PublishHealLogicCompleted(user);
-                }
-                return success;
-            }
-            return true;
+            return success;
         }
 
         /// <summary>
@@ -80,6 +88,12 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         /// <returns>True if ending turn succeeded.</returns>
         public bool CompleteActiveUnitTurn()
         {
+            if (Unit?.UnitInstance == null)
+            {
+                this.LogWarning("CompleteActiveUnitTurn: no active unit");
+                return false;
+            }
+
             var command = new EndUnitTurnCommand(Brain?.battleBrain.CurrentTurnNumber ?? 0);
             var success = Brain.ExecuteCommand(command);
             if (success)

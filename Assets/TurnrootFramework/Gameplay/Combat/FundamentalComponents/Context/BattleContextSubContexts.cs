@@ -114,10 +114,33 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         public List<CharacterInstance> GetAllUnits()
         {
             var result = new List<CharacterInstance>();
-            result.AddRange(Allies);
-            result.AddRange(Enemies);
-            result.AddRange(ThirdParty);
+            var seenIds = new HashSet<string>();
+
+            AddUnique(Allies);
+            AddUnique(Enemies);
+            AddUnique(ThirdParty);
             return result;
+
+            void AddUnique(List<CharacterInstance> participants)
+            {
+                if (participants == null)
+                {
+                    return;
+                }
+
+                foreach (var unit in participants)
+                {
+                    if (unit == null)
+                    {
+                        continue;
+                    }
+
+                    if (string.IsNullOrEmpty(unit.Id) || seenIds.Add(unit.Id))
+                    {
+                        result.Add(unit);
+                    }
+                }
+            }
         }
     }
 

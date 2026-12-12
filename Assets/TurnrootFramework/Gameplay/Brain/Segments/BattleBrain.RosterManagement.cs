@@ -52,8 +52,22 @@ namespace Turnroot.Gameplay.Brain
         public List<CharacterInstance> GetAllActiveInstances() =>
             Brain.gamewideContextBrain.GetAllActiveInstances();
 
-        public void SaveUniqueCharacterProgress(CharacterInstance instance) =>
+        public void SaveUniqueCharacterProgress(CharacterInstance instance)
+        {
+            if (instance == null)
+            {
+                return;
+            }
+
+            var persistent = FindInstanceByTemplate(instance.CharacterTemplate);
+            if (persistent != null && !ReferenceEquals(persistent, instance))
+            {
+                persistent.MergeBattleProgressFrom(instance);
+                instance = persistent;
+            }
+
             Brain.gamewideContextBrain.SaveUniqueCharacterProgress(instance);
+        }
 
         #endregion
     }

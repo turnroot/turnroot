@@ -7,6 +7,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         {
             _reusableMoveTiles.Clear();
             _reusableAttackTiles.Clear();
+            _reusableHealTiles.Clear();
+            _tilesCachedForUnitId = null;
         }
 
         public void InvalidateAllCaches()

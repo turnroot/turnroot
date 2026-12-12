@@ -26,7 +26,6 @@ namespace Turnroot.Gameplay.Brain
             Brain.OnItemBought += HandleItemBoughtEvent;
             Brain.OnItemSold += HandleItemSoldEvent;
             Brain.OnItemDiscarded += HandleItemDiscardedEvent;
-            Brain.OnBattleCompleted += HandleBattleCompleted;
         }
 
         protected override void UnsubscribeFromBrainEvents()
@@ -37,22 +36,16 @@ namespace Turnroot.Gameplay.Brain
             Brain.OnItemBought -= HandleItemBoughtEvent;
             Brain.OnItemSold -= HandleItemSoldEvent;
             Brain.OnItemDiscarded -= HandleItemDiscardedEvent;
-            Brain.OnBattleCompleted -= HandleBattleCompleted;
         }
 
-        private void HandleBattleCompleted(BattleExitType exitType)
+        public void ReplenishItemsAfterBattle(IEnumerable<CharacterInstance> characters)
         {
-            if (exitType == BattleExitType.Defeat)
-            {
-                return;
-            }
-            var allUnits = Brain?.gamewideContextBrain?.GetAllActiveInstances();
-            if (allUnits == null)
+            if (characters == null)
             {
                 return;
             }
 
-            foreach (var character in allUnits)
+            foreach (var character in characters)
             {
                 var items = character?.InventoryInstance?.InventoryItems;
                 if (items == null)
@@ -71,6 +64,7 @@ namespace Turnroot.Gameplay.Brain
                     if (amount > 0)
                     {
                         item.ReplenishUses(amount);
+                        character.NeedsPersist = true;
                     }
                 }
             }

@@ -48,7 +48,8 @@ namespace Turnroot.GameSettings
         [Tooltip("Enables critical avoidance derived from Luck. It does not add a persisted stat.")]
         public bool CriticalAvoidance;
 
-        [BoxGroup("Extra Unit Stats"), Tooltip("Authority remains in the fixed stat set; this option is reserved for its gameplay use.")]
+        [BoxGroup("Extra Unit Stats"), Tooltip("Reserved stub for future Authority gameplay.")]
+        [HideInInspector]
         public bool Authority;
 
         [BoxGroup("Items"), HorizontalLine(color: EColor.Violet)]
@@ -87,14 +88,6 @@ namespace Turnroot.GameSettings
         public ExperienceType ArmorExperienceType = new()
         {
             Name = "Armor",
-            Enabled = false,
-            HasWeaponType = false,
-        };
-
-        [BoxGroup("Extra Experience Types")]
-        public ExperienceType AuthorityExperienceType = new()
-        {
-            Name = "Authority",
             Enabled = false,
             HasWeaponType = false,
         };
@@ -266,6 +259,7 @@ namespace Turnroot.GameSettings
                             Name = wt.ToString(),
                             Enabled = true,
                             HasWeaponType = true,
+                            AssociatedWeaponType = wt,
                         }
                     )
                 );
@@ -280,6 +274,7 @@ namespace Turnroot.GameSettings
                             Name = mt.ToString(),
                             Enabled = true,
                             HasWeaponType = true,
+                            AssociatedWeaponType = mt,
                         }
                     )
                 );
@@ -299,11 +294,6 @@ namespace Turnroot.GameSettings
             if (ArmorExperienceType.Enabled)
             {
                 list.Add(ArmorExperienceType);
-            }
-
-            if (AuthorityExperienceType.Enabled)
-            {
-                list.Add(AuthorityExperienceType);
             }
 
             return list.ToArray();

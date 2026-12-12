@@ -17,13 +17,43 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             ObjectItemInstance weaponItem = null
         )
         {
-            attacker?.RecordTargetAttackedThisTurn(target);
+        if (
+            attacker == null
+            || target == null
+            || attacker.IsDefeatedInCurrentBattle
+            || target.IsDefeatedInCurrentBattle
+        )
+        {
+            return OperationResult.Failure("AttackTarget: attacker or target is invalid");
+        }
 
-            // If a weapon was not explicitly provided, use the currently equipped weapon
-            weaponItem ??= attacker.GetEquippedWeapon();
+        // If a weapon was not explicitly provided, use the currently equipped weapon
+        weaponItem ??= attacker.GetEquippedWeapon();
+        int distance =
+            Mathf.Abs(attacker.MapGridPosition.x - target.MapGridPosition.x)
+            + Mathf.Abs(attacker.MapGridPosition.y - target.MapGridPosition.y);
 
-            var canAttackWithoutWeapon =
-                GameplayGeneralSettings.Instance?.UnitCanAttackWithoutWeapons ?? false;
+        if (!CanAttack(attacker, target))
+        {
+            return OperationResult.Failure("AttackTarget: units are not opposing factions");
+        }
+
+        if (
+            weaponItem?.Template != null
+            && (
+                distance < weaponItem.Template.LowerRange
+                || distance > weaponItem.Template.GetAdjustedUpperRange(attacker)
+            )
+            || weaponItem == null
+                && GameplayGeneralSettings.Instance?.UnitCanAttackWithoutWeapons == true
+                && distance > 1
+        )
+        {
+            return OperationResult.Failure("AttackTarget: target is outside weapon range");
+        }
+
+        var canAttackWithoutWeapon =
+            GameplayGeneralSettings.Instance?.UnitCanAttackWithoutWeapons ?? false;
 
             if (weaponItem == null && !canAttackWithoutWeapon)
             {
@@ -32,6 +62,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 );
                 return OperationResult.Failure("No weapon to attack with");
             }
+
+            attacker.RecordTargetAttackedThisTurn(target);
 
             // Update action targets so skills that fire during this strike see the correct opponent.
             var originalTargets = GetCurrentTargets();
@@ -58,6 +90,11 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             OperationResult result = OperationResult.Successful();
             if (hit)
             {
+                int successfulAttacks = GetCustomData<int>(
+                    $"SuccessfulAttacks_{attacker.Id}"
+                );
+                SetCustomData($"SuccessfulAttacks_{attacker.Id}", successfulAttacks + 1);
+
                 if (TryConsumeAttackNegation(target))
                 {
                     Brain?.PublishAttackLogicCompleted(attacker);

@@ -44,6 +44,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
             Brain = brain;
             MapGrid = mapGrid;
+            AIHelper?.Cleanup();
             AIHelper = new BattleContextAIHelper(this);
 
             // ensure the overlay manager component exists and is initialized

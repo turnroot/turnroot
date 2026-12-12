@@ -26,6 +26,21 @@ namespace Turnroot.Gameplay.Brain.Commands
                 return false;
             }
 
+            var destinationPoint = context.MapGrid?.GetGridPoint(Target.x, Target.y);
+            if (destinationPoint == null)
+            {
+                return false;
+            }
+
+            if (
+                destinationPoint.CurrentInstance != null
+                && !destinationPoint.CurrentInstance.IsDefeatedInCurrentBattle
+                && destinationPoint.CurrentInstance != unit
+            )
+            {
+                return false;
+            }
+
             var oldPoint = unit.UnitPositionToMapGridPoint(unit.MapGridPosition, context.MapGrid);
             UndoState[UndoStateKeys.From] = unit.MapGridPosition;
 
@@ -36,11 +51,7 @@ namespace Turnroot.Gameplay.Brain.Commands
             // (e.g. a teleport outside movement range) HandleCharacterMoveStarted falls back to
             // PublishMoveAnimationCompleted immediately, which is the same as the old behaviour.
             // Animation is fire-and-forget; callers do not block on OnMoveAnimationCompleted.
-            var destinationPoint = context.MapGrid.GetGridPoint(Target.x, Target.y);
-            if (destinationPoint != null)
-            {
-                context.Brain.PublishCharacterMoveStarted(unit, destinationPoint);
-            }
+            context.Brain.PublishCharacterMoveStarted(unit, destinationPoint);
 
             var result = unit.MoveToPosition(Target, context.MapGrid);
             if (!result.Success)
@@ -57,7 +68,7 @@ namespace Turnroot.Gameplay.Brain.Commands
 
             context.MapGrid.SetOccupied(newPoint, unit);
 
-            context.InvalidateUnitTileCache(unit);
+            context.InvalidateAllTileCaches();
             context.UpdateAdjacentUnits();
             context.UpdateTargetsInRange();
 

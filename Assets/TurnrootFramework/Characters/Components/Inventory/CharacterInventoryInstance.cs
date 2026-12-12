@@ -72,6 +72,23 @@ namespace Turnroot.Characters.Components
             EnsureEquipmentArraysInitialized();
         }
 
+        public CharacterInventoryInstance CreateBattleCopy()
+        {
+            var copy = new CharacterInventoryInstance(_capacity)
+            {
+                OwnerCharacterId = OwnerCharacterId,
+            };
+            foreach (var item in _inventoryItems)
+            {
+                if (item != null)
+                {
+                    copy.AddToInventory(item.CreateBattleCopy());
+                }
+            }
+            copy.OnAfterDeserialize();
+            return copy;
+        }
+
         public void OnAfterDeserialize()
         {
             EnsureEquipmentArraysInitialized();

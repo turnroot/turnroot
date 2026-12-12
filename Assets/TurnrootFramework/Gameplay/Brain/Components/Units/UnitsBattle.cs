@@ -69,8 +69,21 @@ namespace Turnroot.Gameplay.Brain
             $"CharactersBrain: Handling battle exit - {exitType}".LogInfo();
             RecordBattleOutcome(exitType);
 
-            if (exitType is Combat.BattleExitType.Victory or Combat.BattleExitType.Bookmark)
+            if (exitType == Combat.BattleExitType.Victory)
             {
+                AwardBattleCompletionExperience();
+            }
+
+            if (
+                exitType
+                is Combat.BattleExitType.Victory
+                    or Combat.BattleExitType.Retreat
+                    or Combat.BattleExitType.Bookmark
+            )
+            {
+                Brain.inventoryBrain.ReplenishItemsAfterBattle(
+                    _battleBrain.PlayerTeamRoster?.Instances
+                );
                 SaveBattleParticipantsProgress();
             }
 
@@ -128,15 +141,27 @@ namespace Turnroot.Gameplay.Brain
 
             foreach (var instance in characters)
             {
-                if (instance == null)
+                if (instance == null || instance.IsDefeatedInCurrentBattle)
                 {
                     continue;
                 }
 
-                // Award class mastery per turn (base 1). If the unit recorded a kill in the
-                // previous turn, award +1 extra — mirrors "per-turn + kill bonus" behaviour.
-                var masteryPoints = 1 + (instance.LastTurnKilledEnemy ? 1 : 0);
-                instance.CurrentClass?.IncrementBattleCount(instance, masteryPoints);
+                var masterySettings = GameplayGeneralSettings.Instance?.MasterySettings;
+                if (masterySettings?.AwardAtPhaseStart == true)
+                {
+                    var masteryPoints =
+                        masterySettings.Value.BasePointsPerPhase
+                        + (
+                            instance.LastTurnKilledEnemy
+                                ? masterySettings.Value.KillBonusPoints
+                                : 0
+                        );
+                    instance.CurrentClass?.IncrementBattleCount(
+                        instance,
+                        masteryPoints,
+                        instance.LastTurnKilledEnemy
+                    );
+                }
 
                 instance.IncrementTurnsAlive();
                 instance.ResetTurnStats();
@@ -180,12 +205,50 @@ namespace Turnroot.Gameplay.Brain
 
                 if (character.CharacterTemplate?.IsUnique == true)
                 {
-                    _battleBrain.SaveUniqueCharacterProgress(character);
+                    var persistent =
+                        _brain.gamewideContextBrain?.FindInstanceByTemplate(
+                            character.CharacterTemplate
+                        );
+                    if (persistent != null && !ReferenceEquals(persistent, character))
+                    {
+                        persistent.MergeBattleProgressFrom(character);
+                        _battleBrain.SaveUniqueCharacterProgress(persistent);
+                    }
+                    else
+                    {
+                        _battleBrain.SaveUniqueCharacterProgress(character);
+                    }
                     savedCount++;
                 }
             }
 
             $"CharactersBrain: Saved {savedCount} unique characters".LogInfo();
+        }
+
+        private void AwardBattleCompletionExperience()
+        {
+            var registry = Combat.GameFlowRegistry.Instance;
+            var sceneName = _brain.sceneFlowBrain?.CurrentSceneName;
+            if (
+                registry == null
+                || string.IsNullOrWhiteSpace(sceneName)
+                || !registry.TryGetBattle(sceneName, out var battle)
+                || battle.ExtraExperienceReward <= 0
+            )
+            {
+                return;
+            }
+
+            foreach (
+                var character in _battleBrain.PlayerTeamRoster?.Instances
+                    ?? new List<CharacterInstance>()
+            )
+            {
+                if (character != null && !character.IsDefeatedInCurrentBattle)
+                {
+                    AwardLevelExperience(character, battle.ExtraExperienceReward);
+                }
+            }
         }
 
         private List<CharacterInstance> GetAllBattleCharacters()

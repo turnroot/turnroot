@@ -90,18 +90,34 @@ namespace Turnroot.GameSettings
         [System.Serializable]
         public struct MasteryTuning
         {
+            [BoxGroup("Experience/Class")]
+            public bool AwardAtPhaseStart;
+
+            [BoxGroup("Experience/Class"), ShowIf(nameof(AwardAtPhaseStart)), Min(0)]
+            public int BasePointsPerPhase;
+
+            [BoxGroup("Experience/Class"), ShowIf(nameof(AwardAtPhaseStart)), Min(0)]
+            public int KillBonusPoints;
+
             [Tooltip(
                 "Multiplier applied to battle-based mastery points (applies to points passed into IncrementBattleCount)"
-            )]
+            ), BoxGroup("Experience/Class")]
             public float BattlePointMultiplier;
 
             [Tooltip(
                 "Additional multiplier applied when the battle was 'successful' (e.g. unit scored a kill)"
-            )]
+            ), BoxGroup("Experience/Class")]
             public float BattleSuccessMultiplier;
 
             public static MasteryTuning Default() =>
-                new() { BattlePointMultiplier = 1f, BattleSuccessMultiplier = 1f };
+                new()
+                {
+                    AwardAtPhaseStart = true,
+                    BasePointsPerPhase = 1,
+                    KillBonusPoints = 1,
+                    BattlePointMultiplier = 1f,
+                    BattleSuccessMultiplier = 1f,
+                };
         }
 
         [System.Serializable]

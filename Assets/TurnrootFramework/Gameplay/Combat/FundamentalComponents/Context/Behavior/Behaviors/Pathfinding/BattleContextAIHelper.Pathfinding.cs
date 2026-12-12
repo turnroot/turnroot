@@ -163,6 +163,15 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             {
                 foreach (var kvp in movePoints)
                 {
+                    var occupant = kvp.Key.CurrentInstance;
+                    if (
+                        occupant != null
+                        && !occupant.IsDefeatedInCurrentBattle
+                        && occupant != _context.Unit.UnitInstance
+                    )
+                    {
+                        continue;
+                    }
                     moveTilesResult[kvp.Key] = kvp.Value;
                 }
             }

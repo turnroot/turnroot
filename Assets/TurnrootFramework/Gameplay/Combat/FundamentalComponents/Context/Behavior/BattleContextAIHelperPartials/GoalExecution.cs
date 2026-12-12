@@ -36,6 +36,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
             // 3. Populate goals
             ChooseEvaluations(potentialGoals);
+            RemoveUnexecutableGoals(potentialGoals);
 
             // 4. Sort by utility
 
@@ -56,7 +57,13 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 var battleBrain = _context.Brain?.battleBrain;
                 if (battleBrain != null)
                 {
-                    battleBrain.StartCoroutine(ExecuteChosenGoalRoutine(chosenGoal));
+                    if (_aiGoalCoroutine != null)
+                    {
+                        battleBrain.StopCoroutine(_aiGoalCoroutine);
+                    }
+                    _aiGoalCoroutine = battleBrain.StartCoroutine(
+                        ExecuteChosenGoalRoutine(chosenGoal)
+                    );
                 }
                 else
                 {
@@ -153,6 +160,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
         private IEnumerator ExecuteChosenGoalRoutine(AIGoal chosenGoal)
         {
+            var expectedUnit = _context.Unit?.UnitInstance;
             LogChosenGoal(chosenGoal);
             bool pathShown = ShowGoalPath(chosenGoal);
             if (pathShown)
@@ -165,7 +173,19 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 }
             }
 
+            if (
+                expectedUnit == null
+                || _context.Unit?.UnitInstance != expectedUnit
+                || expectedUnit.IsDefeatedInCurrentBattle
+            )
+            {
+                _context.Brain?.battleBrain?.BattleObject?.TileHighlighter?.ClearPathPreview();
+                _aiGoalCoroutine = null;
+                yield break;
+            }
+
             ExecuteGoal(chosenGoal, _context);
+            _aiGoalCoroutine = null;
         }
 
         private void LogChosenGoal(AIGoal g) =>
@@ -249,11 +269,56 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             return true;
         }
 
+        private void RemoveUnexecutableGoals(List<AIGoal> goals)
+        {
+            var unit = _context.Unit?.UnitInstance;
+            if (unit == null)
+            {
+                goals.Clear();
+                return;
+            }
+
+            for (int i = goals.Count - 1; i >= 0; i--)
+            {
+                var goal = goals[i];
+                bool requiresMove =
+                    goal.Destination != null
+                    && goal.Destination.CoordinatesInt != unit.MapGridPosition;
+                bool isActionDisabled =
+                    goal.ActionToTake == AIGoal.Action.Attack && !CanAttack;
+                bool missingTarget =
+                    goal.Target == null
+                    && goal.Type
+                        is AIGoal.GoalType.AttackEnemy
+                            or AIGoal.GoalType.KillEnemy
+                            or AIGoal.GoalType.HealAlly;
+
+                if (
+                    goal.Destination == null && goal.Type != AIGoal.GoalType.HoldPosition
+                    || requiresMove && !CanMove
+                    || isActionDisabled
+                    || missingTarget
+                )
+                {
+                    goals.RemoveAt(i);
+                }
+            }
+        }
+
         private void EnsureTilesAreComputed()
         {
+            string activeUnitId = _context.Unit?.UnitInstance?.Id;
+            bool activeUnitChanged =
+                !string.IsNullOrEmpty(activeUnitId)
+                && activeUnitId != _tilesCachedForUnitId;
+
             if (!CanHeal)
             {
-                if (_reusableMoveTiles.Count == 0 || HasMovedSinceLastTurn)
+                if (
+                    _reusableMoveTiles.Count == 0
+                    || activeUnitChanged
+                    || HasMovedSinceLastTurn
+                )
                 {
                     _reusableMoveTiles.Clear();
                     _reusableAttackTiles.Clear();
@@ -272,6 +337,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             {
                 if (
                     _reusableMoveTiles.Count == 0
+                    || activeUnitChanged
                     || _reusableHealTiles.Count == 0
                     || HasMovedSinceLastTurn
                 )
@@ -289,6 +355,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                     );
                 }
             }
+
+            _tilesCachedForUnitId = activeUnitId;
         }
 
         private void ClearReusableTileLists(bool includeHeal = false)

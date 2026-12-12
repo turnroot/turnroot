@@ -18,7 +18,7 @@ namespace Turnroot.Characters
         /// </summary>
         private void SaveCurrentStatsToLtm()
         {
-            if (_characterTemplate?.IsUnique != true)
+            if (_characterTemplate?.IsUnique != true || _isBattleCopy)
             {
                 return;
             }

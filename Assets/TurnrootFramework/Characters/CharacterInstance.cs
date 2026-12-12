@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Turnroot.Characters.CharacterClass;
 using Turnroot.Characters.Components;
 using Turnroot.Characters.Components.Support;
@@ -36,6 +37,12 @@ namespace Turnroot.Characters
 
         [NonSerialized]
         private bool _wasSpawnedDuringBattle = false;
+
+        [NonSerialized]
+        private bool _isBattleCopy;
+
+        [NonSerialized]
+        private CharacterInstance _persistentSource;
 
         [NonSerialized]
         private string _id;
@@ -138,6 +145,7 @@ namespace Turnroot.Characters
             get => _wasSpawnedDuringBattle;
             set => _wasSpawnedDuringBattle = value;
         }
+        public bool IsBattleCopy => _isBattleCopy;
         public bool IsSelectedForBattle { get; set; } = false;
         public bool UseBattleModel => _useBattleModel;
         public SkinnedMeshRenderer Renderer => _meshRenderer;
@@ -208,14 +216,31 @@ namespace Turnroot.Characters
 
                 _currentLevel = _currentLevel,
                 _currentExp = _currentExp,
-                _runtimeBoundedStats = _runtimeBoundedStats,
-                _runtimeUnboundedStats = _runtimeUnboundedStats,
-                _inventoryInstance = _inventoryInstance,
-                _skillInstances = _skillInstances,
+                _runtimeBoundedStats = _runtimeBoundedStats
+                    ?.Select(stat => new BoundedCharacterStat(stat))
+                    .ToList(),
+                _runtimeUnboundedStats = _runtimeUnboundedStats
+                    ?.Select(stat => new CharacterStat(stat))
+                    .ToList(),
+                _inventoryInstance = _inventoryInstance?.CreateBattleCopy(),
+                _skillInstances = _skillInstances
+                    ?.Select(skill =>
+                    {
+                        var clone = new SkillInstance(skill.SkillTemplate);
+                        clone.SetEquipped(skill.Equipped);
+                        clone.SetReadyToFire(skill.ReadyToFire);
+                        return clone;
+                    })
+                    .ToList(),
                 _supportRelationships = _supportRelationships,
-                _experienceRanks = _experienceRanks,
-                _currentClass = _currentClass,
-                _equippedClassHistory = _equippedClassHistory,
+                _experienceRanks = _experienceRanks
+                    ?.Select(rank => new ExperienceRankInstance(
+                        rank.ExperienceTypeId,
+                        new CommonAncestors.LeveledLetteredField(rank.Rank.Value),
+                        rank.ExperiencePoints
+                    ))
+                    .ToList(),
+                _equippedClassHistory = _equippedClassHistory?.ToList(),
 
                 _meshRenderer = _meshRenderer,
                 _useBattleModel = _useBattleModel,
@@ -233,10 +258,18 @@ namespace Turnroot.Characters
                 LastAttackedTarget = null,
                 CurrentMovementSpline = null,
                 WalkingSpeed = WalkingSpeed,
+                _totalKills = _totalKills,
+                _totalBattles = _totalBattles,
+                _isBattleCopy = true,
+                _persistentSource = _isBattleCopy ? _persistentSource : this,
             };
 
+            copy._currentClass = _currentClass?.CreateBattleCopy(copy);
             return copy;
         }
+
+        public CharacterInstance GetPersistentSource() =>
+            _isBattleCopy ? _persistentSource : this;
         #endregion
     }
 }

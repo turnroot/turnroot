@@ -138,6 +138,7 @@ namespace Turnroot.Gameplay.Objects.Editor
                 DrawProperties(
                     "SpeciesEffectiveAgainst",
                     "WeaponTypesEffectiveAgainst",
+                    "EffectiveAgainstInfantry",
                     "EffectiveAgainstFlying",
                     "EffectiveAgainstArmored",
                     "EffectiveAgainstRiding",

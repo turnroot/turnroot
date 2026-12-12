@@ -63,10 +63,19 @@ namespace Turnroot.Characters
 
         public void AddExperience(int amount)
         {
+            if (amount <= 0)
+            {
+                return;
+            }
+
             _experiencePoints += amount;
 
             var settings = GameplayGeneralSettings.Instance;
             int threshold = settings != null ? settings.ExperienceRankUpThreshold : 100;
+            if (threshold <= 0)
+            {
+                threshold = 100;
+            }
 
             while (
                 _experiencePoints >= threshold

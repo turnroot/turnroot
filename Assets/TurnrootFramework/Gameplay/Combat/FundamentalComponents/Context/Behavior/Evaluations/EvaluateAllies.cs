@@ -29,7 +29,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 {
                     float utility = CalculateHealUtility(ally, behavior);
 
-                    goals.Add(
+                    healGoals.Add(
                         new AIGoal
                         {
                             Type = AIGoal.GoalType.HealAlly,
@@ -97,13 +97,13 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                         Type = AIGoal.GoalType.ProtectAlly,
                         UtilityScore = utility,
                         Target = ally,
-                        Destination = _context.Unit.UnitInstance.UnitPositionToMapGridPoint(
+                        Destination = DestinationFromTargetGridPoint(
                             ally.UnitPositionToMapGridPoint(
                                 ally.MapGridPosition,
                                 _context.MapGrid
-                            ).CoordinatesInt,
-                            _context.MapGrid
+                            )
                         ),
+                        ActionToTake = AIGoal.Action.Move,
                     }
                 );
             }

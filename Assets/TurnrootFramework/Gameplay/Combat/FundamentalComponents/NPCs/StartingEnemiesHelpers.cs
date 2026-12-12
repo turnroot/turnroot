@@ -102,13 +102,14 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles.NPCs
             var ltm = battleGameObject.Brain.ltm;
 
             var factory = new CharacterFactory(ltm);
-            var created = factory.CreateOrRecall(placement.Enemy);
-            if (created == null)
+            var persistentInstance = factory.CreateOrRecall(placement.Enemy);
+            if (persistentInstance == null)
             {
                 return OperationResult.Failure(
                     $"CharacterFactory failed to create instance for {placement.Enemy.DisplayName}"
                 );
             }
+            var created = persistentInstance.CreateBattleCopy();
 
             var ctx = battleGameObject.Context;
             if (ctx == null)

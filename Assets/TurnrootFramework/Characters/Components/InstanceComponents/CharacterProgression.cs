@@ -5,6 +5,7 @@ using Turnroot.Characters.CharacterClass;
 using Turnroot.Characters.Stats;
 using Turnroot.Gameplay.Brain;
 using Turnroot.GameSettings;
+using Turnroot.Skills;
 using Turnroot.Utilities;
 using UnityEngine;
 
@@ -26,15 +27,20 @@ namespace Turnroot.Characters
                 return validationResult;
             }
 
-            _currentLevel++;
-            UpdateLevelStat();
-
             var hpStatResult = GetHealthStatForLevelUp(out var hpStat);
             if (!hpStatResult.Success)
             {
                 return hpStatResult;
             }
 
+            var levelStat = GetBoundedStat(BoundedStatType.Level);
+            if (levelStat != null && _currentLevel >= levelStat.MaxInt)
+            {
+                return OperationResult.Failure("Character is already at maximum level");
+            }
+
+            _currentLevel++;
+            UpdateLevelStat();
             ApplyHpGrowth(hpStat);
 
             var growthRates = GetEffectiveGrowthRates();
@@ -77,11 +83,6 @@ namespace Turnroot.Characters
             if (levelStat == null)
             {
                 return;
-            }
-
-            if (levelStat.Max < _currentLevel)
-            {
-                levelStat.SetMax(_currentLevel);
             }
 
             levelStat.SetCurrent(_currentLevel);
@@ -381,14 +382,76 @@ namespace Turnroot.Characters
 
         #region Experience Ranks
 
+        internal void MergeBattleProgressFrom(CharacterInstance battleCopy)
+        {
+            if (
+                battleCopy == null
+                || !string.Equals(Id, battleCopy.Id, StringComparison.Ordinal)
+            )
+            {
+                return;
+            }
+
+            _currentLevel = battleCopy._currentLevel;
+            _currentExp = battleCopy._currentExp;
+            _runtimeBoundedStats = battleCopy._runtimeBoundedStats;
+            _runtimeUnboundedStats = battleCopy._runtimeUnboundedStats;
+            _experienceRanks = battleCopy._experienceRanks;
+            _skillInstances = MergeSkillInstances(_skillInstances, battleCopy._skillInstances);
+            _currentClass = battleCopy._currentClass;
+            _inventoryInstance = battleCopy._inventoryInstance;
+            _totalKills = battleCopy._totalKills;
+            _totalBattles = battleCopy._totalBattles;
+            NeedsPersist = true;
+        }
+
+        private static List<SkillInstance> MergeSkillInstances(
+            List<SkillInstance> persistent,
+            List<SkillInstance> battle
+        )
+        {
+            persistent ??= new List<SkillInstance>();
+            if (battle == null)
+            {
+                return persistent;
+            }
+
+            foreach (var battleSkill in battle)
+            {
+                if (
+                    battleSkill?.SkillTemplate != null
+                    && !persistent.Exists(existing =>
+                        existing?.SkillTemplate == battleSkill.SkillTemplate
+                    )
+                )
+                {
+                    persistent.Add(
+                        new SkillInstance(battleSkill.SkillTemplate)
+                    );
+                }
+            }
+
+            return persistent;
+        }
+
         /// <summary>
         /// Get experience rank by type ID (e.g., "Swords", "Magic").
         /// </summary>
-        public ExperienceRankInstance GetExperienceRank(string experienceTypeId) =>
-            _experienceRanks.Find(e => e.ExperienceTypeId == experienceTypeId);
+        public ExperienceRankInstance GetExperienceRank(string experienceTypeId)
+        {
+            var canonicalId = ResolveExperienceTypeName(experienceTypeId);
+            return _experienceRanks.Find(e =>
+                string.Equals(
+                    e.ExperienceTypeId,
+                    canonicalId,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            );
+        }
 
         internal void AddExperience(string experienceTypeId, int amount)
         {
+            experienceTypeId = ResolveExperienceTypeName(experienceTypeId);
             var rank = GetExperienceRank(experienceTypeId);
             if (rank != null)
             {
@@ -404,6 +467,75 @@ namespace Turnroot.Characters
                 _experienceRanks.Add(newRank);
             }
             NeedsPersist = true;
+        }
+
+        private static string ResolveExperienceTypeName(string experienceTypeId)
+        {
+            if (string.IsNullOrWhiteSpace(experienceTypeId))
+            {
+                return experienceTypeId;
+            }
+
+            var type = GameplayGeneralSettings.Instance?.GetAllExperienceTypes()?.FirstOrDefault(
+                candidate =>
+                    candidate != null
+                    && (
+                        string.Equals(
+                            candidate.Id,
+                            experienceTypeId,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                        || string.Equals(
+                            candidate.Name,
+                            experienceTypeId,
+                            StringComparison.OrdinalIgnoreCase
+                        )
+                    )
+            );
+            return type?.Name ?? experienceTypeId;
+        }
+
+        internal int AddLevelExperience(int amount)
+        {
+            if (amount <= 0)
+            {
+                return 0;
+            }
+
+            var expStat = GetBoundedStat(BoundedStatType.LevelExperience);
+            if (expStat == null)
+            {
+                return 0;
+            }
+
+            int threshold = Math.Max(1, expStat.MaxInt);
+            int levelsGained = 0;
+            _currentExp += amount;
+
+            while (_currentExp >= threshold)
+            {
+                _currentExp -= threshold;
+                expStat.SetCurrent(_currentExp);
+                var result = LevelUp();
+                if (!result.Success)
+                {
+                    _currentExp += threshold;
+                    expStat.SetCurrent(_currentExp);
+                    break;
+                }
+
+                levelsGained++;
+            }
+
+            var levelStat = GetBoundedStat(BoundedStatType.Level);
+            if (levelStat != null && _currentLevel >= levelStat.MaxInt)
+            {
+                _currentExp = 0;
+            }
+
+            expStat.SetCurrent(_currentExp);
+            NeedsPersist = true;
+            return levelsGained;
         }
 
         public bool MeetsExperienceRequirement(string experienceTypeId, string minRankLetter)
