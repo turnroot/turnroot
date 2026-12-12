@@ -51,6 +51,32 @@ namespace Turnroot.Gameplay.Brain
         {
             LoadBattleOutcomeStatistics();
 
+            if (_ltm != null)
+            {
+                var settings = GameplayGeneralSettings.Instance;
+                var savedKeys = _ltm.RecallKeysByPrefix("GameState.");
+
+                if (!savedKeys.Contains(LtmKeys.Renown))
+                {
+                    var startingRenown = settings != null
+                        ? Mathf.Clamp(
+                            settings.StartingRenown,
+                            0,
+                            Mathf.Clamp(settings.MaxRenown, 0, 9999)
+                        )
+                        : 0;
+                    _ltm.RememberInt(LtmKeys.Renown, startingRenown);
+                }
+
+                if (!savedKeys.Contains(LtmKeys.Reputation))
+                {
+                    var startingReputation = settings != null
+                        ? Mathf.Clamp(settings.StartingReputation, -10, 10)
+                        : 0;
+                    _ltm.RememberInt(LtmKeys.Reputation, startingReputation);
+                }
+            }
+
             var keys = _ltm?.RecallKeysByPrefix("DefaultStat");
             if (keys != null && keys.Count > 0)
             {

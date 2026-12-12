@@ -23,6 +23,14 @@ namespace Turnroot.GameSettings
 
         private int _selectedTab;
         private List<SerializedProperty> _properties = new();
+        private static readonly HashSet<string> RecruitmentModeProperties = new()
+        {
+            "MaxRenown",
+            "StartingRenown",
+            "StartingReputation",
+            "PositiveReputationLabel",
+            "NegativeReputationLabel",
+        };
 
         public override void OnInspectorGUI()
         {
@@ -72,11 +80,75 @@ namespace Turnroot.GameSettings
                 string title = string.IsNullOrEmpty(group.Key) ? "General" : group.Key;
 
                 NaughtyEditorGUI.BeginBoxGroup_Layout(title);
-                foreach (var property in visible)
+                if (group.Key == "Recruitment")
                 {
-                    NaughtyEditorGUI.PropertyField_Layout(property, includeChildren: true);
+                    DrawRecruitmentSettings(visible);
+                }
+                else
+                {
+                    foreach (var property in visible)
+                    {
+                        NaughtyEditorGUI.PropertyField_Layout(property, includeChildren: true);
+                    }
                 }
                 NaughtyEditorGUI.EndBoxGroup_Layout();
+            }
+        }
+
+        private void DrawRecruitmentSettings(List<SerializedProperty> properties)
+        {
+            foreach (var property in properties)
+            {
+                if (!RecruitmentModeProperties.Contains(property.name))
+                {
+                    if (
+                        property.name
+                        == nameof(GameplayGeneralSettings.UseRenownReputationForRecruitment)
+                    )
+                    {
+                        EditorGUILayout.PropertyField(
+                            property,
+                            new GUIContent("Use Renown/Reputation", property.tooltip),
+                            includeChildren: true
+                        );
+                    }
+                    else
+                    {
+                        NaughtyEditorGUI.PropertyField_Layout(property, includeChildren: true);
+                    }
+                }
+            }
+
+            var modeProperty = serializedObject.FindProperty(
+                nameof(GameplayGeneralSettings.UseRenownReputationForRecruitment)
+            );
+            if (modeProperty == null)
+            {
+                return;
+            }
+
+            var mode = (GameplayGeneralSettings.RecruitmentRenownReputationMode)
+                modeProperty.enumValueIndex;
+            switch (mode)
+            {
+                case GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown:
+                    DrawRecruitmentModeProperty(nameof(GameplayGeneralSettings.MaxRenown));
+                    DrawRecruitmentModeProperty(nameof(GameplayGeneralSettings.StartingRenown));
+                    break;
+                case GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation:
+                    DrawRecruitmentModeProperty(nameof(GameplayGeneralSettings.StartingReputation));
+                    DrawRecruitmentModeProperty(nameof(GameplayGeneralSettings.PositiveReputationLabel));
+                    DrawRecruitmentModeProperty(nameof(GameplayGeneralSettings.NegativeReputationLabel));
+                    break;
+            }
+        }
+
+        private void DrawRecruitmentModeProperty(string propertyName)
+        {
+            var property = serializedObject.FindProperty(propertyName);
+            if (property != null)
+            {
+                NaughtyEditorGUI.PropertyField_Layout(property, includeChildren: true);
             }
         }
 

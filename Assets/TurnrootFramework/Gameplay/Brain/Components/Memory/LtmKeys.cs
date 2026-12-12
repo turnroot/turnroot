@@ -68,6 +68,9 @@ namespace Turnroot.Gameplay.Brain
         public const string GameDateMonth = "GameDate.Month"; // 1-based (1=January)
         public const string GameDateDay = "GameDate.Day";
 
+        public const string Renown = "GameState.Renown";
+        public const string Reputation = "GameState.Reputation";
+
         #endregion
 
         #region StorehouseBrain Keys
