@@ -25,15 +25,7 @@ namespace Turnroot.Characters.Editor
         };
         private int _selectedTab;
 
-        private static string[] GetVisibleTabNames(string which)
-        {
-            if (which == CharacterWhich.NPC)
-            {
-                return new[] { "Overview", "Visuals" };
-            }
-
-            return AllTabNames;
-        }
+        private static string[] GetVisibleTabNames(string which) => which == CharacterWhich.NPC ? (new[] { "Overview", "Visuals" }) : AllTabNames;
 
         protected override void OnEnable()
         {
