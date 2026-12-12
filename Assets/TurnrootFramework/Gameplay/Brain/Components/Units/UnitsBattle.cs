@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Turnroot.Characters;
 using Turnroot.Characters.Components;
 using Turnroot.Gameplay.Brain.Components;
+using Turnroot.GameSettings;
 using Turnroot.Utilities;
 using UnityEngine;
 
@@ -152,9 +153,7 @@ namespace Turnroot.Gameplay.Brain
                     var masteryPoints =
                         masterySettings.Value.BasePointsPerPhase
                         + (
-                            instance.LastTurnKilledEnemy
-                                ? masterySettings.Value.KillBonusPoints
-                                : 0
+                            instance.LastTurnKilledEnemy ? masterySettings.Value.KillBonusPoints : 0
                         );
                     instance.CurrentClass?.IncrementBattleCount(
                         instance,
@@ -205,10 +204,9 @@ namespace Turnroot.Gameplay.Brain
 
                 if (character.CharacterTemplate?.IsUnique == true)
                 {
-                    var persistent =
-                        _brain.gamewideContextBrain?.FindInstanceByTemplate(
-                            character.CharacterTemplate
-                        );
+                    var persistent = _brain.gamewideContextBrain?.FindInstanceByTemplate(
+                        character.CharacterTemplate
+                    );
                     if (persistent != null && !ReferenceEquals(persistent, character))
                     {
                         persistent.MergeBattleProgressFrom(character);

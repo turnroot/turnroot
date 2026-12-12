@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Turnroot.Characters;
 using Turnroot.Characters.Components.Behavior;
 using Turnroot.Gameplay.Maps;
 using Turnroot.Gameplay.Objects;
@@ -263,9 +264,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             var attackGoals = attackGoalsPooled.List;
             // Attack the closest enemy without regard for strategy
             float utility = 0f;
-            var targetsForSimple = GetPotentialTargetsForCurrentUnit(
-                BattleTargetIntent.Offensive
-            );
+            var targetsForSimple = GetPotentialTargetsForCurrentUnit(BattleTargetIntent.Offensive);
             var closestEnemy = PathfinderHelpers.FindClosestUnit(
                 _context.Unit.UnitInstance.MapGridPosition,
                 targetsForSimple
