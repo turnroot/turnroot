@@ -22,7 +22,7 @@ namespace Turnroot.GameSettings
         };
 
         private int _selectedTab;
-        private readonly List<SerializedProperty> _properties = new();
+        private List<SerializedProperty> _properties = new();
 
         public override void OnInspectorGUI()
         {
