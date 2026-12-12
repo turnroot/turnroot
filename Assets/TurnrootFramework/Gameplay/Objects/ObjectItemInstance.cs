@@ -78,6 +78,20 @@ namespace Turnroot.Gameplay.Objects
             currentUses = 0;
         }
 
+        public ObjectItemInstance CreateBattleCopy()
+        {
+            var copy = new ObjectItemInstance(_template)
+            {
+                _brain = _brain,
+                _id = _id,
+                currentUses = currentUses,
+                Slot = Slot,
+                IsEquipped = IsEquipped,
+                Stealable = Stealable,
+            };
+            return copy;
+        }
+
         internal int Use()
         {
             if (_template == null)

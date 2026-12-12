@@ -16,6 +16,7 @@ namespace Turnroot.Gameplay.Brain
 
         public void HandleStartBattle()
         {
+            _withdrawRequested = false;
             if (!InitializeBattleObject())
             {
                 return;
@@ -157,29 +158,57 @@ namespace Turnroot.Gameplay.Brain
             }
         }
 
+        public bool WithdrawBattle()
+        {
+            if (_withdrawRequested)
+            {
+                return false;
+            }
+
+            if (Brain == null)
+            {
+                "BattleBrain: Cannot withdraw because Brain is unavailable.".LogWarning();
+                return false;
+            }
+
+            _withdrawRequested = true;
+            Brain.PublishBattleInputDisabled();
+            Brain.PublishBattleCompleted(BattleExitType.Withdraw);
+            return true;
+        }
+
         private void HandleExitBattle(BattleExitType exitType)
         {
             $"BattleBrain: Handling ExitBattle event with type: {exitType}".LogInfo();
-
+            BattleObject?.Context?.AIHelper?.Cleanup();
             if (exitType != BattleExitType.Bookmark)
             {
                 _brain.Commands?.Clear();
                 _brain.Snapshots?.Clear();
             }
-            _brain.battleBrain.BattleObject.ClearBattleRosters();
 
-            // Clear transient per-battle data on characters
+            StartCoroutine(CleanupAfterBattleExit());
+        }
+
+        private System.Collections.IEnumerator CleanupAfterBattleExit()
+        {
+            // Let all synchronous OnBattleCompleted subscribers award and persist
+            // progression before the battle roster instances are discarded.
+            yield return null;
+
+            _brain.battleBrain.BattleObject?.ClearBattleRosters();
+
             var allInstances = GetAllActiveInstances();
             foreach (var inst in allInstances)
             {
                 if (inst != null)
                 {
                     inst.LastAttackedTarget = null;
-                    ClearLastAttacker(BattleObject.Context, inst);
+                    ClearLastAttacker(BattleObject?.Context, inst);
                 }
             }
 
-            Brain.battleBrain.BattleObject.Context.ClearLastAttackHistory();
+            Brain.battleBrain.BattleObject?.Context?.ClearLastAttackHistory();
 
             var precomputeLoader =
                 FindFirstObjectByType<Combat.Precompute.BattlePrecomputeLoader>();

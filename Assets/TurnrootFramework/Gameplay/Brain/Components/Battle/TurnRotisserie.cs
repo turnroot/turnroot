@@ -104,10 +104,20 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 && Context?.Unit?.UnitInstance == unit
             )
             {
+                if (UnitTakesAnotherTurn)
+                {
+                    Context.Flags.ActiveUnitFlags.AnotherTurnGranted = false;
+                    battleBrain?.playerTurnFlow?.BeginNextUnitSelection();
+                    return;
+                }
+
                 _completedPlayerTurnUnitIds.Add(unit.Id);
 
                 var remainingUnits = GetCurrentRosterUnits()
-                    .Where(candidate => !_completedPlayerTurnUnitIds.Contains(candidate.Id))
+                    .Where(candidate =>
+                        !candidate.IsDefeatedInCurrentBattle
+                        && !_completedPlayerTurnUnitIds.Contains(candidate.Id)
+                    )
                     .ToList();
 
                 if (remainingUnits.Count == 0)
@@ -149,6 +159,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         public bool CanPlayerUnitAct(CharacterInstance unit) =>
             unit != null
             && _currentPhaseOrder == BattlePhaseOrder.PlayerPhaseStart
+            && !unit.IsDefeatedInCurrentBattle
             && !_completedPlayerTurnUnitIds.Contains(unit.Id);
 
         #endregion

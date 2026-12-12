@@ -170,6 +170,24 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 targetEffective = true;
             }
 
+            if (
+                attackerInfo?.HasAnyWeaponEffectiveAgainstMovementType(
+                    target.GetEffectiveMovementType()
+                ) == true
+            )
+            {
+                attackerEffective = true;
+            }
+
+            if (
+                targetInfo?.HasAnyWeaponEffectiveAgainstMovementType(
+                    attacker.GetEffectiveMovementType()
+                ) == true
+            )
+            {
+                targetEffective = true;
+            }
+
             var attackerWeaponType = attacker.GetEquippedWeapon()?.Template?.WeaponType;
             if (
                 targetInfo != null
@@ -291,6 +309,26 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                     if (
                         mySpecies != null
                         && targetInfo.HasAnyWeaponEffectiveAgainstSpecies(mySpecies)
+                    )
+                    {
+                        utility -=
+                            (3f * behavior.BrashWary) + (2f * (1f - behavior.MindlessCunning));
+                    }
+
+                    if (
+                        attackerInfo.HasAnyWeaponEffectiveAgainstMovementType(
+                            closestEnemy.GetEffectiveMovementType()
+                        )
+                    )
+                    {
+                        utility +=
+                            (2f * behavior.MindlessCunning) + (3f * behavior.BloodthirstGreed);
+                    }
+
+                    if (
+                        targetInfo.HasAnyWeaponEffectiveAgainstMovementType(
+                            _context.Unit.UnitInstance.GetEffectiveMovementType()
+                        )
                     )
                     {
                         utility -=

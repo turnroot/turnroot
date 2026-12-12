@@ -22,6 +22,7 @@ namespace Turnroot.Gameplay.Combat
         Victory,
         Defeat,
         Retreat,
+        Withdraw,
         Bookmark,
     }
 

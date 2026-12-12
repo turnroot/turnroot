@@ -43,7 +43,7 @@ namespace Turnroot.Gameplay.Brain
                 var newPoint = unit.UnitPositionToMapGridPoint(target, mapGrid);
                 mapGrid.RemoveOccupied(oldPoint);
                 mapGrid.SetOccupied(newPoint, unit);
-                BattleObject.Context.InvalidateUnitTileCache(unit);
+                BattleObject.Context.InvalidateAllTileCaches();
 
                 if (BattleObject.Context.Unit?.UnitInstance == unit)
                 {

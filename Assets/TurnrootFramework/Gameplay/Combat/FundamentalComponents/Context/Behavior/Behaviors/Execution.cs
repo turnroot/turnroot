@@ -84,13 +84,29 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                     break;
 
                 case AIGoal.GoalType.GainPosition:
-                case AIGoal.GoalType.CollectTreasure:
-                case AIGoal.GoalType.ExploreVillages:
                 case AIGoal.GoalType.DefensiveRetreat:
                     if (!MoveIfRequired())
                     {
                         break;
                     }
+                    break;
+
+                case AIGoal.GoalType.CollectTreasure:
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
+                    // TODO: Implement treasure feature interaction and publish LastTurnCollectedTreasure.
+                    LogVerbose("Treasure destination reached; feature interaction is not implemented.");
+                    break;
+
+                case AIGoal.GoalType.ExploreVillages:
+                    if (!MoveIfRequired())
+                    {
+                        break;
+                    }
+                    // TODO: Implement village/feature interaction and battle-condition completion.
+                    LogVerbose("Village destination reached; feature interaction is not implemented.");
                     break;
 
                 case AIGoal.GoalType.HoldPosition:

@@ -77,6 +77,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         private readonly List<CharacterInstance> _potentialSupportiveTargets = new();
         private CharacterInstance _potentialTargetsActor;
         private bool _potentialTargetsCached;
+        private UnityEngine.Coroutine _aiGoalCoroutine;
 
         private List<CharacterInstance> GetPotentialTargetsForCurrentUnit(
             BattleTargetIntent intent
@@ -136,6 +137,12 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
         public void Cleanup()
         {
+            if (_aiGoalCoroutine != null && _context?.Brain?.battleBrain != null)
+            {
+                _context.Brain.battleBrain.StopCoroutine(_aiGoalCoroutine);
+                _aiGoalCoroutine = null;
+            }
+
             if (_context?.Brain != null)
             {
                 _context.Brain.OnUnitTurnEnded -= HandleUnitTurnEnded;

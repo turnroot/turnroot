@@ -22,6 +22,7 @@ namespace Turnroot.Characters.Stats
         Dexterity = 7,
         Charm = 8,
         Movement = 9,
+        // Reserved stub for future Authority gameplay; intentionally has no experience system.
         Authority = 11,
     }
 

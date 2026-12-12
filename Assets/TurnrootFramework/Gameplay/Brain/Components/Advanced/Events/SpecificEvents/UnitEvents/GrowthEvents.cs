@@ -71,6 +71,7 @@ namespace Turnroot.Gameplay.Brain
         > OnCharacterClassMasteryTargetUnlocked;
 
         public event Action<CharacterInstance, string, int> OnExperienceGained;
+        public event Action<CharacterInstance, string, string, string> OnExperienceRankChanged;
         public event Action<CharacterInstance, CharacterData, float> OnSupportIncreased;
 
         public void PublishCharacterLevelUp(CharacterInstance character) =>
@@ -143,6 +144,13 @@ namespace Turnroot.Gameplay.Brain
             string experienceTypeId,
             int amount
         ) => OnExperienceGained?.Invoke(character, experienceTypeId, amount);
+
+        public void PublishExperienceRankChanged(
+            CharacterInstance character,
+            string experienceTypeId,
+            string oldRank,
+            string newRank
+        ) => OnExperienceRankChanged?.Invoke(character, experienceTypeId, oldRank, newRank);
 
         public void PublishSupportIncreased(
             CharacterInstance character,

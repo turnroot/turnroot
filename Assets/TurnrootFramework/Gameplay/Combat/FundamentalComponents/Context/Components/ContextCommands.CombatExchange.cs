@@ -24,6 +24,20 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 );
             }
 
+            bool attackerWasDefeated = attacker.IsDefeatedInCurrentBattle;
+            bool defenderWasDefeated = defender.IsDefeatedInCurrentBattle;
+
+            if (
+                attacker.IsDefeatedInCurrentBattle
+                || defender.IsDefeatedInCurrentBattle
+                || !CanAttack(attacker, defender)
+            )
+            {
+                return OperationResult.Failure(
+                    "ExecuteCombatExchange: combatants are invalid or allied"
+                );
+            }
+
             // Store who initiated so IsInitiatingCombatNode and OnUnitAttacks can read it
             SetCustomData("CombatInitiatorId", attacker.Id);
 
@@ -45,6 +59,17 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 // Track combat count for IsFirstCombatOfTurnNode.
                 attacker.IncrementCombatCount();
                 defender.IncrementCombatCount();
+
+                if (result.Success)
+                {
+                    AwardCombatProgress(
+                        attacker,
+                        defender,
+                        attackerWeapon ?? attacker.GetEquippedWeapon(),
+                        !attackerWasDefeated && attacker.IsDefeatedInCurrentBattle,
+                        !defenderWasDefeated && defender.IsDefeatedInCurrentBattle
+                    );
+                }
                 return result;
             }
             finally
@@ -71,6 +96,11 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             }
 
             var result = AttackTarget(attacker, defender, attackerWeapon);
+            if (!result.Success)
+            {
+                return result;
+            }
+
             if (!attacker.IsDefeatedInCurrentBattle && CanFollowUp(attacker, defender))
             {
                 AttackTarget(attacker, defender, attackerWeapon);
@@ -97,6 +127,11 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         {
             // First strike: attacker makes their initial and possible follow-up attacks first.
             var result = AttackTarget(attacker, defender, attackerWeapon);
+            if (!result.Success)
+            {
+                return result;
+            }
+
             if (!attacker.IsDefeatedInCurrentBattle && CanFollowUp(attacker, defender))
             {
                 AttackTarget(attacker, defender, attackerWeapon);
@@ -111,6 +146,11 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         )
         {
             var result = AttackTarget(attacker, defender, attackerWeapon);
+            if (!result.Success)
+            {
+                return result;
+            }
+
             bool defenderDisabled = GetCustomData<bool>($"DisableFollowup_{defender.Id}");
 
             if (!defender.IsDefeatedInCurrentBattle && !defenderDisabled)
@@ -152,7 +192,45 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             CustomData.Remove($"SpeedThresholdMod_{defender.Id}");
             CustomData.Remove($"NegateTerrainEffects_{attacker.Id}");
             CustomData.Remove($"NegateTerrainEffects_{defender.Id}");
+            CustomData.Remove($"SuccessfulAttacks_{attacker.Id}");
+            CustomData.Remove($"SuccessfulAttacks_{defender.Id}");
             CustomData.Remove("CombatInitiatorId");
+        }
+
+        private void AwardCombatProgress(
+            CharacterInstance attacker,
+            CharacterInstance defender,
+            ObjectItemInstance attackerWeapon,
+            bool attackerWasKilled,
+            bool defenderWasKilled
+        )
+        {
+            // TODO: Queue these progression changes for a post-combat presentation stage
+            // so EXP bars and level/rank animations can play before the battle resumes.
+            int attackerHits = GetCustomData<int>($"SuccessfulAttacks_{attacker.Id}");
+            if (attackerHits > 0 && !attacker.IsDefeatedInCurrentBattle)
+            {
+                Brain.charactersBrain?.AwardCombatExperience(
+                    attacker,
+                    defender,
+                    attackerWeapon,
+                    defenderWasKilled,
+                    AttackIsEffective(attacker, defender, attackerWeapon),
+                    HasWeaponTriangleAdvantage(attacker, defender, attackerWeapon)
+                );
+            }
+            int defenderHits = GetCustomData<int>($"SuccessfulAttacks_{defender.Id}");
+            if (defenderHits > 0 && !defender.IsDefeatedInCurrentBattle)
+            {
+                Brain.charactersBrain?.AwardCombatExperience(
+                    defender,
+                    attacker,
+                    defender.GetEquippedWeapon(),
+                    attackerWasKilled,
+                    AttackIsEffective(defender, attacker),
+                    HasWeaponTriangleAdvantage(defender, attacker)
+                );
+            }
         }
 
         /// <summary>

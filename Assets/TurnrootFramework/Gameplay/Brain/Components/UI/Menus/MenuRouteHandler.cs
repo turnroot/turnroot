@@ -111,7 +111,15 @@ namespace Turnroot.Gameplay.Brain.Segments
 
         private void OpenSupport() => "Opening Support - TODO: Implement".LogInfo(); // TODO: Implement support UI
 
-        private void HandleWithdraw() => "Handling Withdraw - TODO: Implement".LogInfo(); // TODO: Handle withdraw action
+        private void HandleWithdraw()
+        {
+            if (_brain.HandleWithdrawClick())
+            {
+                return;
+            }
+
+            "Unable to withdraw from battle.".LogWarning();
+        }
 
         private OperationResult TransitionToSubmenu(MenuEntry submenuLocation)
         {

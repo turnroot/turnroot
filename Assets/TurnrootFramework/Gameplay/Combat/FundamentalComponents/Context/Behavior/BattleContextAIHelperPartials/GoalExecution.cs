@@ -57,7 +57,13 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 var battleBrain = _context.Brain?.battleBrain;
                 if (battleBrain != null)
                 {
-                    battleBrain.StartCoroutine(ExecuteChosenGoalRoutine(chosenGoal));
+                    if (_aiGoalCoroutine != null)
+                    {
+                        battleBrain.StopCoroutine(_aiGoalCoroutine);
+                    }
+                    _aiGoalCoroutine = battleBrain.StartCoroutine(
+                        ExecuteChosenGoalRoutine(chosenGoal)
+                    );
                 }
                 else
                 {
@@ -154,6 +160,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
         private IEnumerator ExecuteChosenGoalRoutine(AIGoal chosenGoal)
         {
+            var expectedUnit = _context.Unit?.UnitInstance;
             LogChosenGoal(chosenGoal);
             bool pathShown = ShowGoalPath(chosenGoal);
             if (pathShown)
@@ -166,7 +173,19 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 }
             }
 
+            if (
+                expectedUnit == null
+                || _context.Unit?.UnitInstance != expectedUnit
+                || expectedUnit.IsDefeatedInCurrentBattle
+            )
+            {
+                _context.Brain?.battleBrain?.BattleObject?.TileHighlighter?.ClearPathPreview();
+                _aiGoalCoroutine = null;
+                yield break;
+            }
+
             ExecuteGoal(chosenGoal, _context);
+            _aiGoalCoroutine = null;
         }
 
         private void LogChosenGoal(AIGoal g) =>

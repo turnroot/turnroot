@@ -22,6 +22,16 @@ namespace Turnroot.Gameplay.Brain
 
         public void SaveCharacter(CharacterInstance instance, bool updateIndex)
         {
+            if (instance?.IsBattleCopy == true)
+            {
+                var persistent = instance.GetPersistentSource();
+                if (persistent != null && !ReferenceEquals(persistent, instance))
+                {
+                    persistent.MergeBattleProgressFrom(instance);
+                    instance = persistent;
+                }
+            }
+
             var encodeResult = GamewideContextBrainHelpers.EncodeInstanceToString(
                 brain.gamewideContextBrain,
                 instance
@@ -44,6 +54,8 @@ namespace Turnroot.Gameplay.Brain
             {
                 AddToCharacterIndex(instance.CharacterTemplate.name);
             }
+
+            instance.NeedsPersist = false;
         }
 
         public CharacterInstance RecallCharacter(CharacterData template)

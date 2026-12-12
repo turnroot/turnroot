@@ -68,7 +68,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             bool isMagic = attackerWeapon.Template.WeaponType?.IsMagic == true;
 
             // Check if triangle is enabled
-            if (settings?.WeaponTriangleEnabled ?? false)
+            if (!(settings?.WeaponTriangleEnabled ?? false))
             {
                 return 1.0f;
             }

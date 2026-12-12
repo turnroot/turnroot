@@ -30,7 +30,11 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 );
             }
 
-            if (destination.CurrentInstance != null && destination.CurrentInstance != unit)
+            if (
+                destination.CurrentInstance != null
+                && !destination.CurrentInstance.IsDefeatedInCurrentBattle
+                && destination.CurrentInstance != unit
+            )
             {
                 return OperationResult.Failure(
                     $"Cannot move {unit?.Id ?? "unit"} to occupied destination {CoordinatesInt}"

@@ -59,7 +59,6 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             return instances
                 .Where(u =>
                     u != null
-                    && !u.IsDefeatedInCurrentBattle
                     && (string.IsNullOrEmpty(u.Id) || seenIds.Add(u.Id))
                 )
                 .ToList();

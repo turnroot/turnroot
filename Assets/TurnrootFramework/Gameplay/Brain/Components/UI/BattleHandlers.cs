@@ -8,5 +8,8 @@ namespace Turnroot.Gameplay.Brain.Segments
     public partial class UiBrain : BrainComponent
     {
         public void HandleBattleUi() => "UiBrain: Handling battle UI setup".LogInfo();
+
+        public bool HandleWithdrawClick() =>
+            Brain?.battleBrain != null && Brain.battleBrain.WithdrawBattle();
     }
 }

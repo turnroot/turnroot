@@ -69,6 +69,10 @@ namespace Turnroot.Gameplay.Brain.Commands
             if (health.Current <= 0 && !target.IsDefeatedInCurrentBattle)
             {
                 target.IsDefeatedInCurrentBattle = true;
+                if (attacker != null)
+                {
+                    context.Brain.charactersBrain?.RecordKill(attacker);
+                }
                 context.Brain.Publish(new Events.UnitDefeatedEvent(target, attacker));
                 context.Brain.PublishUnitDefeated(target);
             }
@@ -90,8 +94,27 @@ namespace Turnroot.Gameplay.Brain.Commands
                 return false;
             }
 
+            bool wasDefeatedBeforeUndo = target.IsDefeatedInCurrentBattle;
             health.SetCurrent((float)prev);
             target.IsDefeatedInCurrentBattle = (bool)UndoState[UndoStateKeys.WasDefeated];
+            if (
+                wasDefeatedBeforeUndo
+                && !target.IsDefeatedInCurrentBattle
+                && context?.MapGrid != null
+            )
+            {
+                var point = target.UnitPositionToMapGridPoint(
+                    target.MapGridPosition,
+                    context.MapGrid
+                );
+                if (point != null)
+                {
+                    context.MapGrid.SetOccupied(point, target);
+                    context.InvalidateAllTileCaches();
+                }
+            }
+            // TODO: Undo progression mutations (kill count, kill flag, EXP, weapon rank,
+            // and mastery progress) atomically if combat command history supports rewind.
 
             // Restore previous LastAttackedTarget on the attacker if present
             var attacker = FindUnit(context, AttackerId);

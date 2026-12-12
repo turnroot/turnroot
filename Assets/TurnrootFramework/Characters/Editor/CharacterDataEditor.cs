@@ -213,6 +213,10 @@ namespace Turnroot.Characters.Editor
             {
                 EditorGUILayout.PropertyField(uniqueProp, new GUIContent("Is Unique"));
             }
+            if (which == CharacterWhich.ENEMY && isUnique)
+            {
+                DrawAutoPropertyField("IsBoss");
+            }
             DrawCharacterFlags(which, isUnique);
             DrawUniqueDetails(isUnique);
 

@@ -89,8 +89,18 @@ namespace Turnroot.Gameplay.Brain
             // Invalidate per-unit tile cache when a unit moves
             BattleObject.Context.InvalidateUnitTileCache(unit);
 
-        private void HandleUnitDefeated(CharacterInstance unit) =>
-            BattleObject.Context.InvalidateUnitTileCache(unit);
+        private void HandleUnitDefeated(CharacterInstance unit)
+        {
+            var point = unit?.UnitPositionToMapGridPoint(
+                unit.MapGridPosition,
+                BattleObject?.Context?.MapGrid
+            );
+            if (point != null)
+            {
+                BattleObject.Context.MapGrid.RemoveOccupied(point);
+            }
+            BattleObject.Context.InvalidateAllTileCaches();
+        }
 
         private OperationResult HandleUnitTakesAnotherTurnLogic(CharacterInstance unit)
         {
