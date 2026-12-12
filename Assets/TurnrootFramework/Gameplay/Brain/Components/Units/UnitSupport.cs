@@ -269,8 +269,16 @@ namespace Turnroot.Gameplay.Brain
                 return false;
             }
 
-            int amount = GetReputationChange(settings, interactionType);
-            if (amount <= 0)
+            if (
+                interactionType == ReputationInteractionType.BattleAdjacent
+                && !settings.BattleAdjacencyChangesReputation
+            )
+            {
+                return false;
+            }
+
+            float amount = GetReputationChange(settings, interactionType);
+            if (amount <= 0f)
             {
                 return false;
             }
@@ -287,21 +295,21 @@ namespace Turnroot.Gameplay.Brain
             }
 
             var savedKeys = _ltm.RecallKeysByPrefix(LtmKeys.Reputation);
-            int currentReputation = savedKeys.Contains(LtmKeys.Reputation)
-                ? _ltm.RecallInt(LtmKeys.Reputation)
+            float currentReputation = savedKeys.Contains(LtmKeys.Reputation)
+                ? _ltm.RecallFloat(LtmKeys.Reputation)
                 : settings.StartingReputation;
-            currentReputation = Mathf.Clamp(currentReputation, -10, 10);
+            currentReputation = Mathf.Clamp(currentReputation, -10f, 10f);
             var change = unit.ReputationIsPositive ? amount : -amount;
-            var newReputation = Mathf.Clamp(currentReputation + change, -10, 10);
+            var newReputation = Mathf.Clamp(currentReputation + change, -10f, 10f);
 
-            _ltm.RememberInt(LtmKeys.Reputation, newReputation);
+            _ltm.RememberFloat(LtmKeys.Reputation, newReputation);
             _ltm.RememberBool(eventKey, true);
             if (newReputation != currentReputation)
             {
                 Brain.PublishReputationChanged(
                     unit,
-                    currentReputation,
-                    newReputation,
+                    Mathf.RoundToInt(currentReputation),
+                    Mathf.RoundToInt(newReputation),
                     interactionType
                 );
             }
@@ -310,7 +318,7 @@ namespace Turnroot.Gameplay.Brain
             return true;
         }
 
-        private static int GetReputationChange(
+        private static float GetReputationChange(
             GameplayGeneralSettings settings,
             ReputationInteractionType interactionType
         ) =>
@@ -339,7 +347,7 @@ namespace Turnroot.Gameplay.Brain
                     settings.BattleDefeatNearbyReputationChange,
                 ReputationInteractionType.BattleCompletion =>
                     settings.BattleCompletionReputationChange,
-                _ => 0,
+                _ => 0f,
             };
 
         #endregion

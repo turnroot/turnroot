@@ -123,6 +123,21 @@ namespace Turnroot.Gameplay.Brain.Components
         }
 
         /// <summary>
+        /// Stores a floating-point value in long-term memory.
+        /// </summary>
+        public float RememberFloat(string key, float value)
+        {
+            if (prefs == null)
+            {
+                "LongTermMemory: Attempted to RememberFloat before initialization.".LogWarning();
+                return value;
+            }
+            prefs.SetFloat(key, value);
+            SaveImmediate();
+            return value;
+        }
+
+        /// <summary>
         /// Stores a boolean value in long-term memory.
         /// </summary>
         public bool RememberBool(string key, bool value)
@@ -163,6 +178,20 @@ namespace Turnroot.Gameplay.Brain.Components
                 return -1;
             }
             return prefs.GetInt(key, -1);
+        }
+
+        /// <summary>
+        /// Retrieves a floating-point value from long-term memory.
+        /// </summary>
+        /// <returns>The float value, or 0 if the key does not exist.</returns>
+        public float RecallFloat(string key)
+        {
+            if (prefs == null)
+            {
+                "LongTermMemory: Attempted to RecallFloat before initialization.".LogWarning();
+                return 0f;
+            }
+            return prefs.GetFloat(key, 0f);
         }
 
         /// <summary>

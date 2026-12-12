@@ -121,58 +121,63 @@ namespace Turnroot.GameSettings
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int HubInteractionReputationChange = 1;
+        public float HubInteractionReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int HubTalkReputationChange = 1;
+        public float HubTalkReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int GiftReputationChange = 1;
+        public float GiftReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int LostItemReputationChange = 1;
+        public float LostItemReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int RecruitmentSuccessReputationChange = 1;
+        public float RecruitmentSuccessReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int RecruitmentFailureReputationChange = 1;
+        public float RecruitmentFailureReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int ConversationActionReputationChange = 1;
+        public float ConversationActionReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int SupportConversationReputationChange = 1;
+        public float SupportConversationReputationChange = .1f;
+
+        [BoxGroup("Reputation Settings")]
+        [Tooltip("Whether adjacent allies gain reputation from staying next to each other during battle.")]
+        public bool BattleAdjacencyChangesReputation = false;
+
+        [BoxGroup("Reputation Settings")]
+        [ShowIf(nameof(BattleAdjacencyChangesReputation))]
+        [Min(0)]
+        public float BattleAdjacentReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int BattleAdjacentReputationChange = 1;
+        public float BattleCombatReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int BattleCombatReputationChange = 1;
+        public float BattleHealReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int BattleHealReputationChange = 1;
+        public float BattleDefeatAdjacentReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int BattleDefeatAdjacentReputationChange = 1;
+        public float BattleDefeatNearbyReputationChange = .1f;
 
         [BoxGroup("Reputation Settings")]
         [Min(0)]
-        public int BattleDefeatNearbyReputationChange = 1;
-
-        [BoxGroup("Reputation Settings")]
-        [Min(0)]
-        public int BattleCompletionReputationChange = 1;
+        public float BattleCompletionReputationChange = .1f;
     }
 }
