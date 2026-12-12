@@ -22,7 +22,7 @@ namespace Turnroot.GameSettings
         };
 
         private int _selectedTab;
-        private readonly List<SerializedProperty> _properties = new();
+        private List<SerializedProperty> _properties = new();
 
         public override void OnInspectorGUI()
         {
@@ -63,17 +63,13 @@ namespace Turnroot.GameSettings
 
             foreach (var group in groups)
             {
-                var visible = group
-                    .Where(PropertyUtility.IsVisible)
-                    .ToList();
+                var visible = group.Where(PropertyUtility.IsVisible).ToList();
                 if (visible.Count == 0)
                 {
                     continue;
                 }
 
-                string title = string.IsNullOrEmpty(group.Key)
-                    ? "General"
-                    : group.Key;
+                string title = string.IsNullOrEmpty(group.Key) ? "General" : group.Key;
 
                 NaughtyEditorGUI.BeginBoxGroup_Layout(title);
                 foreach (var property in visible)
@@ -100,30 +96,22 @@ namespace Turnroot.GameSettings
         {
             return group switch
             {
-                "Combat Mechanics"
-                    or "Combat Formulas"
-                    or "AI" => 1,
+                "Combat Mechanics" or "Combat Formulas" or "AI" => 1,
                 "Unit Classes"
-                    or "Characters"
-                    or "Default Stat Values"
-                    or "Range Constants"
-                    or "Extra Unit Stats"
-                    or "Level Up"
-                    or "Weapons"
-                    or "Magic" => 2,
+                or "Characters"
+                or "Default Stat Values"
+                or "Range Constants"
+                or "Extra Unit Stats"
+                or "Level Up"
+                or "Weapons"
+                or "Magic" => 2,
                 "Experience/Class"
-                    or "Experience/Level"
-                    or "Experience/Weapon"
-                    or "Experience/Extra Types"
-                    or "Extra Experience Types" => 3,
-                "UI"
-                    or "Visuals"
-                    or "Visuals/3D/Fog"
-                    or "Audio"
-                    or "Animations"
-                    or "Maps" => 4,
-                "Support Settings"
-                    or "Avatar Settings" => 5,
+                or "Experience/Level"
+                or "Experience/Weapon"
+                or "Experience/Extra Types"
+                or "Extra Experience Types" => 3,
+                "UI" or "Visuals" or "Visuals/3D/Fog" or "Audio" or "Animations" or "Maps" => 4,
+                "Support Settings" or "Avatar Settings" => 5,
                 _ => 0,
             };
         }
