@@ -42,17 +42,27 @@ namespace Turnroot.Gameplay.Brain
             return Math.Clamp(hasSavedValue ? savedValue : startingValue, 0, maximum);
         }
 
-        internal static int ResolveReputationValue(
+        internal static float ResolveReputationValue(
             bool hasSavedValue,
-            int savedValue,
-            int startingValue
-        ) => Math.Clamp(hasSavedValue ? savedValue : startingValue, -10, 10);
+            float savedValue,
+            float startingValue
+        ) => Math.Clamp(hasSavedValue ? savedValue : startingValue, -10f, 10f);
 
         internal static int ClampRenownRequirement(int minimumValue) =>
             Math.Clamp(minimumValue, 0, 9999);
 
-        internal static int ClampReputationRequirement(int minimumValue) =>
+        internal static float ClampReputationRequirement(int minimumValue) =>
             Math.Clamp(minimumValue, -10, 10);
+
+        internal static bool MeetsFloatMinimum(
+            float currentValue,
+            float requiredValue,
+            out bool isNearMiss
+        )
+        {
+            isNearMiss = currentValue < requiredValue && currentValue + 0.1f >= requiredValue;
+            return currentValue >= requiredValue;
+        }
 
         internal static bool MeetsIntegerMinimum(
             int currentValue,

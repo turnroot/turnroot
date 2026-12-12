@@ -79,14 +79,14 @@ namespace Turnroot.Gameplay.Brain
             var currentReputation = RecruitmentOutcomeRules.ResolveReputationValue(
                 hasSavedReputation,
                 hasSavedReputation && _ltm != null
-                    ? _ltm.RecallInt(LtmKeys.Reputation)
-                    : 0,
-                settings != null ? settings.StartingReputation : 0
+                    ? _ltm.RecallFloat(LtmKeys.Reputation)
+                    : 0f,
+                settings != null ? settings.StartingReputation : 0f
             );
             var minReputation = RecruitmentOutcomeRules.ClampReputationRequirement(
                 characterData.MinReputationToRecruit
             );
-            return RecruitmentOutcomeRules.MeetsIntegerMinimum(
+            return RecruitmentOutcomeRules.MeetsFloatMinimum(
                 currentReputation,
                 minReputation,
                 out isNearMiss

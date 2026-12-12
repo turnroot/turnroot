@@ -74,9 +74,9 @@ namespace Turnroot.Gameplay.Brain
                 if (!savedKeys.Contains(LtmKeys.Reputation))
                 {
                     var startingReputation = settings != null
-                        ? Mathf.Clamp(settings.StartingReputation, -10, 10)
-                        : 0;
-                    _ltm.RememberInt(LtmKeys.Reputation, startingReputation);
+                        ? Mathf.Clamp(settings.StartingReputation, -10f, 10f)
+                        : 0f;
+                    _ltm.RememberFloat(LtmKeys.Reputation, startingReputation);
                 }
             }
 

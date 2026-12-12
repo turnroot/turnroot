@@ -25,7 +25,8 @@ namespace Turnroot.Characters.Editor
         };
         private int _selectedTab;
 
-        private static string[] GetVisibleTabNames(string which) => which == CharacterWhich.NPC ? (new[] { "Overview", "Visuals" }) : AllTabNames;
+        private static string[] GetVisibleTabNames(string which) =>
+            which == CharacterWhich.NPC ? (new[] { "Overview", "Visuals" }) : AllTabNames;
 
         protected override void OnEnable()
         {
@@ -213,7 +214,11 @@ namespace Turnroot.Characters.Editor
                         DrawClassInventoryTab();
                         break;
                     case 3:
-                        DrawBehaviorRecruitmentTab(identity.which, identity.isUnique, identity.isAvatar);
+                        DrawBehaviorRecruitmentTab(
+                            identity.which,
+                            identity.isUnique,
+                            identity.isAvatar
+                        );
                         break;
                     case 4:
                         DrawVisualsTab();
@@ -239,8 +244,7 @@ namespace Turnroot.Characters.Editor
             var whichValue = FindAutoProperty("Which")?.FindPropertyRelative("_value")?.stringValue;
             bool isAvatar = whichValue == CharacterWhich.AVATAR;
             bool isUnique =
-                isAvatar
-                || (serializedObject.FindProperty("_isUnique")?.boolValue ?? false);
+                isAvatar || (serializedObject.FindProperty("_isUnique")?.boolValue ?? false);
             return (whichValue, isUnique, isAvatar);
         }
 
@@ -250,6 +254,8 @@ namespace Turnroot.Characters.Editor
             DrawAutoPropertyField("Which");
             DrawAutoPropertyField("DisplayName");
             DrawAutoPropertyField("FullName");
+            DrawAutoPropertyField("ReputationIsPositive");
+
             if (isAvatar)
             {
                 using (new EditorGUI.DisabledScope(true))
@@ -428,7 +434,8 @@ namespace Turnroot.Characters.Editor
 
         private void DrawCharacterFlags(string which, bool isUnique)
         {
-            bool canRecruit = which == CharacterWhich.ENEMY
+            bool canRecruit =
+                which == CharacterWhich.ENEMY
                 || which == CharacterWhich.NPC
                 || which == CharacterWhich.ALLY;
             if (!isUnique || !canRecruit)
@@ -438,8 +445,10 @@ namespace Turnroot.Characters.Editor
 
             EditorGUILayout.LabelField("Character Flags", EditorStyles.boldLabel);
             DrawAutoPropertyField("IsRecruitable");
-            if (which == CharacterWhich.ALLY
-                || (FindAutoProperty("IsRecruitable")?.boolValue ?? false))
+            if (
+                which == CharacterWhich.ALLY
+                || (FindAutoProperty("IsRecruitable")?.boolValue ?? false)
+            )
             {
                 DrawAutoPropertyField("CanHaveChildren");
             }
@@ -802,17 +811,16 @@ namespace Turnroot.Characters.Editor
                     ?? serializedObject.FindProperty("<UnboundedStats>k__BackingField");
                 if (unbProp != null)
                 {
-                    foreach (UnboundedStatType statType in Enum.GetValues(typeof(UnboundedStatType)))
+                    foreach (
+                        UnboundedStatType statType in Enum.GetValues(typeof(UnboundedStatType))
+                    )
                     {
                         SerializedProperty statProperty = null;
                         for (int j = 0; j < unbProp.arraySize; j++)
                         {
                             var candidate = unbProp.GetArrayElementAtIndex(j);
                             var candidateType = candidate?.FindPropertyRelative("_statType");
-                            if (
-                                candidateType != null
-                                && candidateType.intValue == (int)statType
-                            )
+                            if (candidateType != null && candidateType.intValue == (int)statType)
                             {
                                 statProperty = candidate.FindPropertyRelative("_current");
                                 break;
@@ -1236,7 +1244,10 @@ namespace Turnroot.Characters.Editor
             var globalMode =
                 GameSettings.GameplayGeneralSettings.Instance?.UseRenownReputationForRecruitment
                 ?? GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Neither;
-            if (globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown)
+            if (
+                globalMode
+                == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown
+            )
             {
                 DrawAutoPropertyField("UseRenownToRecruit");
                 var useRenownProp = FindAutoProperty("UseRenownToRecruit");
@@ -1248,10 +1259,12 @@ namespace Turnroot.Characters.Editor
                     EditorGUI.indentLevel--;
                 }
             }
-            else if (globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation)
+            else if (
+                globalMode
+                == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
+            )
             {
                 DrawAutoPropertyField("UseReputationToRecruit");
-                DrawAutoPropertyField("ReputationIsPositive");
                 var useRepProp = FindAutoProperty("UseReputationToRecruit");
                 if (useRepProp != null && useRepProp.boolValue)
                 {
@@ -1288,9 +1301,7 @@ namespace Turnroot.Characters.Editor
 
             var renownUseProp = FindAutoProperty("UseRenownToRecruit");
             var reputationUseProp = FindAutoProperty("UseReputationToRecruit");
-            var renownCompensationProp = FindAutoProperty(
-                "SupportCanCompensateForMissingRenown"
-            );
+            var renownCompensationProp = FindAutoProperty("SupportCanCompensateForMissingRenown");
             var reputationCompensationProp = FindAutoProperty(
                 "SupportCanCompensateForMissingReputation"
             );
@@ -1298,12 +1309,17 @@ namespace Turnroot.Characters.Editor
                 "SupportCanCompensateForMissingExperienceLevels"
             );
             var hasActiveCompensation =
-                globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown
+                globalMode
+                    == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown
                     && renownUseProp != null
                     && renownUseProp.boolValue
                     && renownCompensationProp != null
                     && renownCompensationProp.boolValue
-                || globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
+                || globalMode
+                    == GameSettings
+                        .GameplayGeneralSettings
+                        .RecruitmentRenownReputationMode
+                        .Reputation
                     && reputationUseProp != null
                     && reputationUseProp.boolValue
                     && reputationCompensationProp != null
@@ -1312,9 +1328,7 @@ namespace Turnroot.Characters.Editor
             if (hasActiveCompensation)
             {
                 EditorGUI.indentLevel++;
-                var compensationSupportProp = FindAutoProperty(
-                    "RecruitCompensationSupportLevel"
-                );
+                var compensationSupportProp = FindAutoProperty("RecruitCompensationSupportLevel");
                 if (compensationSupportProp != null)
                 {
                     EditorGUILayout.PropertyField(
@@ -1387,7 +1401,9 @@ namespace Turnroot.Characters.Editor
             var specificAllyProp = serializedObject.FindProperty(
                 "SpecificAllyRequiredForRecruitment"
             );
-            var globalMode = GameSettings.GameplayGeneralSettings.Instance?.UseRenownReputationForRecruitment ?? GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Neither;
+            var globalMode =
+                GameSettings.GameplayGeneralSettings.Instance?.UseRenownReputationForRecruitment
+                ?? GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Neither;
             var renownUseProp = serializedObject.FindProperty("UseRenownToRecruit");
             var reputationUseProp = serializedObject.FindProperty("UseReputationToRecruit");
             var renownMinimumProp = serializedObject.FindProperty("MinRenownToRecruit");
@@ -1407,7 +1423,8 @@ namespace Turnroot.Characters.Editor
             }
 
             if (
-                globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown
+                globalMode
+                    == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Renown
                 && renownUseProp != null
                 && renownUseProp.boolValue
                 && renownMinimumProp != null
@@ -1421,7 +1438,11 @@ namespace Turnroot.Characters.Editor
             }
 
             if (
-                globalMode == GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
+                globalMode
+                    == GameSettings
+                        .GameplayGeneralSettings
+                        .RecruitmentRenownReputationMode
+                        .Reputation
                 && reputationUseProp != null
                 && reputationUseProp.boolValue
                 && reputationMinimumProp != null

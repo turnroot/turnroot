@@ -116,8 +116,8 @@ namespace Turnroot.GameSettings
 
         [BoxGroup("Recruitment")]
         [Tooltip("Initial Reputation value for a new save file.")]
-        [Range(-10, 10)]
-        public int StartingReputation = 0;
+        [Range(-10f, 10f)]
+        public float StartingReputation = 0f;
 
         [BoxGroup("Recruitment")]
         [Tooltip("Label shown for positive reputation in UI.")]

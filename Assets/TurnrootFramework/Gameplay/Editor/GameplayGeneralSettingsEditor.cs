@@ -30,6 +30,7 @@ namespace Turnroot.GameSettings
             "StartingReputation",
             "PositiveReputationLabel",
             "NegativeReputationLabel",
+            "BattleAdjacencyChangesReputation",
         };
 
         public override void OnInspectorGUI()
@@ -161,18 +162,36 @@ namespace Turnroot.GameSettings
             var modeProperty = serializedObject.FindProperty(
                 nameof(GameplayGeneralSettings.UseRenownReputationForRecruitment)
             );
-            if (
-                modeProperty == null
-                || (GameplayGeneralSettings.RecruitmentRenownReputationMode)
+            var isReputationMode =
+                modeProperty != null
+                && (GameplayGeneralSettings.RecruitmentRenownReputationMode)
                     modeProperty.enumValueIndex
-                    != GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation
-            )
-            {
-                return;
-            }
+                    == GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation;
 
             foreach (var property in properties)
             {
+                if (
+                    property.name == nameof(GameplayGeneralSettings.BattleAdjacentReputationChange)
+                    && !isReputationMode
+                )
+                {
+                    continue;
+                }
+
+                if (
+                    property.name == nameof(GameplayGeneralSettings.BattleAdjacentReputationChange)
+                    && isReputationMode
+                )
+                {
+                    var battleAdjacencyToggle = serializedObject.FindProperty(
+                        nameof(GameplayGeneralSettings.BattleAdjacencyChangesReputation)
+                    );
+                    if (battleAdjacencyToggle != null && !battleAdjacencyToggle.boolValue)
+                    {
+                        continue;
+                    }
+                }
+
                 NaughtyEditorGUI.PropertyField_Layout(property, includeChildren: true);
             }
         }
