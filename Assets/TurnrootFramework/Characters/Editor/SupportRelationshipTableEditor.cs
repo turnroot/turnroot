@@ -351,7 +351,7 @@ namespace Turnroot.Characters.Editor
                 return false;
             }
 
-            if (character.Which == CharacterWhich.ALLY)
+            if (character.Which is CharacterWhich.AVATAR or CharacterWhich.ALLY)
             {
                 return true;
             }
