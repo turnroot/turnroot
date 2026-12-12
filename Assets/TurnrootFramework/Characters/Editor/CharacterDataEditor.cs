@@ -15,7 +15,7 @@ namespace Turnroot.Characters.Editor
     {
         private SerializedProperty _personalGrowthRates;
 
-        private static readonly string[] TabNames =
+        private static readonly string[] AllTabNames =
         {
             "Overview",
             "Stats & Progression",
@@ -24,6 +24,16 @@ namespace Turnroot.Characters.Editor
             "Visuals",
         };
         private int _selectedTab;
+
+        private static string[] GetVisibleTabNames(string which)
+        {
+            if (which == CharacterWhich.NPC)
+            {
+                return new[] { "Overview", "Visuals" };
+            }
+
+            return AllTabNames;
+        }
 
         protected override void OnEnable()
         {
@@ -179,27 +189,44 @@ namespace Turnroot.Characters.Editor
             }
 
             EditorGUILayout.Space(4);
-            _selectedTab = GUILayout.Toolbar(_selectedTab, TabNames, GUILayout.MinHeight(25));
+            var identity = GetCharacterIdentity();
+            var visibleTabs = GetVisibleTabNames(identity.which);
+            _selectedTab = Mathf.Clamp(_selectedTab, 0, visibleTabs.Length - 1);
+            _selectedTab = GUILayout.Toolbar(_selectedTab, visibleTabs, GUILayout.MinHeight(25));
             EditorGUILayout.Space(6);
 
-            var identity = GetCharacterIdentity();
-            switch (_selectedTab)
+            if (identity.which == CharacterWhich.NPC)
             {
-                case 0:
-                    DrawOverviewTab(identity.which, identity.isUnique, identity.isAvatar);
-                    break;
-                case 1:
-                    DrawStatsProgressionTab();
-                    break;
-                case 2:
-                    DrawClassInventoryTab();
-                    break;
-                case 3:
-                    DrawBehaviorRecruitmentTab(identity.which, identity.isUnique, identity.isAvatar);
-                    break;
-                case 4:
-                    DrawVisualsTab();
-                    break;
+                switch (_selectedTab)
+                {
+                    case 0:
+                        DrawOverviewTab(identity.which, identity.isUnique, identity.isAvatar);
+                        break;
+                    case 1:
+                        DrawVisualsTab();
+                        break;
+                }
+            }
+            else
+            {
+                switch (_selectedTab)
+                {
+                    case 0:
+                        DrawOverviewTab(identity.which, identity.isUnique, identity.isAvatar);
+                        break;
+                    case 1:
+                        DrawStatsProgressionTab();
+                        break;
+                    case 2:
+                        DrawClassInventoryTab();
+                        break;
+                    case 3:
+                        DrawBehaviorRecruitmentTab(identity.which, identity.isUnique, identity.isAvatar);
+                        break;
+                    case 4:
+                        DrawVisualsTab();
+                        break;
+                }
             }
 
             // final flush for any changes made to base stats or growth rates
