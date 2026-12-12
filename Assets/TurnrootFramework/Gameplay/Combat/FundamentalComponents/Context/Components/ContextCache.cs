@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Turnroot.Characters;
 using Turnroot.Gameplay.Maps;
+using Turnroot.GameSettings;
 using Turnroot.Utilities;
 using UnityEngine;
 
