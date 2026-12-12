@@ -1,3 +1,4 @@
+using System.Linq;
 using NaughtyAttributes;
 using Turnroot.Characters.Stats;
 using Turnroot.Gameplay.Combat.FundamentalComponents;
@@ -73,7 +74,6 @@ namespace Turnroot.GameSettings
         {
             Name = "Riding",
             Enabled = false,
-            HasWeaponType = false,
         };
 
         [BoxGroup("Extra Experience Types")]
@@ -81,7 +81,6 @@ namespace Turnroot.GameSettings
         {
             Name = "Flying",
             Enabled = false,
-            HasWeaponType = false,
         };
 
         [BoxGroup("Extra Experience Types")]
@@ -89,7 +88,6 @@ namespace Turnroot.GameSettings
         {
             Name = "Armor",
             Enabled = false,
-            HasWeaponType = false,
         };
 
         // Public accessors for Combat Mechanics
@@ -231,8 +229,6 @@ namespace Turnroot.GameSettings
 
         public bool UseItemsCanBeGifts() => ItemsCanBeGifts;
 
-        public bool GetUseExperienceAptitudes() => UseExperienceAptitudes;
-
         // Helper method for ShowIf condition
         public bool ShowWeaponTriangleHitBonus() =>
             WeaponTriangleEnabled && WeaponTriangleAffectsHit;
@@ -252,46 +248,42 @@ namespace Turnroot.GameSettings
             if (WeaponTypes != null)
             {
                 list.AddRange(
-                    System.Array.ConvertAll(
-                        WeaponTypes,
-                        wt => new ExperienceType
+                    WeaponTypes
+                        .Where(weaponType => weaponType != null)
+                        .Select(weaponType => new ExperienceType
                         {
-                            Name = wt.ToString(),
+                            Name = weaponType.ToString(),
                             Enabled = true,
-                            HasWeaponType = true,
-                            AssociatedWeaponType = wt,
-                        }
-                    )
+                            AssociatedWeaponType = weaponType,
+                        })
                 );
             }
             if (MagicTypes != null)
             {
                 list.AddRange(
-                    System.Array.ConvertAll(
-                        MagicTypes,
-                        mt => new ExperienceType
+                    MagicTypes
+                        .Where(magicType => magicType != null)
+                        .Select(magicType => new ExperienceType
                         {
-                            Name = mt.ToString(),
+                            Name = magicType.ToString(),
                             Enabled = true,
-                            HasWeaponType = true,
-                            AssociatedWeaponType = mt,
-                        }
-                    )
+                            AssociatedWeaponType = magicType,
+                        })
                 );
             }
 
             // Add extra experience types if enabled
-            if (RidingExperienceType.Enabled)
+            if (RidingExperienceType?.Enabled == true)
             {
                 list.Add(RidingExperienceType);
             }
 
-            if (FlyingExperienceType.Enabled)
+            if (FlyingExperienceType?.Enabled == true)
             {
                 list.Add(FlyingExperienceType);
             }
 
-            if (ArmorExperienceType.Enabled)
+            if (ArmorExperienceType?.Enabled == true)
             {
                 list.Add(ArmorExperienceType);
             }
@@ -311,10 +303,7 @@ namespace Turnroot.GameSettings
                 BoundedStatType.LevelExperience,
             };
 
-            if (GetUseExperienceAptitudes())
-            {
-                core.Add(BoundedStatType.ClassExperience);
-            }
+            core.Add(BoundedStatType.ClassExperience);
 
             return core.ToArray();
         }

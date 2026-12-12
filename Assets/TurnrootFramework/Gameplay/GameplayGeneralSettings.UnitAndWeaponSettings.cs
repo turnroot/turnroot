@@ -138,9 +138,6 @@ namespace Turnroot.GameSettings
         public bool UnitCanAttackWithoutWeapons;
 
         [BoxGroup("General Gameplay")]
-        public bool UseExperienceAptitudes;
-
-        [BoxGroup("General Gameplay")]
         [Tooltip("Experience points required to advance one weapon/skill rank (E→D, D→C, etc.).")]
         public int ExperienceRankUpThreshold = 100;
 

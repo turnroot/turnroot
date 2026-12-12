@@ -21,9 +21,6 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents
         [SerializeField]
         private WeaponType _associatedWeaponType;
 
-        [SerializeField]
-        private bool _hasWeaponType;
-
         public string Name
         {
             get => _name;
@@ -53,10 +50,6 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents
             set => _associatedWeaponType = value;
         }
 
-        public bool HasWeaponType
-        {
-            get => _hasWeaponType;
-            set => _hasWeaponType = value;
-        }
+        public bool HasWeaponType => _associatedWeaponType != null;
     }
 }

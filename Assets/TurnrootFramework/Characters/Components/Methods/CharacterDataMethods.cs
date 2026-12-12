@@ -243,13 +243,21 @@ namespace Turnroot.Characters
             var synchronizedRanks = new List<ExperienceRank>();
             foreach (var experienceType in gs.GetAllExperienceTypes())
             {
-                if (experienceType == null)
+                if (
+                    experienceType == null
+                    || string.IsNullOrWhiteSpace(experienceType.Name)
+                )
                 {
                     continue;
                 }
 
                 var existing = ExperienceRanks.Find(rank =>
-                    rank != null && rank.ExperienceTypeId == experienceType.Name
+                    rank != null
+                    && string.Equals(
+                        rank.ExperienceTypeId,
+                        experienceType.Name,
+                        StringComparison.OrdinalIgnoreCase
+                    )
                 );
                 synchronizedRanks.Add(existing ?? new ExperienceRank(experienceType.Name, "E"));
             }

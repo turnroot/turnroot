@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Turnroot.Gameplay.Combat.FundamentalComponents.Editor
 {
     /// <summary>
-    /// Custom property drawer for ExperienceType with conditional display of weapon type based on HasWeaponType flag.
+    /// Draws experience type configuration and its optional weapon association.
     /// </summary>
     [CustomPropertyDrawer(typeof(ExperienceType))]
     public class ExperienceTypeDrawer : PropertyDrawer
@@ -19,7 +19,6 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Editor
             var nameProp = property.FindPropertyRelative("_name");
             var idProp = property.FindPropertyRelative("_id");
             var enabledProp = property.FindPropertyRelative("_enabled");
-            var hasWeaponTypeProp = property.FindPropertyRelative("_hasWeaponType");
             var weaponTypeProp = property.FindPropertyRelative("_associatedWeaponType");
 
             // Draw Name
@@ -47,20 +46,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Editor
                 yOffset += 18;
             }
 
-            // Draw HasWeaponType
-            if (hasWeaponTypeProp != null)
-            {
-                Rect rect = new Rect(position.x, yOffset, position.width, 16);
-                _ = EditorGUI.PropertyField(
-                    rect,
-                    hasWeaponTypeProp,
-                    new GUIContent("Has Weapon Type")
-                );
-                yOffset += 18;
-            }
-
-            // Draw WeaponType only if HasWeaponType is true
-            if (hasWeaponTypeProp != null && hasWeaponTypeProp.boolValue && weaponTypeProp != null)
+            if (weaponTypeProp != null && weaponTypeProp.objectReferenceValue != null)
             {
                 Rect rect = new Rect(position.x, yOffset, position.width, 16);
                 _ = EditorGUI.PropertyField(
@@ -76,13 +62,11 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Editor
 
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
-            var hasWeaponTypeProp = property.FindPropertyRelative("_hasWeaponType");
             var weaponTypeProp = property.FindPropertyRelative("_associatedWeaponType");
 
-            float height = 18 * 4; // Name, ID, Enabled, HasWeaponType
+            float height = 18 * 2; // Name, Enabled
 
-            // Add height for WeaponType if HasWeaponType is true
-            if (hasWeaponTypeProp != null && hasWeaponTypeProp.boolValue && weaponTypeProp != null)
+            if (weaponTypeProp != null && weaponTypeProp.objectReferenceValue != null)
             {
                 height += EditorGUI.GetPropertyHeight(weaponTypeProp, true) + 2;
             }

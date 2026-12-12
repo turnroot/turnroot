@@ -1,0 +1,132 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.Linq;
+using NaughtyAttributes;
+using NaughtyAttributes.Editor;
+using UnityEditor;
+using UnityEngine;
+
+namespace Turnroot.GameSettings
+{
+    [CustomEditor(typeof(GameplayGeneralSettings))]
+    public class GameplayGeneralSettingsEditor : NaughtyInspector
+    {
+        private static readonly string[] TabNames =
+        {
+            "Core",
+            "Combat & AI",
+            "Units & Classes",
+            "Progression",
+            "World & Presentation",
+            "Support & Avatar",
+        };
+
+        private int _selectedTab;
+        private readonly List<SerializedProperty> _properties = new();
+
+        public override void OnInspectorGUI()
+        {
+            serializedObject.Update();
+            DrawScriptReference();
+
+            EditorGUILayout.Space(4);
+            _selectedTab = GUILayout.Toolbar(_selectedTab, TabNames, GUILayout.MinHeight(25));
+            EditorGUILayout.Space(6);
+
+            GetSerializedProperties(ref _properties);
+            DrawTab(_selectedTab);
+
+            serializedObject.ApplyModifiedProperties();
+        }
+
+        private void DrawScriptReference()
+        {
+            var script = serializedObject.FindProperty("m_Script");
+            if (script == null)
+            {
+                return;
+            }
+
+            using (new EditorGUI.DisabledScope(true))
+            {
+                EditorGUILayout.PropertyField(script);
+            }
+        }
+
+        private void DrawTab(int tabIndex)
+        {
+            var groups = _properties
+                .Where(property => property.name != "m_Script")
+                .GroupBy(GetGroupName)
+                .Where(group => GetTabForGroup(group.Key) == tabIndex)
+                .ToList();
+
+            foreach (var group in groups)
+            {
+                var visible = group
+                    .Where(PropertyUtility.IsVisible)
+                    .ToList();
+                if (visible.Count == 0)
+                {
+                    continue;
+                }
+
+                string title = string.IsNullOrEmpty(group.Key)
+                    ? "General"
+                    : group.Key;
+
+                NaughtyEditorGUI.BeginBoxGroup_Layout(title);
+                foreach (var property in visible)
+                {
+                    NaughtyEditorGUI.PropertyField_Layout(property, includeChildren: true);
+                }
+                NaughtyEditorGUI.EndBoxGroup_Layout();
+            }
+        }
+
+        private static string GetGroupName(SerializedProperty property)
+        {
+            var boxGroup = PropertyUtility.GetAttribute<BoxGroupAttribute>(property);
+            if (boxGroup != null)
+            {
+                return boxGroup.Name;
+            }
+
+            var foldout = PropertyUtility.GetAttribute<FoldoutAttribute>(property);
+            return foldout?.Name ?? string.Empty;
+        }
+
+        private static int GetTabForGroup(string group)
+        {
+            return group switch
+            {
+                "Combat Mechanics"
+                    or "Combat Formulas"
+                    or "AI" => 1,
+                "Unit Classes"
+                    or "Characters"
+                    or "Default Stat Values"
+                    or "Range Constants"
+                    or "Extra Unit Stats"
+                    or "Level Up"
+                    or "Weapons"
+                    or "Magic" => 2,
+                "Experience/Class"
+                    or "Experience/Level"
+                    or "Experience/Weapon"
+                    or "Experience/Extra Types"
+                    or "Extra Experience Types" => 3,
+                "UI"
+                    or "Visuals"
+                    or "Visuals/3D/Fog"
+                    or "Audio"
+                    or "Animations"
+                    or "Maps" => 4,
+                "Support Settings"
+                    or "Avatar Settings" => 5,
+                _ => 0,
+            };
+        }
+    }
+}
+#endif
