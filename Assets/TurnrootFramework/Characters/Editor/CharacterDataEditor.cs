@@ -15,20 +15,15 @@ namespace Turnroot.Characters.Editor
     {
         private SerializedProperty _personalGrowthRates;
 
-        private bool _behaviorFoldout = false;
-        private bool _showRecruitment = false;
-
-        private bool _showBaseStats = false;
-        private bool _showGrowthRates = false;
-        private bool _showExpRanks = false;
-
-        private bool _showIdentity = true;
-        private bool _showDemographics = true;
-        private bool _showPortraits = true;
-        private bool _showVisualModel = true;
-        private bool _showCharacterFlags;
-        private bool _showHeredity;
-        private bool _showUniqueDetails;
+        private static readonly string[] TabNames =
+        {
+            "Overview",
+            "Stats & Progression",
+            "Class & Inventory",
+            "Behavior & Recruitment",
+            "Visuals",
+        };
+        private int _selectedTab;
 
         protected override void OnEnable()
         {
@@ -180,28 +175,62 @@ namespace Turnroot.Characters.Editor
             // serializedObject.Update() internally and would discard any uncommitted changes.
             if (serializedObject.hasModifiedProperties)
             {
-                serializedObject.ApplyModifiedProperties();
-                EditorUtility.SetDirty(target);
-                AssetDatabase.SaveAssets();
+                FlushModifiedProperties();
             }
 
-            var whichProp = FindAutoProperty("Which");
-            if (whichProp != null)
+            EditorGUILayout.Space(4);
+            _selectedTab = GUILayout.Toolbar(_selectedTab, TabNames, GUILayout.MinHeight(25));
+            EditorGUILayout.Space(6);
+
+            var identity = GetCharacterIdentity();
+            switch (_selectedTab)
             {
-                EditorGUILayout.PropertyField(whichProp);
-            }
-            else
-            {
-                EditorGUILayout.LabelField("Unable to find 'Which' property");
+                case 0:
+                    DrawOverviewTab(identity.which, identity.isUnique, identity.isAvatar);
+                    break;
+                case 1:
+                    DrawStatsProgressionTab();
+                    break;
+                case 2:
+                    DrawClassInventoryTab();
+                    break;
+                case 3:
+                    DrawBehaviorRecruitmentTab(identity.which, identity.isUnique, identity.isAvatar);
+                    break;
+                case 4:
+                    DrawVisualsTab();
+                    break;
             }
 
-            var whichValueProp = whichProp?.FindPropertyRelative("_value");
-            string which = whichValueProp?.stringValue;
-            bool isNpc = which == CharacterWhich.NPC;
-            bool isAvatar = which == CharacterWhich.AVATAR;
-            var uniqueProp = serializedObject.FindProperty("_isUnique");
-            bool isUnique = isAvatar || (uniqueProp != null && uniqueProp.boolValue);
+            // final flush for any changes made to base stats or growth rates
+            if (serializedObject.hasModifiedProperties)
+            {
+                FlushModifiedProperties();
+            }
+        }
+
+        private void FlushModifiedProperties()
+        {
+            serializedObject.ApplyModifiedProperties();
+            EditorUtility.SetDirty(target);
+        }
+
+        private (string which, bool isUnique, bool isAvatar) GetCharacterIdentity()
+        {
+            var whichValue = FindAutoProperty("Which")?.FindPropertyRelative("_value")?.stringValue;
+            bool isAvatar = whichValue == CharacterWhich.AVATAR;
+            bool isUnique =
+                isAvatar
+                || (serializedObject.FindProperty("_isUnique")?.boolValue ?? false);
+            return (whichValue, isUnique, isAvatar);
+        }
+
+        private void DrawOverviewTab(string which, bool isUnique, bool isAvatar)
+        {
+            DrawSectionLabel("Identity");
+            DrawAutoPropertyField("Which");
             DrawAutoPropertyField("DisplayName");
+            DrawAutoPropertyField("FullName");
             if (isAvatar)
             {
                 using (new EditorGUI.DisabledScope(true))
@@ -209,219 +238,164 @@ namespace Turnroot.Characters.Editor
                     EditorGUILayout.Toggle("Is Unique", true);
                 }
             }
-            else if (uniqueProp != null)
+            else
             {
-                EditorGUILayout.PropertyField(uniqueProp, new GUIContent("Is Unique"));
+                var uniqueProp = serializedObject.FindProperty("_isUnique");
+                if (uniqueProp != null)
+                {
+                    EditorGUILayout.PropertyField(uniqueProp, new GUIContent("Is Unique"));
+                }
             }
             if (which == CharacterWhich.ENEMY && isUnique)
             {
                 DrawAutoPropertyField("IsBoss");
             }
-            DrawCharacterFlags(which, isUnique);
-            DrawUniqueDetails(isUnique);
+            DrawAutoPropertyField("CharacterPronouns");
+            DrawAutoPropertyField("Species");
 
-            if (isNpc)
-            {
-                _showIdentity = EditorGUILayout.Foldout(_showIdentity, "Identity");
-                if (_showIdentity)
-                {
-                    DrawAutoPropertyField("FullName");
-                    DrawAutoPropertyField("Team");
-                }
-
-                _showDemographics = EditorGUILayout.Foldout(_showDemographics, "Demographics");
-                if (_showDemographics)
-                {
-                    if (isUnique)
-                    {
-                        DrawAutoPropertyField("BirthdayDay");
-                        DrawAutoPropertyField("BirthdayMonth");
-                    }
-                    DrawAutoPropertyField("Species");
-                }
-
-                DrawHeredity(isUnique);
-                DrawVisibleRecruitment(isUnique);
-
-                _showPortraits = EditorGUILayout.Foldout(_showPortraits, "Portraits");
-                if (_showPortraits)
-                {
-                    DrawAutoPropertyField("Portraits");
-                }
-
-                _showVisualModel = EditorGUILayout.Foldout(_showVisualModel, "Visual Model");
-                if (_showVisualModel)
-                {
-                    DrawAutoPropertyField("BadgeText");
-                    DrawAutoPropertyField("BadgeIcon");
-                    DrawAutoPropertyField("Blendshapes");
-                    DrawAutoPropertyField("SkinColor");
-                    DrawAutoPropertyField("HeadAndHandsPrefab");
-                    DrawAutoPropertyField("HairPrefab");
-                    DrawAutoPropertyField("NonBattleOutfitPrefab");
-                }
-
-                serializedObject.ApplyModifiedProperties();
-                return;
-            }
-
-            // draw the default inspector first; we'll merge our custom sections below
             if (isUnique)
             {
                 DrawAutoPropertyField("BirthdayDay");
                 DrawAutoPropertyField("BirthdayMonth");
             }
+
+            DrawSectionLabel("Description");
+            DrawAutoPropertyField("ShortDescription");
+            DrawAutoPropertyField("Likes");
+            DrawAutoPropertyField("Dislikes");
+            DrawAutoPropertyField("Notes");
+
             DrawHeredity(isUnique);
+        }
 
-            // Persist custom fields before the base inspector refreshes the serialized object.
-            if (serializedObject.hasModifiedProperties)
+        private void DrawStatsProgressionTab()
+        {
+            DrawSectionLabel("Base Stats");
+            DrawBaseStatsSection();
+
+            DrawSectionLabel("Growth Rates");
+            DrawGrowthRatesCustom();
+
+            DrawSectionLabel("Experience Ranks");
+            DrawExperienceRanksSection();
+
+            EditorGUILayout.Space();
+            if (GUILayout.Button("Open Level Up Tester"))
             {
-                serializedObject.ApplyModifiedProperties();
+                CharacterLevelUpTesterWindow.Show(target as CharacterData);
             }
-            base.OnInspectorGUI();
+        }
 
+        private void DrawClassInventoryTab()
+        {
+            DrawSectionLabel("Class");
+            DrawAutoPropertyField("StartingClass");
+            if ((target as CharacterData)?.IsUnique != true)
+            {
+                DrawAutoPropertyField("ProgressionLadder");
+            }
+
+            DrawSectionLabel("Skills & Inventory");
+            DrawAutoPropertyField("Skills");
+            DrawAutoPropertyField("PersonalSkill");
+            DrawAutoPropertyField("StartingInventory");
+        }
+
+        private void DrawBehaviorRecruitmentTab(string which, bool isUnique, bool isAvatar)
+        {
             if (!isAvatar)
             {
+                DrawSectionLabel("Behavior");
                 var behaviorProp =
                     serializedObject.FindProperty("BehaviorSettings")
                     ?? serializedObject.FindProperty("<BehaviorSettings>k__BackingField");
-                EditorGUILayout.Space();
-                _behaviorFoldout = EditorGUILayout.Foldout(_behaviorFoldout, "Behavior", false);
-                if (_behaviorFoldout && behaviorProp != null)
+                if (behaviorProp != null)
                 {
-                    float h = GetBehaviorPropertyHeight(behaviorProp);
-                    Rect rect = EditorGUILayout.GetControlRect(false, h, GUILayout.ExpandWidth(true));
+                    float height = GetBehaviorPropertyHeight(behaviorProp);
+                    Rect rect = EditorGUILayout.GetControlRect(
+                        false,
+                        height,
+                        GUILayout.ExpandWidth(true)
+                    );
                     DrawBehaviorProperty(rect, behaviorProp);
                 }
             }
-            serializedObject.ApplyModifiedProperties();
 
-            // Recruitment section - only shown when IsRecruitable is true
+            DrawSectionLabel("Flags & Recruitment");
+            DrawCharacterFlags(which, isUnique);
             DrawVisibleRecruitment(isUnique);
+        }
 
-            EditorGUILayout.Space();
-            _showBaseStats = EditorGUILayout.Foldout(_showBaseStats, "Base Stats", true);
-            if (_showBaseStats)
+        private void DrawVisualsTab()
+        {
+            DrawSectionLabel("Portraits");
+            DrawAutoPropertyField("Portraits");
+
+            DrawSectionLabel("Identity Colors");
+            DrawSerializedProperty("_hairColor", "Hair Color");
+            DrawSerializedProperty("_eyeColor", "Eye Color");
+            DrawAutoPropertyField("SkinColor");
+            DrawAutoPropertyField("AccentColor1");
+            DrawAutoPropertyField("AccentColor2");
+            DrawAutoPropertyField("AccentColor3");
+
+            DrawSectionLabel("Badges & Models");
+            DrawAutoPropertyField("BadgeText");
+            DrawAutoPropertyField("BadgeIcon");
+            DrawAutoPropertyField("Blendshapes");
+            DrawAutoPropertyField("HeadAndHandsPrefab");
+            DrawAutoPropertyField("HairPrefab");
+            DrawAutoPropertyField("NonBattleOutfitPrefab");
+            if (GameSettings.GameplayGeneralSettings.Instance?.ProceduralHairSimulation == true)
             {
-                DrawBaseStatsSection();
+                DrawAutoPropertyField("ProceduralBoneChains");
             }
-            // Apply changes made to base stats immediately
-            if (serializedObject.hasModifiedProperties)
+        }
+
+        private static void DrawSectionLabel(string label)
+        {
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
+        }
+
+        private void DrawExperienceRanksSection()
+        {
+            var expProp =
+                serializedObject.FindProperty("ExperienceRanks")
+                ?? serializedObject.FindProperty("<ExperienceRanks>k__BackingField");
+            if (expProp == null || !expProp.isArray)
             {
-                serializedObject.ApplyModifiedProperties();
+                return;
             }
 
-            _showGrowthRates = EditorGUILayout.Foldout(_showGrowthRates, "Growth Rates", true);
-            if (_showGrowthRates)
+            if (expProp.arraySize == 0)
             {
-                DrawGrowthRatesCustom();
-            }
-            // Apply changes made to growth rates immediately
-            if (serializedObject.hasModifiedProperties)
-            {
-                serializedObject.ApplyModifiedProperties();
+                EditorGUILayout.HelpBox(
+                    "No experience ranks are configured. Add enabled weapon/extra experience types in Gameplay General Settings.",
+                    MessageType.Info
+                );
+                return;
             }
 
-            // experience ranks (auto‑populated)
-            EditorGUILayout.Space();
-            _showExpRanks = EditorGUILayout.Foldout(_showExpRanks, "Experience Ranks", true);
-            if (_showExpRanks)
+            for (int i = 0; i < expProp.arraySize; i++)
             {
-                var expProp =
-                    serializedObject.FindProperty("ExperienceRanks")
-                    ?? serializedObject.FindProperty("<ExperienceRanks>k__BackingField");
-                // if list exists but is empty, build default entries now using gameplay settings
-                if (expProp != null && expProp.isArray && expProp.arraySize == 0)
+                var element = expProp.GetArrayElementAtIndex(i);
+                var idProp = element?.FindPropertyRelative("_experienceTypeId");
+                var rankProp = element?.FindPropertyRelative("_rank");
+                if (idProp == null || rankProp == null)
                 {
-                    var gs = GameSettings.GameplayGeneralSettings.Instance;
-                    if (gs != null)
-                    {
-                        var types = gs.GetAllExperienceTypes();
-                        foreach (var et in types)
-                        {
-                            expProp.InsertArrayElementAtIndex(expProp.arraySize);
-                            var elem = expProp.GetArrayElementAtIndex(expProp.arraySize - 1);
-                            if (elem != null)
-                            {
-                                var idProp = elem.FindPropertyRelative("_experienceTypeId");
-                                var rankProp = elem.FindPropertyRelative("_rank");
-                                if (idProp != null)
-                                {
-                                    idProp.stringValue = et.Name;
-                                }
-
-                                if (rankProp != null)
-                                {
-                                    rankProp.FindPropertyRelative("Value").intValue = 0;
-                                }
-                            }
-                        }
-                        serializedObject.ApplyModifiedProperties();
-                    }
-                }
-                EditorGUILayout.LabelField("Experience Ranks", EditorStyles.boldLabel);
-                if (expProp != null && expProp.isArray)
-                {
-                    if (expProp.arraySize == 0)
-                    {
-                        EditorGUILayout.LabelField("<none configured>", EditorStyles.miniLabel);
-                    }
-                    else
-                    {
-                        for (int i = 0; i < expProp.arraySize; i++)
-                        {
-                            var elem = expProp.GetArrayElementAtIndex(i);
-                            if (elem == null)
-                            {
-                                continue;
-                            }
-
-                            var idProp = elem.FindPropertyRelative("_experienceTypeId");
-                            var rankProp = elem.FindPropertyRelative("_rank");
-                            EditorGUILayout.BeginHorizontal();
-                            // show type as plain text, stripping any namespace suffix in parentheses
-                            if (idProp != null)
-                            {
-                                string raw = idProp.stringValue;
-                                string display = raw;
-                                int idx = raw.IndexOf('(');
-                                if (idx > 0)
-                                {
-                                    display = raw.Substring(0, idx).Trim();
-                                }
-
-                                EditorGUILayout.LabelField(display, GUILayout.Width(120));
-                            }
-                            if (rankProp != null)
-                            {
-                                EditorGUILayout.PropertyField(rankProp, GUIContent.none);
-                            }
-
-                            EditorGUILayout.EndHorizontal();
-                        }
-                    }
-                }
-                // level‑up tester button
-                EditorGUILayout.Space();
-                if (GUILayout.Button("Open Level Up Tester"))
-                {
-                    var data = target as CharacterData;
-                    if (data != null)
-                    {
-                        CharacterLevelUpTesterWindow.Show(data);
-                    }
+                    continue;
                 }
 
-                // don't mark dirty here; we'll do a final apply/dirtify after the foldouts
-                serializedObject.ApplyModifiedProperties();
-            }
-
-            // final flush for any changes made to base stats or growth rates
-            if (serializedObject.hasModifiedProperties)
-            {
-                serializedObject.ApplyModifiedProperties();
-                EditorUtility.SetDirty(target);
-                AssetDatabase.SaveAssets();
+                EditorGUILayout.BeginHorizontal();
+                string raw = idProp.stringValue;
+                int index = raw.IndexOf('(');
+                EditorGUILayout.LabelField(
+                    index > 0 ? raw.Substring(0, index).Trim() : raw,
+                    GUILayout.Width(140)
+                );
+                EditorGUILayout.PropertyField(rankProp, GUIContent.none);
+                EditorGUILayout.EndHorizontal();
             }
         }
 
@@ -443,47 +417,13 @@ namespace Turnroot.Characters.Editor
                 return;
             }
 
-            _showCharacterFlags = EditorGUILayout.Foldout(
-                _showCharacterFlags,
-                "Character Flags",
-                true
-            );
-            if (!_showCharacterFlags)
-            {
-                return;
-            }
-
+            EditorGUILayout.LabelField("Character Flags", EditorStyles.boldLabel);
             DrawAutoPropertyField("IsRecruitable");
             if (which == CharacterWhich.ALLY
                 || (FindAutoProperty("IsRecruitable")?.boolValue ?? false))
             {
                 DrawAutoPropertyField("CanHaveChildren");
             }
-        }
-
-        private void DrawUniqueDetails(bool isUnique)
-        {
-            if (!isUnique)
-            {
-                return;
-            }
-
-            _showUniqueDetails = EditorGUILayout.Foldout(
-                _showUniqueDetails,
-                "Unique Character Details",
-                true
-            );
-            if (!_showUniqueDetails)
-            {
-                return;
-            }
-
-            DrawAutoPropertyField("CharacterPronouns");
-            DrawAutoPropertyField("Likes");
-            DrawAutoPropertyField("Dislikes");
-            DrawAutoPropertyField("AccentColor1");
-            DrawAutoPropertyField("AccentColor2");
-            DrawAutoPropertyField("AccentColor3");
         }
 
         private void DrawHeredity(bool isUnique)
@@ -493,12 +433,7 @@ namespace Turnroot.Characters.Editor
                 return;
             }
 
-            _showHeredity = EditorGUILayout.Foldout(_showHeredity, "Heredity", true);
-            if (!_showHeredity)
-            {
-                return;
-            }
-
+            DrawSectionLabel("Heredity");
             EditorGUILayout.PropertyField(serializedObject.FindProperty("_passedDownTraits"));
             var hasChild = serializedObject.FindProperty("_hasDesignatedChildUnit");
             EditorGUILayout.PropertyField(hasChild);
@@ -516,16 +451,8 @@ namespace Turnroot.Characters.Editor
                 return;
             }
 
-            EditorGUILayout.Space();
-            _showRecruitment = EditorGUILayout.Foldout(_showRecruitment, "Recruitment", true);
-            if (_showRecruitment)
-            {
-                DrawRecruitmentSection();
-            }
-            if (serializedObject.hasModifiedProperties)
-            {
-                serializedObject.ApplyModifiedProperties();
-            }
+            DrawSectionLabel("Recruitment");
+            DrawRecruitmentSection();
         }
 
         private void DrawAutoPropertyField(string name)
@@ -539,6 +466,22 @@ namespace Turnroot.Characters.Editor
             {
                 EditorGUILayout.LabelField($"Missing serialized property: {name}");
             }
+        }
+
+        private void DrawSerializedProperty(string name, string label = null)
+        {
+            var property = serializedObject.FindProperty(name);
+            if (property == null)
+            {
+                EditorGUILayout.LabelField($"Missing serialized property: {name}");
+                return;
+            }
+
+            EditorGUILayout.PropertyField(
+                property,
+                label == null ? GUIContent.none : new GUIContent(label),
+                true
+            );
         }
 
         private static void SanitizeNullStats(SerializedObject so)

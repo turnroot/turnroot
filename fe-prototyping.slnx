@@ -6,6 +6,7 @@
   <Project Path="TurnrootFramework.Editor.UI.csproj" />
   <Project Path="TurnrootFramework.Editor.Maps.csproj" />
   <Project Path="TurnrootFramework.Editor.Utilities.CommonAncestors.csproj" />
+  <Project Path="TurnrootFramework.Editor.Characters.csproj" />
   <Project Path="TurnrootFramework.Editor.Utilities.csproj" />
   <Project Path="TurnrootFramework.Editor.Skills.Nodes.csproj" />
   <Project Path="TurnrootFramework.Editor.Core.FolderIcons.csproj" />
@@ -21,7 +22,6 @@
   <Project Path="TurnrootFramework.Editor.GraphicPacks.DefaultShaders.csproj" />
   <Project Path="TurnrootFramework.Editor.Gameplay.Objects.csproj" />
   <Project Path="TurnrootFramework.Editor.Characters.Behavior.csproj" />
-  <Project Path="TurnrootFramework.Editor.Characters.csproj" />
   <Project Path="TurnrootFramework.Editor.Characters.Inventory.csproj" />
   <Project Path="TurnrootFramework.Editor.Graphics2D.csproj" />
   <Project Path="TurnrootFramework.Editor.Skills.Badges.csproj" />
