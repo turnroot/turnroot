@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Turnroot.Characters.Components;
 using UnityEditor;
 using UnityEngine;
 
@@ -219,26 +220,56 @@ namespace Turnroot.Characters.Editor
 
             _detailScroll = EditorGUILayout.BeginScrollView(
                 _detailScroll,
-                GUILayout.MinHeight(150)
+                GUILayout.MinHeight(150),
+                GUILayout.MaxHeight(320)
             );
-            EditorGUILayout.PropertyField(
-                pairings.GetArrayElementAtIndex(_selectedPairingIndex),
-                includeChildren: true
+            var pairingProperty = pairings.GetArrayElementAtIndex(_selectedPairingIndex);
+            DrawExpandedProperty(pairingProperty.FindPropertyRelative("CharacterA"), "Character A");
+            DrawExpandedProperty(pairingProperty.FindPropertyRelative("CharacterB"), "Character B");
+            DrawExpandedProperty(
+                pairingProperty.FindPropertyRelative("MaxSupportLevel"),
+                "Max Support Level"
             );
+            DrawExpandedProperty(
+                pairingProperty.FindPropertyRelative("SupportGainMultiplier"),
+                "Support Gain Multiplier"
+            );
+
+            var conversations = pairingProperty.FindPropertyRelative("SupportConversations");
+            if (conversations != null)
+            {
+                conversations.isExpanded = true;
+                for (int i = 0; i < conversations.arraySize; i++)
+                {
+                    var conversation = conversations.GetArrayElementAtIndex(i);
+                    conversation.isExpanded = true;
+                    var supportLevel = conversation.FindPropertyRelative("SupportLevel");
+                    if (supportLevel != null)
+                    {
+                        supportLevel.isExpanded = true;
+                    }
+                }
+
+                EditorGUILayout.PropertyField(
+                    conversations,
+                    new GUIContent("Support Conversations"),
+                    includeChildren: true
+                );
+            }
             EditorGUILayout.EndScrollView();
 
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("Ping Characters"))
                 {
-                    var pairing = table.Pairings[_selectedPairingIndex];
-                    if (pairing.CharacterA != null)
+                    var selectedPairing = table.Pairings[_selectedPairingIndex];
+                    if (selectedPairing.CharacterA != null)
                     {
-                        EditorGUIUtility.PingObject(pairing.CharacterA);
+                        EditorGUIUtility.PingObject(selectedPairing.CharacterA);
                     }
-                    if (pairing.CharacterB != null)
+                    if (selectedPairing.CharacterB != null)
                     {
-                        EditorGUIUtility.PingObject(pairing.CharacterB);
+                        EditorGUIUtility.PingObject(selectedPairing.CharacterB);
                     }
                 }
 
@@ -251,6 +282,17 @@ namespace Turnroot.Characters.Editor
                 }
                 GUI.backgroundColor = Color.white;
             }
+        }
+
+        private static void DrawExpandedProperty(SerializedProperty property, string label)
+        {
+            if (property == null)
+            {
+                return;
+            }
+
+            property.isExpanded = true;
+            EditorGUILayout.PropertyField(property, new GUIContent(label), includeChildren: true);
         }
 
         private void AddPairing(
@@ -302,13 +344,28 @@ namespace Turnroot.Characters.Editor
             return name.Length <= 7 ? name : name.Substring(0, 7);
         }
 
+        private static bool IsEligibleForSupportMatrix(CharacterData character)
+        {
+            if (character == null)
+            {
+                return false;
+            }
+
+            if (character.Which == CharacterWhich.ALLY)
+            {
+                return true;
+            }
+
+            return character.Which == CharacterWhich.ENEMY && character.IsRecruitable;
+        }
+
         private static List<CharacterData> LoadCharacters()
         {
             var guids = AssetDatabase.FindAssets("t:CharacterData");
             return guids
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Select(AssetDatabase.LoadAssetAtPath<CharacterData>)
-                .Where(character => character != null)
+                .Where(IsEligibleForSupportMatrix)
                 .Distinct()
                 .OrderBy(character => character.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
