@@ -7,7 +7,9 @@ using System.Reflection;
 using System.Text;
 using Turnroot.Characters;
 using Turnroot.Characters.CharacterClass;
+using Turnroot.Characters.Components;
 using Turnroot.Characters.Stats;
+using Turnroot.Gameplay.Brain;
 using Turnroot.Gameplay.Combat;
 using Turnroot.Gameplay.Combat.FundamentalComponents.Battles;
 using Turnroot.Gameplay.Combat.FundamentalComponents.Battles.Environment;
@@ -193,13 +195,13 @@ namespace Turnroot.EditorTools
             {
                 return false;
             }
-            var brain = Brain.Brain.Instance;
+            var brain = Turnroot.Gameplay.Brain.Brain.Instance;
             battle = brain?.battleBrain?.BattleObject;
             if (battle != null && battle.Context != null)
             {
                 return true;
             }
-            battle = UnityEngine.Object.FindObjectOfType<BattleGameObject>();
+            battle = UnityEngine.Object.FindFirstObjectByType<BattleGameObject>();
             return battle != null && battle.Context != null && battle.Brain != null;
         }
 

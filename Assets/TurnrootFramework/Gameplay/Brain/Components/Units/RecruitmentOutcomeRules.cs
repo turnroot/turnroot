@@ -6,13 +6,13 @@ using Turnroot.CommonAncestors;
 
 namespace Turnroot.Gameplay.Brain
 {
-    internal readonly struct RecruitmentRequirementStatus
+    public readonly struct RecruitmentRequirementStatus
     {
-        internal bool IsEnabled { get; }
-        internal bool IsMet { get; }
-        internal bool IsNearMiss { get; }
+        public bool IsEnabled { get; }
+        public bool IsMet { get; }
+        public bool IsNearMiss { get; }
 
-        internal RecruitmentRequirementStatus(bool isEnabled, bool isMet, bool isNearMiss)
+        public RecruitmentRequirementStatus(bool isEnabled, bool isMet, bool isNearMiss)
         {
             IsEnabled = isEnabled;
             IsMet = isMet;
@@ -20,18 +20,18 @@ namespace Turnroot.Gameplay.Brain
         }
     }
 
-    internal static class RecruitmentOutcomeRules
+    public static class RecruitmentOutcomeRules
     {
-        internal static bool HasValidRecruitmentInputs(bool hasAvatar, bool hasCharacter) =>
+        public static bool HasValidRecruitmentInputs(bool hasAvatar, bool hasCharacter) =>
             hasAvatar && hasCharacter;
 
-        internal static bool ShouldUseAllyBypass(
+        public static bool ShouldUseAllyBypass(
             bool willJoinIfAllyIsRecruited,
             bool hasSpecificAlly,
             bool specificAllyIsRecruited
         ) => willJoinIfAllyIsRecruited && hasSpecificAlly && specificAllyIsRecruited;
 
-        internal static int ResolveRenownValue(
+        public static int ResolveRenownValue(
             bool hasSavedValue,
             int savedValue,
             int startingValue,
@@ -42,19 +42,19 @@ namespace Turnroot.Gameplay.Brain
             return Math.Clamp(hasSavedValue ? savedValue : startingValue, 0, maximum);
         }
 
-        internal static float ResolveReputationValue(
+        public static float ResolveReputationValue(
             bool hasSavedValue,
             float savedValue,
             float startingValue
         ) => Math.Clamp(hasSavedValue ? savedValue : startingValue, -10f, 10f);
 
-        internal static int ClampRenownRequirement(int minimumValue) =>
+        public static int ClampRenownRequirement(int minimumValue) =>
             Math.Clamp(minimumValue, 0, 9999);
 
-        internal static float ClampReputationRequirement(int minimumValue) =>
+        public static int ClampReputationRequirement(int minimumValue) =>
             Math.Clamp(minimumValue, -10, 10);
 
-        internal static bool MeetsFloatMinimum(
+        public static bool MeetsFloatMinimum(
             float currentValue,
             float requiredValue,
             out bool isNearMiss
@@ -64,7 +64,7 @@ namespace Turnroot.Gameplay.Brain
             return currentValue >= requiredValue;
         }
 
-        internal static bool MeetsIntegerMinimum(
+        public static bool MeetsIntegerMinimum(
             int currentValue,
             int requiredValue,
             out bool isNearMiss
@@ -74,7 +74,7 @@ namespace Turnroot.Gameplay.Brain
             return currentValue >= requiredValue;
         }
 
-        internal static bool MeetsRankMinimum(
+        public static bool MeetsRankMinimum(
             LeveledLetteredField requiredRank,
             string currentRank,
             out bool isNearMiss
@@ -97,7 +97,7 @@ namespace Turnroot.Gameplay.Brain
             return comparison <= 0;
         }
 
-        internal static bool MeetsExperienceRequirements(
+        public static bool MeetsExperienceRequirements(
             bool requirementEnabled,
             IEnumerable<ExperienceRank> requiredRanks,
             IEnumerable<ExperienceRankInstance> currentRanks,
@@ -144,7 +144,7 @@ namespace Turnroot.Gameplay.Brain
             return status;
         }
 
-        internal static bool MeetsSupportRequirement(
+        public static bool MeetsSupportRequirement(
             bool requirementEnabled,
             bool relationshipExists,
             LeveledLetteredField requiredRank,
@@ -166,7 +166,7 @@ namespace Turnroot.Gameplay.Brain
             return MeetsRankMinimum(requiredRank, currentRank, out isNearMiss);
         }
 
-        internal static bool MeetsCompensationSupportLevel(
+        public static bool MeetsCompensationSupportLevel(
             bool relationshipExists,
             LeveledLetteredField requiredRank,
             string currentRank
@@ -189,7 +189,7 @@ namespace Turnroot.Gameplay.Brain
                 _ => 0,
             };
 
-        internal static bool ApplySupportCompensation(
+        public static bool ApplySupportCompensation(
             bool requirementMet,
             bool isNearMiss,
             bool supportCompensationEnabled,
@@ -207,7 +207,7 @@ namespace Turnroot.Gameplay.Brain
             return requirementMet;
         }
 
-        internal static RecruitmentAttemptOutcome Evaluate(
+        public static RecruitmentAttemptOutcome Evaluate(
             bool allyAlreadyRecruited,
             GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode mode,
             RecruitmentRequirementStatus renown,
@@ -246,7 +246,7 @@ namespace Turnroot.Gameplay.Brain
                 : RecruitmentAttemptOutcome.Failure;
         }
 
-        internal static RecruitmentAttemptOutcome EvaluateWithSupportCompensation(
+        public static RecruitmentAttemptOutcome EvaluateWithSupportCompensation(
             bool allyAlreadyRecruited,
             GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode mode,
             RecruitmentRequirementStatus renown,
@@ -307,7 +307,7 @@ namespace Turnroot.Gameplay.Brain
             );
         }
 
-        internal static RecruitmentAttemptOutcome Evaluate(
+        public static RecruitmentAttemptOutcome Evaluate(
             bool allyAlreadyRecruited,
             GameSettings.GameplayGeneralSettings.RecruitmentRenownReputationMode mode,
             bool renownMet,
