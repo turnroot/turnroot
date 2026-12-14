@@ -88,6 +88,8 @@ namespace Turnroot.Gameplay.Brain
 
             // Update path previews when the cursor moves (used for keyboard/controller navigation)
             Brain.OnBattleCursorMoved += HandleCursorMoved;
+            Brain.OnPlayerPhaseEnded += HandleFactionPhaseLeftPlayer;
+            Brain.OnEnemyPhaseStarted += HandleFactionPhaseLeftPlayer;
         }
 
         protected override void UnsubscribeFromBrainEvents()
@@ -100,15 +102,45 @@ namespace Turnroot.Gameplay.Brain
             );
 
             Brain.OnBattleCursorMoved -= HandleCursorMoved;
+            Brain.OnPlayerPhaseEnded -= HandleFactionPhaseLeftPlayer;
+            Brain.OnEnemyPhaseStarted -= HandleFactionPhaseLeftPlayer;
         }
 
         #endregion
 
         #region Input Processing
 
+        /// <summary>
+        /// Cursor navigation and confirm/cancel are only live during an interactive
+        /// player-phase state. Enemy/third-party phases and unit-turn transitions lock them.
+        /// </summary>
+        private bool IsPlayerCursorControlAllowed()
+        {
+            if (!_inputEnabled || !IsBattleInputEnabled || _playerTurnFlow == null)
+            {
+                return false;
+            }
+
+            if (Brain.battleBrain?.turnRotisserie?.IsPlayerPhaseActive != true)
+            {
+                return false;
+            }
+
+            return _playerTurnFlow.GetCurrentState() switch
+            {
+                PlayerTurnStates.Inactive
+                or PlayerTurnStates.UnitTurnEnded
+                or PlayerTurnStates.ExecutingMove
+                or PlayerTurnStates.ExecutingAction => false,
+                _ => true,
+            };
+        }
+
         private bool ProcessInput()
         {
-            if (_inputActions.Navigate?.enabled == true)
+            bool cursorControlAllowed = IsPlayerCursorControlAllowed();
+
+            if (cursorControlAllowed && _inputActions.Navigate?.enabled == true)
             {
                 var inputVec = _inputActions.Navigate.ReadValue<Vector2>();
                 var camAngle = Brain.cameraBrain.CurrentAngle;
@@ -128,14 +160,14 @@ namespace Turnroot.Gameplay.Brain
                 }
             }
 
-            if (_inputActions.Confirm?.WasPressedThisFrame() == true)
+            if (cursorControlAllowed && _inputActions.Confirm?.WasPressedThisFrame() == true)
             {
                 Brain.Publish(new BattleContext.BattleInputConfirmEvent());
                 HandleConfirmInput();
                 return true;
             }
 
-            if (_inputActions.Cancel?.WasPressedThisFrame() == true)
+            if (cursorControlAllowed && _inputActions.Cancel?.WasPressedThisFrame() == true)
             {
                 Brain.Publish(new BattleContext.BattleInputCancelEvent());
                 HandleCancelInput();
@@ -248,6 +280,7 @@ namespace Turnroot.Gameplay.Brain
                 direction.magnitude < 0.1f
                 || Brain.cursorBrain == null
                 || !Brain.cursorBrain.IsInitialized
+                || !IsPlayerCursorControlAllowed()
             )
             {
                 return;
@@ -322,6 +355,11 @@ namespace Turnroot.Gameplay.Brain
 
         public void HandleConfirmInput()
         {
+            if (!IsPlayerCursorControlAllowed())
+            {
+                return;
+            }
+
             var currentState = _playerTurnFlow?.GetCurrentState() ?? PlayerTurnStates.Inactive;
 
             $"BattleInputControllerBrain: Handling Confirm Input. Current PlayerTurnState is {currentState}".LogInfo();
@@ -378,6 +416,11 @@ namespace Turnroot.Gameplay.Brain
 
         public void HandleCancelInput()
         {
+            if (!IsPlayerCursorControlAllowed())
+            {
+                return;
+            }
+
             var currentState = _playerTurnFlow.GetCurrentState();
 
             switch (currentState)

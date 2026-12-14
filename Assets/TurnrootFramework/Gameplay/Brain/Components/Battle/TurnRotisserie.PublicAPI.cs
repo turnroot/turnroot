@@ -13,6 +13,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
     {
         #region Public API
 
+        public bool IsPlayerPhaseActive => _currentPhaseOrder == BattlePhaseOrder.PlayerPhaseStart;
+
         public CharacterInstance GetActiveUnit()
         {
             var units = GetCurrentRosterUnits();
