@@ -73,6 +73,11 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
 
         private void ApplyLook(Vector2 lookInput)
         {
+            if (GameplayPlayerSettings.Instance.ExploreFixedCamera)
+            {
+                return;
+            }
+
             var threshold =
                 0.01f + (0.1f - (GameplayPlayerSettings.Instance.ExploreMouseSensitivity * 0.1f));
             float sensitivity = GameplayPlayerSettings.Instance.ExploreMouseSensitivity;
