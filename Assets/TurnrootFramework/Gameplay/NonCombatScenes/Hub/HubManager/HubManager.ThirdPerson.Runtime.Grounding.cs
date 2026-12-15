@@ -38,6 +38,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
 
             ApplyLook(_lookInput);
             ApplyMovement(_moveInput);
+            ApplyFixedCameraFacing();
             UpdateGroundSurface();
 
             SetWalkingState(

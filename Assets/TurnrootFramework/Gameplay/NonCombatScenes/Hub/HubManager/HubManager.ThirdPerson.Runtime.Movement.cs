@@ -115,6 +115,30 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             }
         }
 
+        private void ApplyFixedCameraFacing()
+        {
+            if (
+                !GameplayPlayerSettings.Instance.ExploreFixedCamera
+                || CameraYawRoot == null
+            )
+            {
+                return;
+            }
+
+            Transform facingRoot = _avatarRoot != null ? _avatarRoot : MovementRig;
+            if (facingRoot == null)
+            {
+                return;
+            }
+
+            Vector3 forward = Vector3.ProjectOnPlane(facingRoot.forward, Vector3.up);
+            if (forward.sqrMagnitude > 0.0001f)
+            {
+                CameraYawRoot.rotation = Quaternion.LookRotation(forward, Vector3.up);
+                _pitchOffset = 0f;
+            }
+        }
+
         #endregion
     }
 }
