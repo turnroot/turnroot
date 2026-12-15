@@ -15,9 +15,10 @@ namespace Turnroot.UI.Components
     public class BattleOverlayManager : MonoBehaviour
     {
         private Brain _brain;
-        private GameObject _overlayInstance;
-        private PassiveSkillOverlay _overlayComponent;
+        private GameObject _passiveSkillsOverlayInstance;
+        private PassiveSkillOverlay _passiveSkillsOverlayComponent;
         private CharacterInstance _currentUnit;
+        private MapGridPoint _currentCursorPosition;
 
         private void Awake()
         {
@@ -48,7 +49,7 @@ namespace Turnroot.UI.Components
         private void ToggleDetails()
         {
             _passiveSkillsExpanded = !_passiveSkillsExpanded;
-            _overlayComponent?.ToggleDetails(_passiveSkillsExpanded);
+            _passiveSkillsOverlayComponent?.ToggleDetails(_passiveSkillsExpanded);
         }
 
         public void Initialize()
@@ -61,18 +62,18 @@ namespace Turnroot.UI.Components
                 SubscribeToBrain();
                 _initialized = true;
                 "BattleOverlayManager initialized and subscribed to brain events.".LogInfo();
-                if (_overlayInstance != null)
+                if (_passiveSkillsOverlayInstance != null)
                 {
-                    Destroy(_overlayInstance);
-                    _overlayInstance = null;
-                    _overlayComponent = null;
+                    Destroy(_passiveSkillsOverlayInstance);
+                    _passiveSkillsOverlayInstance = null;
+                    _passiveSkillsOverlayComponent = null;
                 }
                 var settings = GamewideUiSettings.Instance;
                 if (settings != null && settings.PassiveSkillOverlayPrefab != null)
                 {
-                    _overlayInstance = Instantiate(settings.PassiveSkillOverlayPrefab);
-                    _overlayComponent = _overlayInstance.GetComponent<PassiveSkillOverlay>();
-                    _overlayInstance.SetActive(false);
+                    _passiveSkillsOverlayInstance = Instantiate(settings.PassiveSkillOverlayPrefab);
+                    _passiveSkillsOverlayComponent = _passiveSkillsOverlayInstance.GetComponent<PassiveSkillOverlay>();
+                    _passiveSkillsOverlayInstance.SetActive(false);
                 }
                 "BattleOverlayManager: Passive skill overlay instantiated.".LogInfo();
 
@@ -127,7 +128,7 @@ namespace Turnroot.UI.Components
             // Skills are evaluated when the player turn starts; if the overlay is already
             // showing a unit (e.g. from the camera-snap cursor move before evaluation ran)
             // force a refresh so the correct skill list appears.
-            if (_currentUnit != null && _overlayInstance != null)
+            if (_currentUnit != null && _passiveSkillsOverlayInstance != null)
             {
                 var stale = _currentUnit;
                 _currentUnit = null;
@@ -137,6 +138,7 @@ namespace Turnroot.UI.Components
 
         private void HandleCursorPositionChanged(Vector2Int pos, MapGrid grid)
         {
+            _currentCursorPosition = grid.GetGridPoint(pos.x, pos.y);
             if (_unitSelected)
             {
                 return;
@@ -200,39 +202,39 @@ namespace Turnroot.UI.Components
 
             _currentUnit = unit;
 
-            if (_overlayInstance == null)
+            if (_passiveSkillsOverlayInstance == null)
             {
                 return;
             }
 
-            _overlayComponent?.ClearSkills();
+            _passiveSkillsOverlayComponent?.ClearSkills();
             if (unit.ActivePassiveSkills != null)
             {
                 foreach (var skill in unit.ActivePassiveSkills)
                 {
-                    _overlayComponent?.AddSkill(skill);
+                    _passiveSkillsOverlayComponent?.AddSkill(skill);
                 }
             }
 
-            UIFadeHelpers.ShowWithFade(_overlayInstance);
+            UIFadeHelpers.ShowWithFade(_passiveSkillsOverlayInstance);
         }
 
         private void HideOverlay()
         {
             _currentUnit = null;
-            if (_overlayInstance != null)
+            if (_passiveSkillsOverlayInstance != null)
             {
-                UIFadeHelpers.HideWithFade(_overlayInstance);
+                UIFadeHelpers.HideWithFade(_passiveSkillsOverlayInstance);
             }
         }
 
         private void HandleBattleEnded(BattleExitType exitType)
         {
-            if (_overlayInstance != null)
+            if (_passiveSkillsOverlayInstance != null)
             {
-                Destroy(_overlayInstance);
-                _overlayInstance = null;
-                _overlayComponent = null;
+                Destroy(_passiveSkillsOverlayInstance);
+                _passiveSkillsOverlayInstance = null;
+                _passiveSkillsOverlayComponent = null;
             }
             _currentUnit = null;
         }

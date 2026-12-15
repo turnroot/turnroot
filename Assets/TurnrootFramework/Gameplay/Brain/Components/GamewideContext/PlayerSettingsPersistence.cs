@@ -115,6 +115,7 @@ namespace Turnroot.Gameplay.Brain
             PlayerSettings.InvertExploreMouse = data.InvertExploreMouse;
             PlayerSettings.InputEasing = data.InputEasing;
             PlayerSettings.ExploreVerticalTilt = data.ExploreVerticalTilt;
+            PlayerSettings.ExploreFixedCamera = data.ExploreFixedCamera;
         }
 
         public OperationResult SavePlayerSettings()
@@ -160,6 +161,7 @@ namespace Turnroot.Gameplay.Brain
                     InvertExploreMouse = PlayerSettings.InvertExploreMouse,
                     InputEasing = PlayerSettings.InputEasing,
                     ExploreVerticalTilt = PlayerSettings.ExploreVerticalTilt,
+                    ExploreFixedCamera = PlayerSettings.ExploreFixedCamera,
                 };
 
                 var encode = GamewideContextBrainHelpers.EncodeInstanceToString(_brain, saveData);
@@ -377,6 +379,10 @@ namespace Turnroot.Gameplay.Brain
                     if (value is bool exploreVerticalTilt)
                         PlayerSettings.ExploreVerticalTilt = exploreVerticalTilt;
                     return true;
+                case "explorefixedcamera":
+                    if (value is bool exploreFixedCamera)
+                        PlayerSettings.ExploreFixedCamera = exploreFixedCamera;
+                    return true;
                 default:
                     return false;
             }
@@ -442,5 +448,6 @@ namespace Turnroot.Gameplay.Brain
         public bool InvertExploreMouse = false;
         public float InputEasing = 0.1f;
         public bool ExploreVerticalTilt = true;
+        public bool ExploreFixedCamera = false;
     }
 }

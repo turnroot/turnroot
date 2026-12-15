@@ -51,6 +51,7 @@ namespace Turnroot.Gameplay.Brain.Segments
                 { "movementspeed", settings => settings.ExploreMovementSpeed },
                 { "inputeasing", settings => settings.InputEasing },
                 { "exploreverticaltilt", settings => settings.ExploreVerticalTilt },
+                { "explorefixedcamera", settings => settings.ExploreFixedCamera },
             };
 
             RegisterDefaultBinders();
