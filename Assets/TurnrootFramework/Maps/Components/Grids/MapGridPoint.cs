@@ -65,20 +65,24 @@ namespace Turnroot.Gameplay.Maps
         /// </summary>
         public bool IsOccupied => CurrentInstance != null;
 
-        [field: SerializeField]
-        public int Row { get; private set; }
+        // Serialized field names must stay _row/_col/_terrainTypeId; auto-properties serialize as <Row>k__BackingField.
+        [SerializeField]
+        private int _row;
 
-        [field: SerializeField]
-        public int Col { get; private set; }
+        [SerializeField]
+        private int _col;
 
-        [field: SerializeField]
-        [field: Tooltip("Terrain type")]
-        public string TerrainTypeId { get; private set; } = string.Empty;
+        [SerializeField, Tooltip("Terrain type")]
+        private string _terrainTypeId = string.Empty;
+
+        public int Row => _row;
+        public int Col => _col;
+        public string TerrainTypeId => _terrainTypeId;
 
         public void Initialize(int row, int col)
         {
-            Row = row;
-            Col = col;
+            _row = row;
+            _col = col;
         }
 
         /* ---------------------------- Grid Point Property Accessors ---------------------------- */
@@ -88,4 +92,3 @@ namespace Turnroot.Gameplay.Maps
         public void SetStartingUnit(CharacterInstance unit) => _startingUnit = unit;
     }
 }
-
