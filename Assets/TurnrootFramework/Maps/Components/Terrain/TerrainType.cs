@@ -15,7 +15,10 @@ namespace Turnroot.Gameplay.Maps
         [SerializeField]
         private string _name = "New Terrain";
 
-        [SerializeField, Tooltip("Optional battle footstep sound. Uses the grass footstep if unset.")]
+        [
+            SerializeField,
+            Tooltip("Optional battle footstep sound. Uses the grass footstep if unset.")
+        ]
         private AudioClip _footstepSound;
 
         [SerializeField]
@@ -43,7 +46,7 @@ namespace Turnroot.Gameplay.Maps
         private int _healthChangePerTurnFlying = 0;
 
         [SerializeField, Range(-20, 20)]
-        private int _healthChangePerTurnArmor = 0;
+        private int _healthChangePerTurnArmored = 0;
 
         [SerializeField, Range(-40, 40)]
         private int _defenseBonusWalk = 0;
@@ -86,7 +89,7 @@ namespace Turnroot.Gameplay.Maps
         public int HealthChangePerTurnRiding => _healthChangePerTurnRiding;
         public int HealthChangePerTurnFlying => _healthChangePerTurnFlying;
 
-        public int HealthChangePerTurnArmor => _healthChangePerTurnArmor;
+        public int HealthChangePerTurnArmored => _healthChangePerTurnArmored;
         public int DefenseBonusWalk => _defenseBonusWalk;
         public int DefenseBonusRiding => _defenseBonusRiding;
         public int DefenseBonusFlying => _defenseBonusFlying;

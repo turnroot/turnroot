@@ -90,7 +90,7 @@ namespace Turnroot.Gameplay.Maps
 
         public void SetTerrainTypeId(string id)
         {
-            _terrainTypeId = id ?? string.Empty;
+            TerrainTypeId = id ?? string.Empty;
             InvalidateTerrainTypeCache();
             ParentGrid?.IncrementStateVersion();
         }

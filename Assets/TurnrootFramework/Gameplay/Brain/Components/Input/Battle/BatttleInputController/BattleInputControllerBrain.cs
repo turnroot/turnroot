@@ -28,9 +28,6 @@ namespace Turnroot.Gameplay.Brain
         [HideInInspector]
         public TileHighlighter _tileHighlighter;
 
-        [HideInInspector]
-        public TerrainTypeOverlay _terrainTypeOverlay;
-
         #endregion
 
         #region Fields
@@ -244,7 +241,6 @@ namespace Turnroot.Gameplay.Brain
         private IEnumerator InitializeWhenReady()
         {
             _tileHighlighter = Brain.battleBrain.BattleObject.TileHighlighter;
-            _terrainTypeOverlay = Brain.battleBrain.BattleObject.TerrainTypeOverlay;
 
             int waitCount = 0;
             while (Brain.battleBrain.BattleObject.Context?.MapGrid == null && waitCount < 100)
@@ -310,11 +306,6 @@ namespace Turnroot.Gameplay.Brain
                     // TODO: Damage preview
                     break;
             }
-            // terrain type overlay
-            if (destination != null)
-            {
-                _terrainTypeOverlay.Display(destination, SelectedUnit.GetEffectiveMovementType());
-            }
         }
 
         private void HandleCursorMoved(Vector2Int pos)
@@ -322,7 +313,7 @@ namespace Turnroot.Gameplay.Brain
             // Defensive checks: handler can be called very early in startup before
             // this component has been fully initialized. Bail out if we don't have
             // the systems required to compute and display previews.
-            if (_tileHighlighter == null || _terrainTypeOverlay == null)
+            if (_tileHighlighter == null)
             {
                 return;
             }
@@ -364,8 +355,6 @@ namespace Turnroot.Gameplay.Brain
 
             $"BattleInputControllerBrain: Handling Confirm Input. Current PlayerTurnState is {currentState}".LogInfo();
 
-            _terrainTypeOverlay.ResetDisplay();
-
             var unitAtCursor = Brain.cursorBrain.GetUnitAtCursor();
 
             switch (currentState)
@@ -376,7 +365,9 @@ namespace Turnroot.Gameplay.Brain
                     if (
                         unitAtCursor != null
                         && BattleContext.IsPlayerControlledUnit(unitAtCursor)
-                        && (Brain.battleBrain.turnRotisserie?.CanPlayerUnitAct(unitAtCursor) ?? true)
+                        && (
+                            Brain.battleBrain.turnRotisserie?.CanPlayerUnitAct(unitAtCursor) ?? true
+                        )
                     )
                     {
                         ChangeSelectedUnit(unitAtCursor);
@@ -387,8 +378,7 @@ namespace Turnroot.Gameplay.Brain
                         && BattleContext.IsPlayerControlledUnit(unitAtCursor)
                     )
                     {
-                        $"{unitAtCursor.CharacterTemplate.DisplayName} has already acted this player phase."
-                            .LogInfo();
+                        $"{unitAtCursor.CharacterTemplate.DisplayName} has already acted this player phase.".LogInfo();
                     }
                     else
                     {

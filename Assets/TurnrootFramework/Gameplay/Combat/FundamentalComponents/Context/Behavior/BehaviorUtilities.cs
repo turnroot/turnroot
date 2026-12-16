@@ -220,7 +220,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             {
                 TerrainBonus += terrainType.AvoidBonusArmor * 0.1f;
                 TerrainBonus += terrainType.DefenseBonusArmor * 0.1f;
-                TerrainBonus += terrainType.HealthChangePerTurnArmor * 0.3f;
+                TerrainBonus += terrainType.HealthChangePerTurnArmored * 0.3f;
             }
 
             var settings = GameplayGeneralSettings.Instance;

@@ -1,7 +1,4 @@
 using Turnroot.Characters;
-using Turnroot.Characters.Stats;
-using Turnroot.Gameplay.Brain.Commands;
-using Turnroot.Gameplay.Maps;
 using Turnroot.Gameplay.Objects;
 using Turnroot.GameSettings;
 using Turnroot.Skills.Nodes.Events;

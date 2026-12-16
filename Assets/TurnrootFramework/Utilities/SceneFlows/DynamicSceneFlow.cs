@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Turnroot.Characters;
-using Turnroot.Characters.Components.Support;
 using Turnroot.Conversations;
 using Turnroot.Gameplay.Brain;
 using Turnroot.Utilities.SceneFlows;

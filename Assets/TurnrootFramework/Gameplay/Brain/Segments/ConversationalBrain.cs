@@ -1,6 +1,5 @@
 using Turnroot.Characters;
 using Turnroot.Characters.Components.Support;
-using Turnroot.Characters.Subclasses;
 using Turnroot.Conversations;
 using Turnroot.Gameplay.Brain.Components;
 using Turnroot.Utilities;
