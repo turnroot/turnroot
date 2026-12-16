@@ -34,11 +34,11 @@ namespace Turnroot.Gameplay.Combat
     [RequireComponent(typeof(EnemySupervisor))]
     [RequireComponent(typeof(BattlePreparationObject))]
     [RequireComponent(typeof(TileHighlighter))]
-    [RequireComponent(typeof(TerrainTypeOverlay))]
     [RequireComponent(typeof(BattlePrecomputeLoader))]
     public partial class BattleGameObject : MonoBehaviour
     {
         public EnemySupervisor EnemySupervisor => GetComponent<EnemySupervisor>();
+
         [field: SerializeField, HideInInspector]
         public BattleContext Context { get; private set; }
 
@@ -89,19 +89,6 @@ namespace Turnroot.Gameplay.Combat
                     _tileHighlighter = GetComponent<TileHighlighter>();
                 }
                 return _tileHighlighter;
-            }
-        }
-
-        private TerrainTypeOverlay _terrainTypeOverlay;
-        public TerrainTypeOverlay TerrainTypeOverlay
-        {
-            get
-            {
-                if (_terrainTypeOverlay == null)
-                {
-                    _terrainTypeOverlay = GetComponent<TerrainTypeOverlay>();
-                }
-                return _terrainTypeOverlay;
             }
         }
 

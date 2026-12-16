@@ -27,14 +27,14 @@ RectTransform:
   m_GameObject: {fileID: 57600335714991482}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.1945, y: 1.1945, z: 1.1945}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3758756711606767843}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 217.70007, y: -30}
+  m_AnchoredPosition: {x: -192, y: -35.7}
   m_SizeDelta: {x: 60, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3992500234640103861
@@ -164,14 +164,14 @@ RectTransform:
   m_GameObject: {fileID: 3002748256671108892}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.1945, y: 1.1945, z: 1.1945}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3758756711606767843}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -142.29993, y: -30}
+  m_AnchoredPosition: {x: 340.6, y: -35.7}
   m_SizeDelta: {x: 130.4, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1369938712583035795
@@ -268,7 +268,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 0, y: 0, z: 72.0335, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -301,14 +301,14 @@ RectTransform:
   m_GameObject: {fileID: 3952397913900229929}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.1414, y: 1.1414, z: 1.1414}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3758756711606767843}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 36, y: -30}
+  m_AnchoredPosition: {x: 50.8, y: -35.4}
   m_SizeDelta: {x: 60, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2984651626522237246
@@ -423,6 +423,7 @@ GameObject:
   - component: {fileID: 7322128932032975142}
   - component: {fileID: 4777736734296713302}
   - component: {fileID: 67398144364393947}
+  - component: {fileID: 3566337625008514522}
   m_Layer: 5
   m_Name: TerrainTypeOverlay
   m_TagString: Untagged
@@ -513,6 +514,27 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!114 &3566337625008514522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5064561847211869747}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af1b7a45664e4634f9b2a6219e343823, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TurnrootFramework.Runtime::Turnroot.UI.Components.TerrainInfoOverlay
+  IsVisible: 0
+  TerrainNameText: {fileID: 3770152279749697474}
+  HealthModifierText: {fileID: 8464100376218743115}
+  OverlayBackground: {fileID: 6603388035695761713}
+  PositiveHealth: {fileID: 918811714, guid: 5e1801f9ff2a6684a92901cd795d3ca5, type: 3}
+  NegativeHealth: {fileID: 969287662, guid: 5e1801f9ff2a6684a92901cd795d3ca5, type: 3}
+  NoHealthEffect: {fileID: -4718627037371879898, guid: 5e1801f9ff2a6684a92901cd795d3ca5, type: 3}
+  DefenseModifierText: {fileID: 4049579734552056154}
+  AvoidModifierText: {fileID: 6100478371159420777}
 --- !u!1 &8515652443298735774
 GameObject:
   m_ObjectHideFlags: 0
@@ -547,7 +569,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -98.099976, y: 46.599976}
+  m_AnchoredPosition: {x: -145.2, y: 72}
   m_SizeDelta: {x: 324, y: 55.3}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6183854739557912045
@@ -578,7 +600,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: G
+  m_text: GROUND
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: cc59b2b6b33f3bd47a3338bf68abceb6, type: 2}
   m_sharedMaterial: {fileID: -2563395264879041315, guid: cc59b2b6b33f3bd47a3338bf68abceb6, type: 2}
@@ -677,7 +699,7 @@ RectTransform:
   m_GameObject: {fileID: 8704637128101840782}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.6, y: 0.6, z: 0.6}
+  m_LocalScale: {x: 0.4, y: 0.4, z: 0.4}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 5041362255355163036}
@@ -688,8 +710,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -651, y: -335}
-  m_SizeDelta: {x: 550, y: 250}
+  m_AnchoredPosition: {x: -771, y: -455}
+  m_SizeDelta: {x: 740, y: 223}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1195840297317882944
 CanvasRenderer:
@@ -713,13 +735,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
+  m_Maskable: 0
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 0ed5e3f3dc8a4194689cc5ab510d82f8, type: 3}
+  m_Sprite: {fileID: 918811714, guid: 5e1801f9ff2a6684a92901cd795d3ca5, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -727,5 +749,5 @@ MonoBehaviour:
   m_FillAmount: 1
   m_FillClockwise: 1
   m_FillOrigin: 0
-  m_UseSpriteMesh: 0
+  m_UseSpriteMesh: 1
   m_PixelsPerUnitMultiplier: 1

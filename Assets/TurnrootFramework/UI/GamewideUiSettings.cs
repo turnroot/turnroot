@@ -53,25 +53,69 @@ namespace Turnroot.GameSettings
     {
         [Header("Menu Prefabs"), HorizontalLine(color: EColor.Blue)]
         public MenuEntry MainMenu = new() { menuName = MenuName.MainMenu, prefab = null };
-        public MenuEntry HubActionsMenu = new() { menuName = MenuName.HubActionsMenu, prefab = null };
+        public MenuEntry HubActionsMenu = new()
+        {
+            menuName = MenuName.HubActionsMenu,
+            prefab = null,
+        };
         public MenuEntry SaveFileMenu = new() { menuName = MenuName.SaveFileMenu, prefab = null };
-        public MenuEntry GameSettingsMenu = new() { menuName = MenuName.GameSettingsMenu, prefab = null };
+        public MenuEntry GameSettingsMenu = new()
+        {
+            menuName = MenuName.GameSettingsMenu,
+            prefab = null,
+        };
         public MenuEntry GraphicsMenu = new() { menuName = MenuName.GraphicsMenu, prefab = null };
         public MenuEntry ExploreMenu = new() { menuName = MenuName.ExploreMenu, prefab = null };
         public MenuEntry AudioMenu = new() { menuName = MenuName.AudioMenu, prefab = null };
         public MenuEntry ControlsMenu = new() { menuName = MenuName.ControlsMenu, prefab = null };
         public MenuEntry GameplayMenu = new() { menuName = MenuName.GameplayMenu, prefab = null };
         public MenuEntry NewGameMenu = new() { menuName = MenuName.NewGameMenu, prefab = null };
-        public MenuEntry AvatarSettingsMenu = new() { menuName = MenuName.AvatarSettingsMenu, prefab = null };
+        public MenuEntry AvatarSettingsMenu = new()
+        {
+            menuName = MenuName.AvatarSettingsMenu,
+            prefab = null,
+        };
         public MenuEntry PreBattleMenu = new() { menuName = MenuName.PreBattleMenu, prefab = null };
-        public MenuEntry PreBattleTeamMenu = new() { menuName = MenuName.PreBattleTeamMenu, prefab = null };
-        public MenuEntry PreBattleItemsMenu = new() { menuName = MenuName.PreBattleItemsMenu, prefab = null };
-        public MenuEntry PreBattleSkillsMenu = new() { menuName = MenuName.PreBattleSkillsMenu, prefab = null };
-        public MenuEntry PreBattleSettingsMenu = new() { menuName = MenuName.PreBattleSettingsMenu, prefab = null };
-        public MenuEntry PreBattleMapMenu = new() { menuName = MenuName.PreBattleMapMenu, prefab = null };
-        public MenuEntry PreBattleSupportMenu = new() { menuName = MenuName.PreBattleSupportMenu, prefab = null };
-        public MenuEntry PrebattleUnitPositionsMenu = new() { menuName = MenuName.PrebattleUnitPositionsMenu, prefab = null };
-        public MenuEntry BattleActionSelectMenu = new() { menuName = MenuName.BattleActionSelectMenu, prefab = null };
+        public MenuEntry PreBattleTeamMenu = new()
+        {
+            menuName = MenuName.PreBattleTeamMenu,
+            prefab = null,
+        };
+        public MenuEntry PreBattleItemsMenu = new()
+        {
+            menuName = MenuName.PreBattleItemsMenu,
+            prefab = null,
+        };
+        public MenuEntry PreBattleSkillsMenu = new()
+        {
+            menuName = MenuName.PreBattleSkillsMenu,
+            prefab = null,
+        };
+        public MenuEntry PreBattleSettingsMenu = new()
+        {
+            menuName = MenuName.PreBattleSettingsMenu,
+            prefab = null,
+        };
+        public MenuEntry PreBattleMapMenu = new()
+        {
+            menuName = MenuName.PreBattleMapMenu,
+            prefab = null,
+        };
+        public MenuEntry PreBattleSupportMenu = new()
+        {
+            menuName = MenuName.PreBattleSupportMenu,
+            prefab = null,
+        };
+        public MenuEntry PrebattleUnitPositionsMenu = new()
+        {
+            menuName = MenuName.PrebattleUnitPositionsMenu,
+            prefab = null,
+        };
+        public MenuEntry BattleActionSelectMenu = new()
+        {
+            menuName = MenuName.BattleActionSelectMenu,
+            prefab = null,
+        };
 
         // Runtime cache of menu entries resolved from the per-menu serialized fields
         private readonly Dictionary<MenuName, MenuEntry> _menuEntryCache = new();
@@ -285,6 +329,7 @@ namespace Turnroot.GameSettings
         public float ModelsScale = 5f;
 
         public GameObject PassiveSkillOverlayPrefab;
+        public GameObject TerrainInfoOverlayPrefab;
         public GameObject BattleCursorPrefab;
         public Vector3 BattleCursorOffset = new(0f, 1f, 0.2f);
 

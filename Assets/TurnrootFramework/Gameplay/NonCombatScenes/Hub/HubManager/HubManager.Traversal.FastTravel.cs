@@ -1,9 +1,6 @@
-using System;
-using System.Collections;
 using NaughtyAttributes;
 using Turnroot.NonCombatScenes.Abstract;
 using Turnroot.UI;
-using Turnroot.Utilities;
 using Turnroot.Utilities.AbstractScripts;
 using UnityEngine;
 

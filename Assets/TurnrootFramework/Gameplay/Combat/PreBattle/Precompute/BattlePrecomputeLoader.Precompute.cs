@@ -77,9 +77,6 @@ namespace Turnroot.Gameplay.Combat.Precompute
                 yield break;
             }
 
-            // Initialize TerrainTypeOverlay
-            _brain.battleBrain.BattleObject.TerrainTypeOverlay.Initialize();
-
             InitializeLoadingProgress(taskCount);
 
             if (hasEnemySupervisorWork)
@@ -89,9 +86,7 @@ namespace Turnroot.Gameplay.Combat.Precompute
                     enemySupervisor,
                     () =>
                     {
-                        var updatedUnits = FilterSpawnedUnits(
-                            context.Participants.GetAllUnits()
-                        );
+                        var updatedUnits = FilterSpawnedUnits(context.Participants.GetAllUnits());
                         int updatedUnitTaskCount = CalculateTaskCount(
                             updatedUnits,
                             appearanceBrain

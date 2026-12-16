@@ -17,6 +17,8 @@ namespace Turnroot.UI.Components
         private Brain _brain;
         private GameObject _passiveSkillsOverlayInstance;
         private PassiveSkillOverlay _passiveSkillsOverlayComponent;
+        private GameObject _terrainInfoOverlayInstance;
+        private TerrainInfoOverlay _terrainInfoOverlayComponent;
         private CharacterInstance _currentUnit;
         private MapGridPoint _currentCursorPosition;
 
@@ -62,6 +64,7 @@ namespace Turnroot.UI.Components
                 SubscribeToBrain();
                 _initialized = true;
                 "BattleOverlayManager initialized and subscribed to brain events.".LogInfo();
+
                 if (_passiveSkillsOverlayInstance != null)
                 {
                     Destroy(_passiveSkillsOverlayInstance);
@@ -72,17 +75,30 @@ namespace Turnroot.UI.Components
                 if (settings != null && settings.PassiveSkillOverlayPrefab != null)
                 {
                     _passiveSkillsOverlayInstance = Instantiate(settings.PassiveSkillOverlayPrefab);
-                    _passiveSkillsOverlayComponent = _passiveSkillsOverlayInstance.GetComponent<PassiveSkillOverlay>();
+                    _passiveSkillsOverlayComponent =
+                        _passiveSkillsOverlayInstance.GetComponent<PassiveSkillOverlay>();
                     _passiveSkillsOverlayInstance.SetActive(false);
                 }
                 "BattleOverlayManager: Passive skill overlay instantiated.".LogInfo();
 
-                if (
-                    _brain?.cursorBrain != null
-                    && _brain.cursorBrain.IsCursorOnUnit(out var unit)
-                )
+                if (_terrainInfoOverlayInstance != null)
                 {
-                    ShowForUnit(unit);
+                    Destroy(_terrainInfoOverlayInstance);
+                    _terrainInfoOverlayInstance = null;
+                    _terrainInfoOverlayComponent = null;
+                }
+                if (settings != null && settings.TerrainInfoOverlayPrefab != null)
+                {
+                    _terrainInfoOverlayInstance = Instantiate(settings.TerrainInfoOverlayPrefab);
+                    _terrainInfoOverlayComponent =
+                        _terrainInfoOverlayInstance.GetComponent<TerrainInfoOverlay>();
+                    _terrainInfoOverlayInstance.SetActive(false);
+                }
+                "BattleOverlayManager: Terrain info overlay instantiated.".LogInfo();
+
+                if (_brain?.cursorBrain != null && _brain.cursorBrain.IsCursorOnUnit(out var unit))
+                {
+                    ShowPassiveSkillsForUnit(unit);
                 }
             }
         }
@@ -132,13 +148,18 @@ namespace Turnroot.UI.Components
             {
                 var stale = _currentUnit;
                 _currentUnit = null;
-                ShowForUnit(stale);
+                ShowPassiveSkillsForUnit(stale);
             }
         }
 
         private void HandleCursorPositionChanged(Vector2Int pos, MapGrid grid)
         {
+            if (_terrainInfoOverlayComponent.IsVisible == false)
+            {
+                ShowTerrainInfoForGridPoint(grid.GetGridPoint(pos.x, pos.y));
+            }
             _currentCursorPosition = grid.GetGridPoint(pos.x, pos.y);
+            _terrainInfoOverlayComponent?.UpdateTerrainInfo(_currentCursorPosition);
             if (_unitSelected)
             {
                 return;
@@ -151,11 +172,11 @@ namespace Turnroot.UI.Components
 
             if (_brain.cursorBrain.IsCursorOnUnit(out var unit))
             {
-                ShowForUnit(unit);
+                ShowPassiveSkillsForUnit(unit);
             }
             else
             {
-                HideOverlay();
+                HidePassiveSkillsOverlay();
             }
         }
 
@@ -163,7 +184,7 @@ namespace Turnroot.UI.Components
         {
             // Force refresh — skills may have been evaluated since the last time this unit was shown.
             _currentUnit = null;
-            ShowForUnit(unit);
+            ShowPassiveSkillsForUnit(unit);
         }
 
         private void HandlePlayerUnitTurnStateChanged(PlayerTurnStates newState)
@@ -177,7 +198,8 @@ namespace Turnroot.UI.Components
                     break;
 
                 case PlayerTurnStates.ExecutingMove:
-                    HideOverlay();
+                    HidePassiveSkillsOverlay();
+                    HideTerrainInfoOverlay();
                     _unitSelected = false;
                     break;
 
@@ -188,7 +210,7 @@ namespace Turnroot.UI.Components
             }
         }
 
-        private void ShowForUnit(CharacterInstance unit)
+        private void ShowPassiveSkillsForUnit(CharacterInstance unit)
         {
             if (unit == null)
             {
@@ -219,12 +241,41 @@ namespace Turnroot.UI.Components
             UIFadeHelpers.ShowWithFade(_passiveSkillsOverlayInstance);
         }
 
-        private void HideOverlay()
+        private void HidePassiveSkillsOverlay()
         {
             _currentUnit = null;
             if (_passiveSkillsOverlayInstance != null)
             {
                 UIFadeHelpers.HideWithFade(_passiveSkillsOverlayInstance);
+            }
+        }
+
+        private void ShowTerrainInfoForGridPoint(MapGridPoint point)
+        {
+            if (point == null)
+            {
+                return;
+            }
+
+            if (_terrainInfoOverlayInstance == null)
+            {
+                return;
+            }
+
+            _terrainInfoOverlayComponent?.UpdateTerrainInfo(point, _currentUnit);
+            _terrainInfoOverlayComponent.IsVisible = true;
+            UIFadeHelpers.ShowWithFade(_terrainInfoOverlayInstance);
+        }
+
+        private void HideTerrainInfoOverlay()
+        {
+            if (_terrainInfoOverlayComponent.IsVisible == false)
+            {
+                return;
+            }
+            if (_terrainInfoOverlayInstance != null)
+            {
+                UIFadeHelpers.HideWithFade(_terrainInfoOverlayInstance);
             }
         }
 
@@ -235,6 +286,12 @@ namespace Turnroot.UI.Components
                 Destroy(_passiveSkillsOverlayInstance);
                 _passiveSkillsOverlayInstance = null;
                 _passiveSkillsOverlayComponent = null;
+            }
+            if (_terrainInfoOverlayInstance != null)
+            {
+                Destroy(_terrainInfoOverlayInstance);
+                _terrainInfoOverlayInstance = null;
+                _terrainInfoOverlayComponent = null;
             }
             _currentUnit = null;
         }

@@ -166,7 +166,6 @@ namespace Turnroot.Gameplay.Brain
             _validAttackTiles.Clear();
             Brain.cursorBrain.ClearAllowedPositions();
             _tileHighlighter.ClearAll();
-            _terrainTypeOverlay.ResetDisplay();
         }
 
         private void HandleFactionPhaseLeftPlayer()
@@ -175,7 +174,6 @@ namespace Turnroot.Gameplay.Brain
             _validAttackTiles.Clear();
             Brain.cursorBrain.ClearAllowedPositions();
             _tileHighlighter.ClearAll();
-            _terrainTypeOverlay.ResetDisplay();
         }
 
         #endregion
