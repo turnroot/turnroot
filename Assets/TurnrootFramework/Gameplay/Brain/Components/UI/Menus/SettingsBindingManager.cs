@@ -288,12 +288,12 @@ namespace Turnroot.Gameplay.Brain.Segments
                 else if (settingName == "brightness")
                 {
                     // map normalized 0..1 to -2..2
-                    mappedValue = norm * 4f - 2f;
+                    mappedValue = (norm * 4f) - 2f;
                 }
                 else if (settingName == "contrast")
                 {
                     // map normalized 0..1 to -50..50
-                    mappedValue = norm * 100f - 50f;
+                    mappedValue = (norm * 100f) - 50f;
                 }
 
                 context.UpdatePlayerSetting(settingName, mappedValue);

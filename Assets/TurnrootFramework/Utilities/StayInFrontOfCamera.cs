@@ -156,17 +156,17 @@ namespace Turnroot.Utilities
             }
 
             Vector3 basePos =
-                TargetCamera.transform.position + TargetCamera.transform.forward * Distance;
+                TargetCamera.transform.position + (TargetCamera.transform.forward * Distance);
             Quaternion rot = PreserveRotation ? _initialRotation : TargetCamera.transform.rotation;
 
             // Place the transform such that the emitter's local-center (shape offset) is
             // at the desired location in front of the camera.
-            Vector3 transformBase = basePos - rot * _shapeLocalOffset;
+            Vector3 transformBase = basePos - (rot * _shapeLocalOffset);
 
             Vector3 offset = Vector3.zero;
             for (int i = 0; i < 4; i++)
             {
-                Vector3 worldCorner = transformBase + rot * _localCorners[i] + offset;
+                Vector3 worldCorner = transformBase + (rot * _localCorners[i]) + offset;
                 Vector3 vp = TargetCamera.WorldToViewportPoint(worldCorner);
 
                 if (vp.z < 0f)

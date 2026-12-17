@@ -195,10 +195,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             }
         }
 
-        private bool IsExteriorSide(int side)
-        {
-            return (side > 0) != InsideIsPositiveSide;
-        }
+        private bool IsExteriorSide(int side) => (side > 0) != InsideIsPositiveSide;
 
         private int GetPlayerDoorSide()
         {

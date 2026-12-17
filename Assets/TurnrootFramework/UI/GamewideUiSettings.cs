@@ -401,5 +401,10 @@ namespace Turnroot.GameSettings
         [Header("Conversation UI"), HorizontalLine(color: EColor.Pink)]
         public GameObject ConversationUiPrefab;
         public GameObject ConversationChoiceButtonPrefab;
+
+        [Header("Battle UI"), HorizontalLine(color: EColor.Red)]
+        public Color AllyHpColor = new(0.0f, 0.6f, 0.8f, 1f);
+        public Color EnemyHpColor = new(0.8f, 0.2f, 0.0f, 1f);
+        public Color NpcHpColor = new(0.9f, 0.7f, 0.0f, 1f);
     }
 }

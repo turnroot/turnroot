@@ -34,7 +34,7 @@ namespace Turnroot.Utilities.AbstractScripts
         private void Update()
         {
             _timeElapsed += Time.deltaTime;
-            if (_timeElapsed >= VisibleTime + FadeTime * 2)
+            if (_timeElapsed >= VisibleTime + (FadeTime * 2))
             {
                 _timeElapsed = 0.0f;
                 HintIndex = (HintIndex + 1) % Hints.Length;
@@ -50,7 +50,7 @@ namespace Turnroot.Utilities.AbstractScripts
             }
             else
             {
-                float alpha = 1.0f - (_timeElapsed - VisibleTime - FadeTime) / FadeTime;
+                float alpha = 1.0f - ((_timeElapsed - VisibleTime - FadeTime) / FadeTime);
                 _textComponent.alpha = alpha;
             }
 

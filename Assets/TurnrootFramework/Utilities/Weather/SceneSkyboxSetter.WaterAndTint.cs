@@ -419,8 +419,8 @@ namespace Turnroot.Utilities.Weather
             Color noonDeep = overcast ? WaterDeepNoonOvercast : WaterDeepNoon;
 
             Color targetShallow =
-                nightShallow * tNight + riseShallow * tSunrise + noonShallow * tDay;
-            Color targetDeep = nightDeep * tNight + riseDeep * tSunrise + noonDeep * tDay;
+                (nightShallow * tNight) + (riseShallow * tSunrise) + (noonShallow * tDay);
+            Color targetDeep = (nightDeep * tNight) + (riseDeep * tSunrise) + (noonDeep * tDay);
 
             Color finalShallow = Color.Lerp(baseShallowColor, targetShallow, WaterColorBlendFactor);
             Color finalDeep = Color.Lerp(baseDeepColor, targetDeep, WaterColorBlendFactor);

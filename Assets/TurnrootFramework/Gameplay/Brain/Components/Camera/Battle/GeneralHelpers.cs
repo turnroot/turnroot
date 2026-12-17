@@ -98,8 +98,8 @@ namespace Turnroot.Gameplay.Brain.Segments
                 // 180 boundary (avoids wild spins when base+offset crosses +-180).
                 float pitchDelta = Mathf.DeltaAngle(start.x, targetRotation.x);
                 float yawDelta = Mathf.DeltaAngle(start.y, targetRotation.y);
-                float pitch = start.x + pitchDelta * t;
-                float yaw = start.y + yawDelta * t;
+                float pitch = start.x + (pitchDelta * t);
+                float yaw = start.y + (yawDelta * t);
                 cam.transform.localEulerAngles = new Vector3(pitch, yaw, 0f);
                 yield return null;
             }

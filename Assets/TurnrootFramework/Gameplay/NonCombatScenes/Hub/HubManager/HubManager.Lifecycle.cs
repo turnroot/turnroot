@@ -144,7 +144,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
 
             // Ensure all hub state is deterministic for this day.
             HubDayStateStore.Initialize(_brain, gameDate);
-            HubDayRandom.Initialize(HubDayStateStore.Seed);
+            DeterministicRandom.Initialize(HubDayStateStore.Seed);
 
             // Choose weather before other systems consume the deterministic RNG, so the
             // saved weather stays the same across revisits to this day.
@@ -160,7 +160,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
                     && _sceneSkyboxSetter.PossibleWeatherTypes.Length > 0
                 )
                 {
-                    int index = HubDayRandom.Range(
+                    int index = DeterministicRandom.Range(
                         0,
                         _sceneSkyboxSetter.PossibleWeatherTypes.Length
                     );
@@ -278,7 +278,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
                 return true;
             }
 
-            int idx = HubDayRandom.Range(0, cameraPoints.Length);
+            int idx = DeterministicRandom.Range(0, cameraPoints.Length);
             Transform dest = cameraPoints[idx];
             GeneralCamera.transform.SetPositionAndRotation(dest.position, dest.rotation);
             return true;

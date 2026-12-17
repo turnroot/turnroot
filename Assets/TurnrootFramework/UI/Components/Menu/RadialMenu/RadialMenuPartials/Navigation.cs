@@ -147,7 +147,7 @@ namespace Turnroot.UI.Components.RadialMenu
             float closestDiff = float.MaxValue;
             for (int i = 0; i < menuItems.Count; i++)
             {
-                float itemAngle = (i * _rotStep + _rotStep * 0.5f) % 360f;
+                float itemAngle = ((i * _rotStep) + (_rotStep * 0.5f)) % 360f;
                 float diff = Mathf.Abs(Mathf.DeltaAngle(targetAngle, itemAngle));
                 if (diff < closestDiff)
                 {

@@ -59,7 +59,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
                         continue;
                     }
 
-                    var origin = spawnPoint.position + Vector3.up * SpawnPointRaycastDistance;
+                    var origin = spawnPoint.position + (Vector3.up * SpawnPointRaycastDistance);
                     var ray = new Ray(origin, Vector3.down);
                     if (
                         SpawnGroundCollider.Raycast(

@@ -36,14 +36,14 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
         }
 
         if (
-            weaponItem?.Template != null
+            (weaponItem?.Template != null
             && (
                 distance < weaponItem.Template.LowerRange
                 || distance > weaponItem.Template.GetAdjustedUpperRange(attacker)
-            )
-            || weaponItem == null
+            ))
+            || (weaponItem == null
                 && GameplayGeneralSettings.Instance?.UnitCanAttackWithoutWeapons == true
-                && distance > 1
+                && distance > 1)
         )
         {
             return OperationResult.Failure("AttackTarget: target is outside weapon range");
@@ -187,7 +187,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             return reduction.Amount <= 0f
                 ? damage
                 : reduction.IsPercentage
-                ? Mathf.RoundToInt(damage * (1f - reduction.Amount / 100f))
+                ? Mathf.RoundToInt(damage * (1f - (reduction.Amount / 100f)))
                 : Mathf.Max(0, damage - Mathf.RoundToInt(reduction.Amount));
         }
 

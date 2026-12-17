@@ -299,12 +299,7 @@ namespace Turnroot.Characters
                 }
 
                 var data = JsonUtility.FromJson<GrowthRatesDto>(json);
-                if (data?.growthRates == null)
-                {
-                    return null;
-                }
-
-                return ConvertCustomGrowthRates(data.growthRates);
+                return data?.growthRates == null ? null : ConvertCustomGrowthRates(data.growthRates);
             }
             catch (Exception ex)
             {

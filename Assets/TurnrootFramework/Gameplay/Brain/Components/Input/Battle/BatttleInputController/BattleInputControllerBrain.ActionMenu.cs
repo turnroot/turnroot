@@ -181,11 +181,9 @@ namespace Turnroot.Gameplay.Brain
             _playerTurnFlow.ActionChosen(PlayerTurnStates.TradeActionChosenChoosingTarget);
         }
 
-        private void HandleStorehouseAction()
-        {
+        private void HandleStorehouseAction() =>
             // TODO: Implement storehouse action
             "Storehouse action is not implemented yet.".LogWarning();
-        }
 
         private void HandleMountAction()
         {
@@ -257,11 +255,9 @@ namespace Turnroot.Gameplay.Brain
             Brain.battleBrain.IsInputEnabled = true;
         }
 
-        private void HandleStealAction()
-        {
+        private void HandleStealAction() =>
             // TODO: Implement logic for steal action
             "Steal action is not implemented yet.".LogWarning();
-        }
 
         public void HandleActionMenuBack()
         {

@@ -273,10 +273,7 @@ namespace Turnroot.Gameplay.Combat.Precompute
             }
         }
 
-        private void CompleteWithMinimalProgressAndNotify()
-        {
-            CompleteWithMinimalProgress();
-        }
+        private void CompleteWithMinimalProgressAndNotify() => CompleteWithMinimalProgress();
 
         private IEnumerator ProcessUnit(
             Characters.CharacterInstance unit,

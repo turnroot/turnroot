@@ -165,15 +165,9 @@ namespace Turnroot.Utilities.Weather
             }
         }
 
-        private void HandleSceneChanged(string sceneName, string displayName)
-        {
-            SetupForScene(sceneName);
-        }
+        private void HandleSceneChanged(string sceneName, string displayName) => SetupForScene(sceneName);
 
-        private void HandleSceneReadyToDisplay(string sceneName, string displayName)
-        {
-            SetupForScene(sceneName);
-        }
+        private void HandleSceneReadyToDisplay(string sceneName, string displayName) => SetupForScene(sceneName);
 
         private void HandleHubDayStateInitialized()
         {
@@ -195,7 +189,7 @@ namespace Turnroot.Utilities.Weather
                 HubDayStateStore.Initialize(brain, date);
                 if (HubDayStateStore.IsInitializedForDate(date))
                 {
-                    HubDayRandom.Initialize(HubDayStateStore.Seed);
+                    DeterministicRandom.Initialize(HubDayStateStore.Seed);
                 }
             }
         }
@@ -223,10 +217,10 @@ namespace Turnroot.Utilities.Weather
                 else if (
                     PossibleWeatherTypes.Length > 0
                     && HubDayStateStore.IsInitializedForDate(date)
-                    && HubDayRandom.IsInitialized
+                    && DeterministicRandom.IsInitialized
                 )
                 {
-                    int index = HubDayRandom.Range(0, PossibleWeatherTypes.Length);
+                    int index = DeterministicRandom.Range(0, PossibleWeatherTypes.Length);
                     CurrentWeatherType = PossibleWeatherTypes[index];
                     HubDayStateStore.SetWeather(brain, CurrentWeatherType);
                 }

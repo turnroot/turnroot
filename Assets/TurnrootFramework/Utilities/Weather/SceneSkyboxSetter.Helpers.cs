@@ -151,7 +151,7 @@ namespace Turnroot.Utilities.Weather
                     max = temp;
                 }
 
-                TimeOfDay = HubDayRandom.Range(min, max);
+                TimeOfDay = DeterministicRandom.Range(min, max);
             }
         }
 
@@ -224,7 +224,7 @@ namespace Turnroot.Utilities.Weather
                 }
                 else
                 {
-                    chosenIndex = HubDayRandom.Range(0, selectedSkyboxes.Length);
+                    chosenIndex = DeterministicRandom.Range(0, selectedSkyboxes.Length);
 
                     // Persist the chosen skybox index so it stays consistent across exits
                     HubDayStateStore.SetSkyboxIndex(Brain.Instance, chosenIndex);

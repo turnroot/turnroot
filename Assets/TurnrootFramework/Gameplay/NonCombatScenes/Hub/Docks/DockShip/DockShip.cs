@@ -290,7 +290,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Docks
             _isAtSea = true;
             IsDocked = false;
             _currentAtSeaTime = 0;
-            _daysToStayAtSea = HubDayRandom.Range(MinimumAtSeaTime, MaximumAtSeaTime + 1);
+            _daysToStayAtSea = DeterministicRandom.Range(MinimumAtSeaTime, MaximumAtSeaTime + 1);
 
             Ship?.SetActive(false);
 
@@ -315,7 +315,10 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Docks
                 // Safety: if we somehow have no duration set, assign one now
                 if (_daysToStayAtSea == 0)
                 {
-                    _daysToStayAtSea = HubDayRandom.Range(MinimumAtSeaTime, MaximumAtSeaTime + 1);
+                    _daysToStayAtSea = DeterministicRandom.Range(
+                        MinimumAtSeaTime,
+                        MaximumAtSeaTime + 1
+                    );
                     stateChanged = true;
                 }
 
@@ -339,7 +342,10 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Docks
                     IsDocked = false;
                     _currentDockedTime = 0;
                     _currentAtSeaTime = 0;
-                    _daysToStayAtSea = HubDayRandom.Range(MinimumAtSeaTime, MaximumAtSeaTime + 1);
+                    _daysToStayAtSea = DeterministicRandom.Range(
+                        MinimumAtSeaTime,
+                        MaximumAtSeaTime + 1
+                    );
                     stateChanged = true;
                 }
             }

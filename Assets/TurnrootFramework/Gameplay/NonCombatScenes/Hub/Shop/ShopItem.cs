@@ -45,7 +45,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Shop
                     || (
                         CanGoOnSale
                         && SaleChanceOnRandomDays > 0f
-                        && HubDayRandom.Value < SaleChanceOnRandomDays
+                        && DeterministicRandom.Value < SaleChanceOnRandomDays
                     )
                 )
                 {
@@ -67,7 +67,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Shop
         {
             if (RareItem)
             {
-                if (HubDayRandom.Value < ChanceToAppearInShop)
+                if (DeterministicRandom.Value < ChanceToAppearInShop)
                 {
                     CurrentStatus.AvailableQuantity = Math.Min(
                         CurrentStatus.AvailableQuantity + 1,
@@ -98,7 +98,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Shop
 
         public void Initialize(GameDate currentDay) => lastRestockDate = currentDay;
 
-        private static int ToDayApprox(GameDate d) => d.year * 365 + d.month * 30 + d.day;
+        private static int ToDayApprox(GameDate d) => (d.year * 365) + (d.month * 30) + d.day;
 
         public struct Status
         {

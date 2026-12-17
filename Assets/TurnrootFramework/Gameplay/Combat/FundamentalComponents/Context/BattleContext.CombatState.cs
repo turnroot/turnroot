@@ -72,15 +72,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
             attackerWeapon ??= attacker.GetEquippedWeapon();
             var targetWeapon = target.GetEquippedWeapon();
-            if (
-                attackerWeapon?.Template?.WeaponType?.TrianglePosition == null
-                || targetWeapon?.Template?.WeaponType?.TrianglePosition == null
-            )
-            {
-                return false;
-            }
-
-            return attackerWeapon
+            return (attackerWeapon?.Template?.WeaponType?.TrianglePosition) != null
+                && (targetWeapon?.Template?.WeaponType?.TrianglePosition) != null && attackerWeapon
                 .Template.WeaponType.TrianglePosition.WinsAgainst(
                     targetWeapon.Template.WeaponType.TrianglePosition
                 );

@@ -97,7 +97,7 @@ namespace Turnroot.UI.Components
         {
             var worldPos = _mapGrid.GetTerrainAdjustedWorldPosition(coords);
             TileProjectors[index].transform.position =
-                worldPos + Vector3.up * (_mapGrid.GridScale / 2f);
+                worldPos + (Vector3.up * (_mapGrid.GridScale / 2f));
         }
 
         private void HideAllVisuals()
@@ -161,7 +161,7 @@ namespace Turnroot.UI.Components
         public void SetSelected(Vector2Int coords)
         {
             var worldPos = _mapGrid.GetTerrainAdjustedWorldPosition(coords);
-            Selected.transform.position = worldPos + Vector3.up * (_mapGrid.GridScale / 2f);
+            Selected.transform.position = worldPos + (Vector3.up * (_mapGrid.GridScale / 2f));
             UIFadeHelpers.ShowWithFade(Selected);
             UIFadeHelpers.HideWithFade(Swap);
             UIFadeHelpers.HideWithFade(SwapGraphic);
@@ -170,7 +170,7 @@ namespace Turnroot.UI.Components
         public void SetSwap(Vector2Int coords)
         {
             var worldPos = _mapGrid.GetTerrainAdjustedWorldPosition(coords);
-            Swap.transform.position = worldPos + Vector3.up * (_mapGrid.GridScale / 2f);
+            Swap.transform.position = worldPos + (Vector3.up * (_mapGrid.GridScale / 2f));
             UIFadeHelpers.ShowWithFade(Swap);
         }
 

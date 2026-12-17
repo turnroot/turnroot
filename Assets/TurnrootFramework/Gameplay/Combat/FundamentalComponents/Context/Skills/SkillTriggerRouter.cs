@@ -66,7 +66,7 @@ namespace Turnroot.Gameplay.Brain
             Brain.OnLastAttackerSet += OnLastAttackerSetHandler;
             Brain.OnCombatStarted += OnCombatStartedHandler;
             Brain.OnCombatEnded += OnCombatEndedHandler;
-            Brain.Subscribe<UnitDefeatedEvent>(OnUnitDefeatedHandler, EventPriority.Normal);
+            Brain.Subscribe<UnitDefeatedEvent>(OnUnitDefeatedHandler);
         }
 
         public void UnsubscribeFromEvents()

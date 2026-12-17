@@ -155,13 +155,7 @@ namespace Turnroot.GameSettings
                 _ => new SupportBonus(),
             };
         }
-
-        [BoxGroup("Combat Mechanics")]
-        public bool Battalions;
-
-        [BoxGroup("Combat Mechanics")]
-        public int BattalionLimit = 1;
-
+    
         [BoxGroup("Combat Mechanics")]
         public bool PairUp;
 

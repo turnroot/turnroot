@@ -66,7 +66,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
                 return default;
             }
 
-            int pickIndex = HubDayRandom.Range(0, pool.Count);
+            int pickIndex = DeterministicRandom.Range(0, pool.Count);
             int attempts = 0;
 
             while (attempts < pool.Count)

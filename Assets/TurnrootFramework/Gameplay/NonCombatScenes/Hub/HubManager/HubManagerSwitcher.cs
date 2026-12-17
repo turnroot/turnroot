@@ -24,11 +24,9 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             TrySubscribeToBrainSceneReady();
         }
 
-        private void Start()
-        {
+        private void Start() =>
             // Fallback for scenes that arrive before the switcher's subscription.
             TryActivateHubManagerForCurrentScene();
-        }
 
         private void OnDisable()
         {

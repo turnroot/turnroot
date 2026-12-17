@@ -352,25 +352,25 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             if (IsPlayerControlledUnit(attacker))
             {
                 return IsEnemyUnit(target)
-                    || IsThirdPartyUnit(target) && (battleObject?.ThirdPartyFightsAllies ?? false);
+                    || (IsThirdPartyUnit(target) && (battleObject?.ThirdPartyFightsAllies ?? false));
             }
 
             // Enemy attacks players and potentially third party
             if (IsEnemyUnit(attacker))
             {
                 return IsPlayerControlledUnit(target)
-                    || IsThirdPartyUnit(target) && (battleObject?.ThirdPartyFightsEnemies ?? false);
+                    || (IsThirdPartyUnit(target) && (battleObject?.ThirdPartyFightsEnemies ?? false));
             }
 
             // Third party attacks based on allegiance flags
             return IsThirdPartyUnit(attacker)
                 && (
-                    IsPlayerControlledUnit(target)
+                    (IsPlayerControlledUnit(target)
+                        && (battleObject?.ThirdPartyFightsAllies ?? false))
+                    || (IsEnemyUnit(target) && (battleObject?.ThirdPartyFightsEnemies ?? false))
+                    || (IsThirdPartyUnit(target)
                         && (battleObject?.ThirdPartyFightsAllies ?? false)
-                    || IsEnemyUnit(target) && (battleObject?.ThirdPartyFightsEnemies ?? false)
-                    || IsThirdPartyUnit(target)
-                        && (battleObject?.ThirdPartyFightsAllies ?? false)
-                        && (battleObject?.ThirdPartyFightsEnemies ?? false)
+                        && (battleObject?.ThirdPartyFightsEnemies ?? false))
                 );
         }
 

@@ -26,7 +26,7 @@ namespace Turnroot.Utilities
         {
             var isNull =
                 value == null
-                || value is UnityEngine.Object unityObject && unityObject == null;
+                || (value is UnityEngine.Object unityObject && unityObject == null);
 
             return isNull
                 ? OperationResult.Failure(

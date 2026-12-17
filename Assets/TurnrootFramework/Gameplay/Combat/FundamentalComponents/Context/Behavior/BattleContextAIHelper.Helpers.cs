@@ -41,8 +41,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             {
                 if (
                     reachable == null
-                    || reachable.CurrentInstance != null
-                        && reachable.CurrentInstance != unit
+                    || (reachable.CurrentInstance != null
+                        && reachable.CurrentInstance != unit)
                 )
                 {
                     continue;
