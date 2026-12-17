@@ -90,7 +90,7 @@ namespace Assets.AbstractScripts.Graphics2D
 
                     // Blend the three tint colors together based on normalized weights
                     Color blendedTint =
-                        tints[0] * rWeight + tints[1] * gWeight + tints[2] * bWeight;
+                        (tints[0] * rWeight) + (tints[1] * gWeight) + (tints[2] * bWeight);
 
                     // Lerp between original and the blended tint using total strength
                     finalColor = Color.Lerp(original, blendedTint, totalStrength);
@@ -193,7 +193,7 @@ namespace Assets.AbstractScripts.Graphics2D
                 {
                     Color src = layerPixels[p];
                     // compute luminance from rgb
-                    float lum = 0.299f * src.r + 0.587f * src.g + 0.114f * src.b;
+                    float lum = (0.299f * src.r) + (0.587f * src.g) + (0.114f * src.b);
                     Color colored = new Color(
                         layerTint.r * lum,
                         layerTint.g * lum,
@@ -452,9 +452,9 @@ namespace Assets.AbstractScripts.Graphics2D
 
             return outAlpha > 0
                 ? new Color(
-                    (src.r * srcAlpha + dst.r * dstAlpha) / outAlpha,
-                    (src.g * srcAlpha + dst.g * dstAlpha) / outAlpha,
-                    (src.b * srcAlpha + dst.b * dstAlpha) / outAlpha,
+                    ((src.r * srcAlpha) + (dst.r * dstAlpha)) / outAlpha,
+                    ((src.g * srcAlpha) + (dst.g * dstAlpha)) / outAlpha,
+                    ((src.b * srcAlpha) + (dst.b * dstAlpha)) / outAlpha,
                     outAlpha
                 )
                 : new Color(0, 0, 0, 0);
@@ -498,13 +498,13 @@ namespace Assets.AbstractScripts.Graphics2D
                     int sourceX = Mathf.Clamp(Mathf.FloorToInt(destX / scale), 0, layerWidth - 1);
                     int sourceY = Mathf.Clamp(Mathf.FloorToInt(destY / scale), 0, layerHeight - 1);
 
-                    int layerPixelIndex = sourceY * layerWidth + sourceX;
+                    int layerPixelIndex = (sourceY * layerWidth) + sourceX;
                     if (layerPixelIndex >= layerPixels.Length)
                     {
                         continue;
                     }
 
-                    int finalPixelIndex = finalY * finalWidth + finalX;
+                    int finalPixelIndex = (finalY * finalWidth) + finalX;
                     if (finalPixelIndex >= finalPixels.Length)
                     {
                         continue;

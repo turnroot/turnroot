@@ -88,7 +88,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
 
             for (int i = 0; i < indices.Length; i++)
             {
-                int j = HubDayRandom.Range(i, indices.Length);
+                int j = DeterministicRandom.Range(i, indices.Length);
                 (indices[i], indices[j]) = (indices[j], indices[i]);
             }
 
@@ -153,10 +153,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             }
         }
 
-        private static HubPoiUi FindPoiUi(
-            HubCharacterSpawnArea location,
-            Transform spawnPoint
-        )
+        private static HubPoiUi FindPoiUi(HubCharacterSpawnArea location, Transform spawnPoint)
         {
             var poiUi = spawnPoint.GetComponentInChildren<HubPoiUi>();
             if (poiUi == null)

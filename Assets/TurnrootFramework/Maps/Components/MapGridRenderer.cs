@@ -523,8 +523,8 @@ namespace Turnroot.Gameplay.Maps
                 }
                 // For now, just draw a small square as placeholder
                 // You could implement text rendering here if needed
-                int startX = row * _cellSize + _cellSize / 3;
-                int startY = col * _cellSize + _cellSize / 3;
+                int startX = (row * _cellSize) + (_cellSize / 3);
+                int startY = (col * _cellSize) + (_cellSize / 3);
                 int size = _cellSize / 3;
 
                 for (int x = 0; x < size; x++)

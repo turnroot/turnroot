@@ -62,7 +62,7 @@ namespace Turnroot.Gameplay.Brain.Segments
                 }
             }
 
-            Vector3 newPos = targetWorldPos - f * k;
+            Vector3 newPos = targetWorldPos - (f * k);
 
             // Preserve camera height when possible (prevents camera dropping through terrain).
             newPos.y = camPos.y;
@@ -469,8 +469,8 @@ namespace Turnroot.Gameplay.Brain.Segments
                     float verticalScale = fovFactor;
 
                     Vector3 worldDisplacement =
-                        cameraRight * (displacement.x * horizontalScale)
-                        + cameraUp * (displacement.y * verticalScale);
+                        (cameraRight * (displacement.x * horizontalScale))
+                        + (cameraUp * (displacement.y * verticalScale));
 
                     _targetCameraPosition += worldDisplacement;
                 }

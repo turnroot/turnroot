@@ -268,9 +268,9 @@ namespace Turnroot.Characters
             float score = totalWeight <= 0f
                 ? AverageContributions(levelContributions, statContributions, experienceContributions)
                 : (
-                    levelAverage * levelWeight
-                    + statAverage * statWeight
-                    + experienceAverage * experienceWeight
+                    (levelAverage * levelWeight)
+                    + (statAverage * statWeight)
+                    + (experienceAverage * experienceWeight)
                 ) / totalWeight;
             return Mathf.Clamp01(Mathf.Max(score, tune.ExamFloor));
         }

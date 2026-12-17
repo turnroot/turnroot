@@ -248,6 +248,12 @@ namespace Turnroot.Gameplay.Objects
         [field: Foldout("Combat"), SerializeField, ShowIf(nameof(IsCombatSectionVisible))]
         public float Critical { get; set; } = 0f;
 
+        [field: Foldout("Combat"), SerializeField, ShowIf(nameof(IsCombatSectionVisible))]
+        public float AttackSpeed { get; set; } = 0f;
+
+        [field: Foldout("Combat"), SerializeField, ShowIf(nameof(IsCombatSectionVisible))]
+        public float Avoid { get; set; } = 0f;
+
         [
             Foldout("Aptitude"),
             HorizontalLine(color: EColor.Violet),

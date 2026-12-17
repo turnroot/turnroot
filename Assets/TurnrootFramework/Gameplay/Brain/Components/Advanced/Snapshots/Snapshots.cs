@@ -328,7 +328,7 @@ namespace Turnroot.Gameplay.Brain.Snapshots
                 return null;
             }
 
-            int bufferIndex = (_head - 1 - index + Capacity * 2) % Capacity;
+            int bufferIndex = (_head - 1 - index + (Capacity * 2)) % Capacity;
             return _buffer[bufferIndex];
         }
     }

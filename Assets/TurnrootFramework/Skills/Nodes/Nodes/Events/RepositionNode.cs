@@ -62,7 +62,7 @@ namespace Turnroot.Skills.Nodes.Events
             {
                 case RepositionDirection.Behind:
                     // targetPos = caster + (caster - ally) = 2*caster - ally
-                    context.MoveUnitToPointInt(ally, 2 * casterPos - allyPos);
+                    context.MoveUnitToPointInt(ally, (2 * casterPos) - allyPos);
                     break;
 
                 case RepositionDirection.Swap:

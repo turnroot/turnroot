@@ -113,17 +113,7 @@ namespace Turnroot.Gameplay.Brain
         /// </summary>
         private bool IsPlayerCursorControlAllowed()
         {
-            if (!_inputEnabled || !IsBattleInputEnabled || _playerTurnFlow == null)
-            {
-                return false;
-            }
-
-            if (Brain.battleBrain?.turnRotisserie?.IsPlayerPhaseActive != true)
-            {
-                return false;
-            }
-
-            return _playerTurnFlow.GetCurrentState() switch
+            return _inputEnabled && IsBattleInputEnabled && _playerTurnFlow != null && (Brain.battleBrain?.turnRotisserie?.IsPlayerPhaseActive) == true && _playerTurnFlow.GetCurrentState() switch
             {
                 PlayerTurnStates.Inactive
                 or PlayerTurnStates.UnitTurnEnded

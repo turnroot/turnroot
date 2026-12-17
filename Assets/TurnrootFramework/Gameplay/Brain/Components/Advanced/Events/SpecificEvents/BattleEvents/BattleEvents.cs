@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Turnroot.Gameplay.Brain.Events
 {
     /// <summary>
-    /// Base class for all battle events published through the PriorityEventBus.
+    /// Base class for all battle events published through the EventBus.
     /// Specific event types are located in the SpecificEvents subfolder.
     /// </summary>
     public abstract class BattleEvent

@@ -36,10 +36,10 @@ namespace Turnroot.Gameplay.Brain
 
             // Subscribe to unit spawn events so visuals are created reactively when the authoritative
             // spawn (SpawnCommand) publishes a UnitSpawnedEvent.
-            Brain.Subscribe<UnitSpawnedEvent>(HandleUnitSpawnedEvent, EventPriority.Normal);
+            Brain.Subscribe<UnitSpawnedEvent>(HandleUnitSpawnedEvent);
 
             // Keep _modelPositions in sync when units are swapped during pre-battle positioning.
-            Brain.Subscribe<ModelSwappedEvent>(HandleModelSwappedEvent, EventPriority.Normal);
+            Brain.Subscribe<ModelSwappedEvent>(HandleModelSwappedEvent);
 
             if (Brain.battleBrain.BattleObject != null)
             {

@@ -320,8 +320,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                             or AIGoal.GoalType.HealAlly;
 
                 if (
-                    goal.Destination == null && goal.Type != AIGoal.GoalType.HoldPosition
-                    || requiresMove && !CanMove
+                    (goal.Destination == null && goal.Type != AIGoal.GoalType.HoldPosition)
+                    || (requiresMove && !CanMove)
                     || isActionDisabled
                     || missingTarget
                 )

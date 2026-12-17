@@ -530,20 +530,13 @@ namespace Turnroot.Conversations
             Action onFinished = null
         )
         {
-            if (
-                source == null
-                || partner == null
-                || !source.TryGetAvailableSupportConversation(
+            return source != null
+                && partner != null
+                && source.TryGetAvailableSupportConversation(
                     partner,
                     out var conversation,
                     out var supportLevel
-                )
-            )
-            {
-                return false;
-            }
-
-            return BeginConversation(
+                ) && BeginConversation(
                 conversation,
                 () =>
                 {

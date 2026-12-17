@@ -166,7 +166,7 @@ namespace Turnroot.Characters
             float speed = GetUnboundedStat(Stats.UnboundedStatType.Speed)?.Current ?? 0f;
 
             settings.GetHitFormulaMultipliers(out var sm, out var dm, out var lm);
-            float statHit = skill * sm + dex * dm + luck * lm;
+            float statHit = (skill * sm) + (dex * dm) + (luck * lm);
 
             var weaponItem = GetEquippedWeapon();
             float weaponHit = weaponItem?.Template?.Hit ?? 0f;

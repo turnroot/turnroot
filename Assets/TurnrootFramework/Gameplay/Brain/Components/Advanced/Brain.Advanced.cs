@@ -10,36 +10,27 @@ namespace Turnroot.Gameplay.Brain
 {
     /// <summary>
     /// Partial class extension for Brain that adds the advanced architectural systems:
-    /// - Priority Event Bus: Subscribe with priorities for ordered event handling
+    /// - Event Bus: Subscribe and publish typed events
     /// - Command History: Undoable battle actions with undo/redo
     /// - Snapshot Stack: Save/restore battle state for preview and replay
     /// </summary>
     public partial class Brain
     {
-        #region Priority Event Bus
+        #region Event Bus
 
-        private PriorityEventBus _eventBus;
+        private EventBus _eventBus;
 
         /// <summary>The priority-based event bus for ordered event handling.</summary>
-        public PriorityEventBus EventBus => _eventBus ??= new PriorityEventBus();
+        public EventBus EventBus => _eventBus ??= new EventBus();
 
-        /// <summary>Subscribe to an event type with priority.</summary>
-        public void Subscribe<T>(
-            Action<T> handler,
-            EventPriority priority = EventPriority.Normal
-        ) => EventBus.Subscribe(handler, priority);
+        /// <summary>Subscribe to an event type.</summary>
+        public void Subscribe<T>(Action<T> handler) => EventBus.Subscribe(handler);
 
         /// <summary>Unsubscribe from an event type.</summary>
         public bool Unsubscribe<T>(Action<T> handler) => EventBus.Unsubscribe(handler);
 
-        /// <summary>Publish an event immediately through the priority event bus.</summary>
+        /// <summary>Publish an event immediately through the event bus.</summary>
         public void Publish<T>(T eventData) => EventBus.PublishImmediate(eventData);
-
-        /// <summary>Queue an event for deferred processing at frame end.</summary>
-        public void PublishDeferred<T>(T eventData) => EventBus.PublishDeferred(eventData);
-
-        /// <summary>Process all deferred events.</summary>
-        public void ProcessDeferredEvents() => EventBus.ProcessDeferredEvents();
 
         #endregion
 
@@ -131,18 +122,13 @@ namespace Turnroot.Gameplay.Brain
 
         private void InitializeAdvancedSystems()
         {
-            _eventBus = new PriorityEventBus();
+            _eventBus = new EventBus();
             _commandHistory = new CommandHistory();
             _snapshots = new SnapshotStack();
-
-            OnBattleRoundEnded += HandleBattleRoundEnded;
         }
-
-        private void HandleBattleRoundEnded() => ProcessDeferredEvents();
 
         private void CleanupAdvancedSystems()
         {
-            OnBattleRoundEnded -= HandleBattleRoundEnded;
             _eventBus.ClearAllSubscriptions();
             _commandHistory.Clear();
             _snapshots.Clear();

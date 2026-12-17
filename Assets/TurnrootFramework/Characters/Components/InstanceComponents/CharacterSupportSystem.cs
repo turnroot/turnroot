@@ -14,12 +14,9 @@ namespace Turnroot.Characters
         #region Support Relationships
         public SupportRelationshipInstance GetSupportRelationship(CharacterData character)
         {
-            if (character == null || _supportRelationships == null)
-            {
-                return null;
-            }
-
-            return _supportRelationships.Find(s =>
+            return character == null || _supportRelationships == null
+                ? null
+                : _supportRelationships.Find(s =>
                 s?.Character != null && s.Character.Matches(character)
             );
         }

@@ -153,17 +153,7 @@ namespace Turnroot.Gameplay.Brain
         )
         {
             isNearMiss = false;
-            if (!requirementEnabled)
-            {
-                return true;
-            }
-
-            if (!relationshipExists)
-            {
-                return false;
-            }
-
-            return MeetsRankMinimum(requiredRank, currentRank, out isNearMiss);
+            return !requirementEnabled || (relationshipExists && MeetsRankMinimum(requiredRank, currentRank, out isNearMiss));
         }
 
         public static bool MeetsCompensationSupportLevel(
@@ -234,14 +224,11 @@ namespace Turnroot.Gameplay.Brain
                 (!globalRequirement.IsEnabled || globalRequirement.IsMet)
                 && (!experience.IsEnabled || experience.IsMet)
                 && (!support.IsEnabled || support.IsMet);
-            if (requirementsMet)
-            {
-                return RecruitmentAttemptOutcome.Success;
-            }
-
-            return globalRequirement.IsEnabled && globalRequirement.IsNearMiss
-                    || experience.IsEnabled && experience.IsNearMiss
-                    || support.IsEnabled && support.IsNearMiss
+            return requirementsMet
+                ? RecruitmentAttemptOutcome.Success
+                : (globalRequirement.IsEnabled && globalRequirement.IsNearMiss)
+                    || (experience.IsEnabled && experience.IsNearMiss)
+                    || (support.IsEnabled && support.IsNearMiss)
                 ? RecruitmentAttemptOutcome.NearlySucceeded
                 : RecruitmentAttemptOutcome.Failure;
         }

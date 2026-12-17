@@ -252,7 +252,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
 
             // Use centralized defensive utility as base
             float baseUtility = CalculateDefensiveUtility(tile, behavior);
-            utility = baseUtility + distanceImprovement * 2f;
+            utility = baseUtility + (distanceImprovement * 2f);
 
             // Formation consideration: penalize tiles far from allies for soldiers
             if (behavior.SoldierLoneWolf < 0.5f)

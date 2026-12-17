@@ -36,15 +36,6 @@ namespace Turnroot.GameSettings
         [BoxGroup("Default Stat Values")]
         public float DefaultMinExperience = 0f;
 
-        [BoxGroup("Range Constants"), HorizontalLine(color: EColor.Pink)]
-        public int UnlimitedRange = 0;
-
-        [BoxGroup("Range Constants")]
-        public int DefaultMinRange = 0;
-
-        [BoxGroup("Range Constants")]
-        public int DefaultMaxRange = 0;
-
         [BoxGroup("Extra Unit Stats")]
         [Tooltip("Enables critical avoidance derived from Luck. It does not add a persisted stat.")]
         public bool CriticalAvoidance;
@@ -101,9 +92,6 @@ namespace Turnroot.GameSettings
         public float GetTerrainBonusMultiplier() => TerrainBonusMultiplier;
 
         public int GetMaxEquippedSkills() => MaxEquippedSkills;
-
-        public int GetBattalionLimit() => BattalionLimit;
-
         public int GetMaxWarpDistance() => MaxWarpDistance;
 
         public float GetWeaponTriangleHitBonus() => WeaponTriangleHitBonus;

@@ -49,7 +49,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
                 return;
             }
 
-            float baseUtility = 8f + (1f - healthPercent) * 15f;
+            float baseUtility = 8f + ((1f - healthPercent) * 15f);
             if (isCritical)
             {
                 baseUtility *= 1.5f;

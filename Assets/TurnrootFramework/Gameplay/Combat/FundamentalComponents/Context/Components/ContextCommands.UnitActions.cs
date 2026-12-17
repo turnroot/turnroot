@@ -52,7 +52,7 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             ObjectItemInstance fromItem = null
         )
         {
-            if (user == null || target == null || user != target && !AreAllies(user, target))
+            if (user == null || target == null || (user != target && !AreAllies(user, target)))
             {
                 this.LogWarning("HealUnit: user or target is invalid");
                 return false;

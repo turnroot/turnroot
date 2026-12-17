@@ -331,7 +331,7 @@ namespace Turnroot.UI.Components.RadialMenu
                 dir = -dir;
             }
 
-            float radialPct = innerRadiusPct + (outerRadiusPct - innerRadiusPct) * 0.5f;
+            float radialPct = innerRadiusPct + ((outerRadiusPct - innerRadiusPct) * 0.5f);
             radialPct += radialOffsetPct;
             radialPct = Mathf.Clamp01(radialPct);
 

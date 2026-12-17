@@ -168,7 +168,7 @@ namespace Turnroot.Graphics3D
 
         private void UpdateWalking()
         {
-            float noiseTime = Time.time * noiseSpeed + _noiseOffset;
+            float noiseTime = (Time.time * noiseSpeed) + _noiseOffset;
             float lateral =
                 (Mathf.PerlinNoise(noiseTime, noiseTime * noiseFrequency) - 0.5f)
                 * 2f
@@ -176,7 +176,7 @@ namespace Turnroot.Graphics3D
 
             Vector3 toTarget = (_wanderTarget - transform.position).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, toTarget);
-            Vector3 noisyTarget = _wanderTarget + right * lateral;
+            Vector3 noisyTarget = _wanderTarget + (right * lateral);
 
             if (
                 NavMesh.SamplePosition(

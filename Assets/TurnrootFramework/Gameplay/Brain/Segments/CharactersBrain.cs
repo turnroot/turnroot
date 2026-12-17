@@ -199,15 +199,10 @@ namespace Turnroot.Gameplay.Brain
 
             var firstPosition = first.MapGridPosition;
             var secondPosition = second.MapGridPosition;
-            if (
-                firstPosition == new Vector2Int(-9999, -9999)
+            return firstPosition == new Vector2Int(-9999, -9999)
                 || secondPosition == new Vector2Int(-9999, -9999)
-            )
-            {
-                return int.MaxValue;
-            }
-
-            return Mathf.Abs(firstPosition.x - secondPosition.x)
+                ? int.MaxValue
+                : Mathf.Abs(firstPosition.x - secondPosition.x)
                 + Mathf.Abs(firstPosition.y - secondPosition.y);
         }
 

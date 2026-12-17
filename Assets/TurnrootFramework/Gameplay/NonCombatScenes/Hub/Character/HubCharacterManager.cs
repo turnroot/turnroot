@@ -212,7 +212,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
         }
 
         /// <summary>
-        /// Like <see cref="GetRandomOneShotForType"/> but uses <see cref="HubDayRandom"/> so the
+        /// Like <see cref="GetRandomOneShotForType"/> but uses <see cref="DeterministicRandom"/> so the
         /// choice is deterministic for a given hub day.
         /// </summary>
         public OneShot GetDailyOneShotForType(
@@ -253,7 +253,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
             var oneShots = _audioBrain.ConvertToOneShots(dialogues, characterData.DisplayName);
             return oneShots == null || oneShots.Length == 0
                 ? default
-                : oneShots[HubDayRandom.Range(0, oneShots.Length)];
+                : oneShots[DeterministicRandom.Range(0, oneShots.Length)];
         }
 
         /// <summary>Returns a random <see cref="HubCharacterOneShotType.StartInteraction"/> one-shot.</summary>

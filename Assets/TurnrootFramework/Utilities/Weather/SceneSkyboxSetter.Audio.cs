@@ -244,7 +244,7 @@ namespace Turnroot.Utilities.Weather
             float chosenDistance = Random.Range(minDistance, maxDistance);
 
             EventAudioSource.transform.position =
-                _audioListenerTransform.position + direction.normalized * chosenDistance;
+                _audioListenerTransform.position + (direction.normalized * chosenDistance);
         }
 
         private void SendLightningEventToShader(Vector3 direction, float intensity, float duration)

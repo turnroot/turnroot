@@ -28,7 +28,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             $"HubManager: Game date changed to {gameDate.year}/{gameDate.month}/{gameDate.day}".LogInfo();
 
             _hubInitialized = false;
-            HubDayRandom.Reset();
+            DeterministicRandom.Reset();
             InitializeHubForCurrentDate();
         }
 
