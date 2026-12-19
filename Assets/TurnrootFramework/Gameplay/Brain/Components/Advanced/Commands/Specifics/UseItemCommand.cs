@@ -1,3 +1,4 @@
+using Turnroot.Gameplay.Brain.Events;
 using Turnroot.Gameplay.Combat.FundamentalComponents.Battles;
 using Turnroot.Utilities;
 
@@ -38,6 +39,9 @@ namespace Turnroot.Gameplay.Brain.Commands
             context.Brain.inventoryBrain.UseItem(item);
 
             var target = TargetId != null ? FindUnit(context, TargetId) : null;
+            context.Brain.Publish(
+                new ItemUsedEvent(user, item, target, item.RemainingUses)
+            );
             context.Brain.PublishUseItemLogicCompleted(user, item);
 
             $"[UseItemCommand] {user.CharacterTemplate.DisplayName} used {item.Template.name} on {(target != null ? target.CharacterTemplate.DisplayName : "self")}".LogInfo();

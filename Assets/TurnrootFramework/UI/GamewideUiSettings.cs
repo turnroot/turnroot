@@ -406,5 +406,13 @@ namespace Turnroot.GameSettings
         public Color AllyHpColor = new(0.0f, 0.6f, 0.8f, 1f);
         public Color EnemyHpColor = new(0.8f, 0.2f, 0.0f, 1f);
         public Color NpcHpColor = new(0.9f, 0.7f, 0.0f, 1f);
+
+        [InfoBox(
+            "Must have _HpAmount, _HpColor, and _Flash. Use TurnrootFramework/Graphics3D/Shaders/Gameplay/HpOverlayGaugeShader.shadergraph as default"
+        )]
+        public Shader HpGaugeOverlayShader;
+        public float HpGaugeOverlayScale = 1.5f;
+        public GameObject HpGaugeOverlayPrefab;
+        public Vector3 HpGaugeOverlayOffset = new(0f, 2f, 0f);
     }
 }

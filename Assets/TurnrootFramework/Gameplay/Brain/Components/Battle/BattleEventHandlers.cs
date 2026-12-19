@@ -1,4 +1,5 @@
 using Turnroot.Characters;
+using Turnroot.Gameplay.Brain.Events;
 using Turnroot.Gameplay.Combat.PreBattle;
 using Turnroot.Utilities;
 using UnityEngine;
@@ -22,6 +23,13 @@ namespace Turnroot.Gameplay.Brain
             _brain.OnUnitDefeated += HandleUnitDefeated;
             _brain.OnUnitMoved += HandleUnitMoved;
             _brain.OnLongTermMemoryInitialized += InitializeLTMDependentData;
+            _brain.Subscribe<ModelSpawnedEvent>(HandleModelSpawnedForHpGauge);
+            _brain.Subscribe<UnitDamagedEvent>(HandleUnitDamagedForHpGauge);
+            _brain.Subscribe<UnitHealedEvent>(HandleUnitHealedForHpGauge);
+            _brain.Subscribe<UnitDefeatedEvent>(HandleUnitDefeatedForHpGauge);
+            _brain.Subscribe<ItemUsedEvent>(HandleItemUsedForHpGauge);
+            _brain.OnUnitTurnStarted += HandleUnitTurnStartedForHpGauge;
+            _brain.OnCombatEnded += HandleCombatEndedForHpGauge;
         }
 
         protected override void UnsubscribeFromBrainEvents()
@@ -39,6 +47,13 @@ namespace Turnroot.Gameplay.Brain
             _brain.OnUnitDefeated -= HandleUnitDefeated;
             _brain.OnUnitMoved -= HandleUnitMoved;
             _brain.OnLongTermMemoryInitialized -= InitializeLTMDependentData;
+            _brain.Unsubscribe<ModelSpawnedEvent>(HandleModelSpawnedForHpGauge);
+            _brain.Unsubscribe<UnitDamagedEvent>(HandleUnitDamagedForHpGauge);
+            _brain.Unsubscribe<UnitHealedEvent>(HandleUnitHealedForHpGauge);
+            _brain.Unsubscribe<UnitDefeatedEvent>(HandleUnitDefeatedForHpGauge);
+            _brain.Unsubscribe<ItemUsedEvent>(HandleItemUsedForHpGauge);
+            _brain.OnUnitTurnStarted -= HandleUnitTurnStartedForHpGauge;
+            _brain.OnCombatEnded -= HandleCombatEndedForHpGauge;
         }
 
         #region Event Handlers
