@@ -90,7 +90,15 @@ namespace Turnroot.Gameplay.Brain
         public bool RestoreSnapshot()
         {
             var context = battleBrain.BattleObject.Context;
-            return context != null && Snapshots.RestoreLast(context, GetAllBattleCharacters());
+            if (context == null || !Snapshots.RestoreLast(context, GetAllBattleCharacters()))
+            {
+                return false;
+            }
+            foreach (var unit in GetAllBattleCharacters())
+            {
+                battleBrain.RefreshHpGauge(unit);
+            }
+            return true;
         }
 
         private IEnumerable<CharacterInstance> GetAllBattleCharacters()

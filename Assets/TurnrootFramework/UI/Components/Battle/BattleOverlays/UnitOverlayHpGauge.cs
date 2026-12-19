@@ -15,10 +15,48 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
     {
         public float duration = .25f;
         public CharacterWhich rootCharacterWhich; // NOTE: This uses the current roster type, not the character data which
+        private Coroutine _lerpRoutine;
 
-        private new protected void Awake()
+        private protected new void Awake()
         {
             base.Awake();
+            if (GamewideUiSettings.Instance.HpGaugeOverlayShader != null)
+            {
+                material = new Material(GamewideUiSettings.Instance.HpGaugeOverlayShader);
+                ApplyMaterialToPlane();
+            }
+            else
+            {
+                Debug.LogError(
+                    "HpGaugeOverlayShader is not set in GamewideUiSettings. Set it to a valid shader."
+                );
+            }
+        }
+
+        public void Attach(
+            Transform targetRoot,
+            Vector3 offset,
+            CharacterWhich characterWhich,
+            float worldScale
+        )
+        {
+            rootCharacterWhich = characterWhich;
+            this.targetRoot = targetRoot;
+            this.offset = offset;
+            ApplyHpColor();
+            AttachToTargetRoot();
+            // Local scale is divided by the parent's scale so the final world scale equals worldScale.
+            float parentScale = targetRoot != null ? Mathf.Max(targetRoot.lossyScale.x, 0.0001f) : 1f;
+            transform.localScale = Vector3.one * (worldScale / parentScale);
+            Appear();
+        }
+
+        private void ApplyHpColor()
+        {
+            if (material == null)
+            {
+                return;
+            }
             switch (rootCharacterWhich)
             {
                 case CharacterWhich.ALLY:
@@ -33,29 +71,34 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
                     break;
             }
         }
+
         public void UpdateHpGauge(int amount, int maxAmount)
         {
             if (amount < 0 || maxAmount <= 0)
             {
                 return;
             }
-
+            material.SetFloat("_Flash", 1f);
             float fillAmount = Mathf.Clamp01((float)amount / maxAmount);
             float currentFillAmount = material.GetFloat("_HpAmount");
 
+            float lerpDuration = duration;
             switch (GameplayPlayerSettings.Instance.SpeedSetting)
             {
                 case GameplayPlayerSettings.GameSpeed.Fast:
-                    duration *= .75f;
-                    break;
-                case GameplayPlayerSettings.GameSpeed.Normal:
-                    duration *= 1f;
+                    lerpDuration *= .75f;
                     break;
                 case GameplayPlayerSettings.GameSpeed.VeryFast:
-                    duration *= .5f;
+                    lerpDuration *= .5f;
                     break;
             }
-            StartCoroutine(LerpFillAmount(currentFillAmount, fillAmount, duration));
+
+            // Restart the lerp so rapid hits don't run overlapping coroutines.
+            if (_lerpRoutine != null)
+            {
+                StopCoroutine(_lerpRoutine);
+            }
+            _lerpRoutine = StartCoroutine(LerpFillAmount(currentFillAmount, fillAmount, lerpDuration));
         }
 
         private System.Collections.IEnumerator LerpFillAmount(
@@ -70,9 +113,12 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
                 float currentFillAmount = Mathf.Lerp(start, end, t);
+                float flashAmount = 1f - currentFillAmount;
+                material.SetFloat("_Flash", flashAmount);
                 material.SetFloat("_HpAmount", currentFillAmount);
                 yield return null;
             }
+            material.SetFloat("_Flash", 0f);
             material.SetFloat("_HpAmount", end);
         }
     }
