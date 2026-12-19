@@ -22,17 +22,14 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
         private protected new void Awake()
         {
             base.Awake();
-            if (GamewideUiSettings.Instance.HpGaugeOverlayShader != null)
+            var plane = GetComponentInChildren<Renderer>();
+            if (plane == null)
             {
-                material = new Material(GamewideUiSettings.Instance.HpGaugeOverlayShader);
-                ApplyMaterialToPlane();
+                Debug.LogError("UnitOverlayHpGauge needs a Renderer on its plane.");
+                return;
             }
-            else
-            {
-                Debug.LogError(
-                    "HpGaugeOverlayShader is not set in GamewideUiSettings. Set it to a valid shader."
-                );
-            }
+            // .material gives this instance its own copy so HP fill and color don't affect other gauges.
+            material = plane.material;
         }
 
         public void Attach(
@@ -46,13 +43,28 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             this.targetRoot = targetRoot;
             this.offset = offset;
             ApplyHpColor();
-            AttachToTargetRoot();
+            // Stays parented so it is destroyed with the model, but its world transform is set in LateUpdate.
+            transform.SetParent(targetRoot, false);
             // Local scale is divided by the parent's scale so the final world scale equals worldScale.
             float parentScale =
                 targetRoot != null ? Mathf.Max(targetRoot.lossyScale.x, 0.0001f) : 1f;
             transform.localScale = Vector3.one * (worldScale / parentScale);
+            FollowTargetRoot();
             Appear();
         }
+
+        private void LateUpdate() => FollowTargetRoot();
+
+        // Keeps the gauge at a fixed world offset from the root and facing world forward, ignoring root rotation.
+        private void FollowTargetRoot()
+        {
+            if (targetRoot == null)
+            {
+                return;
+            }
+            transform.SetPositionAndRotation(targetRoot.position + offset, Quaternion.identity);
+        }
+
 
         private void ApplyHpColor()
         {
