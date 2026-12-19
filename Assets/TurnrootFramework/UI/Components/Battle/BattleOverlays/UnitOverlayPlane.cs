@@ -52,18 +52,6 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
         public bool IsVisible { get; private set; }
         private bool _isHiding;
 
-        protected void ApplyMaterialToPlane()
-        {
-            if (material == null)
-            {
-                return;
-            }
-            foreach (var renderer in GetComponentsInChildren<Renderer>(true))
-            {
-                renderer.sharedMaterial = material;
-            }
-        }
-
         // The overlay stays active so coroutines and playables keep running. Only its renderers toggle.
         private void SetRenderersEnabled(bool enabled)
         {
