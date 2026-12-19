@@ -13,7 +13,9 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
 {
     public class UnitOverlayHpGauge : UnitOverlayPlane
     {
-        public float duration = .25f;
+        public float hpChangeDuration = .25f;
+
+        [HideInInspector]
         public CharacterWhich rootCharacterWhich; // NOTE: This uses the current roster type, not the character data which
         private Coroutine _lerpRoutine;
 
@@ -46,7 +48,8 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             ApplyHpColor();
             AttachToTargetRoot();
             // Local scale is divided by the parent's scale so the final world scale equals worldScale.
-            float parentScale = targetRoot != null ? Mathf.Max(targetRoot.lossyScale.x, 0.0001f) : 1f;
+            float parentScale =
+                targetRoot != null ? Mathf.Max(targetRoot.lossyScale.x, 0.0001f) : 1f;
             transform.localScale = Vector3.one * (worldScale / parentScale);
             Appear();
         }
@@ -82,7 +85,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             float fillAmount = Mathf.Clamp01((float)amount / maxAmount);
             float currentFillAmount = material.GetFloat("_HpAmount");
 
-            float lerpDuration = duration;
+            float lerpDuration = hpChangeDuration;
             switch (GameplayPlayerSettings.Instance.SpeedSetting)
             {
                 case GameplayPlayerSettings.GameSpeed.Fast:
@@ -98,7 +101,9 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             {
                 StopCoroutine(_lerpRoutine);
             }
-            _lerpRoutine = StartCoroutine(LerpFillAmount(currentFillAmount, fillAmount, lerpDuration));
+            _lerpRoutine = StartCoroutine(
+                LerpFillAmount(currentFillAmount, fillAmount, lerpDuration)
+            );
         }
 
         private System.Collections.IEnumerator LerpFillAmount(

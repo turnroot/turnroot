@@ -38,7 +38,14 @@ namespace Turnroot.Gameplay.Brain
             }
 
             var uiSettings = GamewideUiSettings.Instance;
-            var gauge = Instantiate(prefab);
+            var gaugeObject = Instantiate(prefab);
+            var gauge = gaugeObject.GetComponent<UnitOverlayHpGauge>();
+            if (gauge == null)
+            {
+                "BattleBrain: HpGaugeOverlayPrefab has no UnitOverlayHpGauge component".LogWarning();
+                Destroy(gaugeObject);
+                return;
+            }
             gauge.Attach(
                 evt.Model.transform,
                 uiSettings.HpGaugeOverlayOffset,

@@ -59,7 +59,7 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _Flash: 0
-    - _HpAmount: 0.804
+    - _HpAmount: 0.503
     - _QueueControl: 0
     - _QueueOffset: 0
     - _SrcBlend: 1
@@ -69,6 +69,6 @@ Material:
     - _ZWrite: 0
     - _ZWriteControl: 0
     m_Colors:
-    - _HpColor: {r: 0.9811321, g: 0, b: 0.18594871, a: 1}
+    - _HpColor: {r: 0.8, g: 0.2, b: 0, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

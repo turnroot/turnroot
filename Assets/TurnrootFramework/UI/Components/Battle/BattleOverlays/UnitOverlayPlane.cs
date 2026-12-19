@@ -11,14 +11,19 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
 {
     public class UnitOverlayPlane : MonoBehaviour
     {
-        public GameObject prefab;
-        private GameObject planeInstance;
+        [HideInInspector]
         public Transform targetRoot;
+
+        [HideInInspector]
         public Vector3 offset;
+
+        [HideInInspector]
         public Material material;
         public PlayableDirector appear;
         public PlayableDirector disappear;
         public PlayableDirector idle;
+
+        [HideInInspector]
         public bool isStatic;
 
         private protected void Awake()
@@ -31,8 +36,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
                 idle.playOnAwake = false;
                 appear.stopped += OnAppearStopped;
                 disappear.stopped += OnDisappearStopped;
-                planeInstance = Instantiate(prefab, transform);
-                planeInstance.SetActive(false);
+                SetRenderersEnabled(false);
             }
         }
 
@@ -48,26 +52,20 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
         public bool IsVisible { get; private set; }
         private bool _isHiding;
 
-        // Static overlays render on their own object, so the material goes there instead of a plane instance.
         protected void ApplyMaterialToPlane()
         {
             if (material == null)
             {
                 return;
             }
-            var planeRoot = isStatic ? gameObject : planeInstance;
-            if (planeRoot == null)
-            {
-                return;
-            }
-            foreach (var renderer in planeRoot.GetComponentsInChildren<Renderer>(true))
+            foreach (var renderer in GetComponentsInChildren<Renderer>(true))
             {
                 renderer.sharedMaterial = material;
             }
         }
 
-        // Static overlays stay active so coroutines on them keep working. Only their renderers toggle.
-        private void SetStaticRenderersEnabled(bool enabled)
+        // The overlay stays active so coroutines and playables keep running. Only its renderers toggle.
+        private void SetRenderersEnabled(bool enabled)
         {
             foreach (var renderer in GetComponentsInChildren<Renderer>(true))
             {
@@ -80,7 +78,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             if (isStatic)
             {
                 IsVisible = true;
-                SetStaticRenderersEnabled(true);
+                SetRenderersEnabled(true);
                 return;
             }
             if (IsVisible)
@@ -90,7 +88,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             IsVisible = true;
             _isHiding = false;
             disappear.Stop();
-            planeInstance.SetActive(true);
+            SetRenderersEnabled(true);
             appear.Play();
         }
 
@@ -99,7 +97,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             if (isStatic)
             {
                 IsVisible = false;
-                SetStaticRenderersEnabled(false);
+                SetRenderersEnabled(false);
                 return;
             }
             if (!IsVisible)
@@ -124,7 +122,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
         {
             if (_isHiding)
             {
-                planeInstance.SetActive(false);
+                SetRenderersEnabled(false);
             }
         }
     }

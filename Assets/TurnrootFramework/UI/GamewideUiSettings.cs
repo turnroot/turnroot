@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using NaughtyAttributes;
 using Turnroot.Gameplay.Objects.Components;
-using Turnroot.UI.Components.Battle.BattleOverlays;
 using Turnroot.Utilities;
 using Turnroot.Utilities.AbstractScripts;
 using UnityEngine;
@@ -413,7 +412,7 @@ namespace Turnroot.GameSettings
         )]
         public Shader HpGaugeOverlayShader;
         public float HpGaugeOverlayScale = 1.5f;
-        public UnitOverlayHpGauge HpGaugeOverlayPrefab;
+        public GameObject HpGaugeOverlayPrefab;
         public Vector3 HpGaugeOverlayOffset = new(0f, 2f, 0f);
     }
 }
