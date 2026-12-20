@@ -36,7 +36,9 @@ namespace Turnroot.Gameplay.Brain
             foreach (var point in mapGrid.GetAllGridPoints())
             {
                 var position = mapGrid.GetTerrainAdjustedWorldPosition(point.CoordinatesInt);
-                var border = Instantiate(prefab, position, Quaternion.identity);
+                position.y = 0f;
+                // The prefab is an upright Quad; lay it flat so its bounds are measured on XZ.
+                var border = Instantiate(prefab, position, Quaternion.Euler(90f, 0f, 0f));
                 if (!FitBorderToTile(border, position, mapGrid.GridScale))
                 {
                     Destroy(border);
@@ -65,7 +67,11 @@ namespace Turnroot.Gameplay.Brain
             var pivotToCenter = bounds.center - border.transform.position;
             var factor = new Vector3(tileSize / bounds.size.x, 1f, tileSize / bounds.size.z);
 
-            border.transform.localScale = Vector3.Scale(border.transform.localScale, factor);
+            // The border is rotated flat, so world Z corresponds to local Y.
+            border.transform.localScale = Vector3.Scale(
+                border.transform.localScale,
+                new Vector3(factor.x, factor.z, 1f)
+            );
             border.transform.position = tileCenter - Vector3.Scale(pivotToCenter, factor);
             return true;
         }
