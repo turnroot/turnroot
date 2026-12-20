@@ -458,6 +458,7 @@ namespace Turnroot.Gameplay.Brain.Segments
 
             // Shift the camera by exactly the cursor's world step so it stays at the same screen position, with no smoothing.
             Vector3 step = cursorWorldPos - mapGrid.GetTerrainAdjustedWorldPosition(previousGridPos.Value);
+            step.y = 0f;
             _battleMapCamera.transform.position += step;
             _targetCameraPosition += step;
         }
