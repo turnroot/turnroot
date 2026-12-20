@@ -44,6 +44,9 @@ namespace Turnroot.UI.Components.RadialMenu
         [SerializeField]
         private float navigationRepeatDelay;
 
+        [SerializeField]
+        private bool reverseSnapsToCenter;
+
         [Header("Startup Visibility")]
         [SerializeField]
         private bool hideUntilReady = true;
@@ -77,6 +80,7 @@ namespace Turnroot.UI.Components.RadialMenu
                 joystickDeadzone = settings.RadialMenuJoystickDeadzone;
                 navigationInitialDelay = settings.RadialMenuNavigationInitialDelay;
                 navigationRepeatDelay = settings.RadialMenuNavigationRepeatDelay;
+                reverseSnapsToCenter = settings.RadialMenuReverseSnapsToCenter;
                 menuRadiusPixels = settings.RadialMenuDefaultRadiusPixels;
             }
             else
@@ -87,6 +91,7 @@ namespace Turnroot.UI.Components.RadialMenu
                 joystickDeadzone = 0.3f;
                 navigationInitialDelay = 0.4f;
                 navigationRepeatDelay = 0.2f;
+                reverseSnapsToCenter = false;
                 menuRadiusPixels = 800f;
             }
 

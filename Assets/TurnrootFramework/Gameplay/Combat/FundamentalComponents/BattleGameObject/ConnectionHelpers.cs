@@ -228,6 +228,7 @@ namespace Turnroot.Gameplay.Combat
             }
             catch (System.Exception ex)
             {
+                ex.ToString().LogError();
                 return OperationResult.Failure($"Failed to initialize context: {ex.Message}");
             }
             return OperationResult.Successful();
