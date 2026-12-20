@@ -388,10 +388,6 @@ namespace Turnroot.GameSettings
         [BoxGroup("Battle Graphics")]
         public Vector3 BattleCursorOffset = new(0f, 1f, 0.2f);
 
-        [MinValue(0), MaxValue(1)]
-        [BoxGroup("Battle Camera")]
-        public Vector2 CameraPanSafeZone = new(.25f, .25f);
-
         [Range(0.1f, 1f)]
         [BoxGroup("Battle Camera")]
         public float CameraPanSpeed = 0.6f;
