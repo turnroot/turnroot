@@ -98,6 +98,89 @@ namespace Turnroot.CharacterClass.Editor
             );
         }
 
+        [MenuItem("Tools/Turnroot/Character Classes/Validate Class Names and Visuals")]
+        public static void ValidateClassNamesAndVisualsMenu()
+        {
+            var classes = new List<CharacterClassData>();
+            foreach (var g in AssetDatabase.FindAssets("t:CharacterClassData"))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<CharacterClassData>(
+                    AssetDatabase.GUIDToAssetPath(g)
+                );
+                if (asset != null)
+                {
+                    classes.Add(asset);
+                }
+            }
+
+            if (classes.Count == 0)
+            {
+                EditorUtility.DisplayDialog(
+                    "Validate Class Names and Visuals",
+                    "No CharacterClassData assets found.",
+                    "OK"
+                );
+                return;
+            }
+
+            classes.Sort((a, b) =>
+                string.CompareOrdinal(
+                    AssetDatabase.GetAssetPath(a),
+                    AssetDatabase.GetAssetPath(b)
+                )
+            );
+
+            int renamed = 0;
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                for (int i = 0; i < classes.Count; i++)
+                {
+                    var cc = classes[i];
+                    EditorUtility.DisplayProgressBar(
+                        "Validating Classes",
+                        cc.name,
+                        (float)i / classes.Count
+                    );
+
+                    var className = cc.Identity?.ClassName?.Trim();
+                    if (!string.IsNullOrEmpty(className) && !usedNames.Add(className))
+                    {
+                        int suffix = 1;
+                        string candidate;
+                        do
+                        {
+                            candidate = $"{className} ({suffix++})";
+                        } while (usedNames.Contains(candidate));
+
+                        Undo.RecordObject(cc, "Rename duplicate class");
+                        cc.Identity.ClassName = candidate;
+                        usedNames.Add(candidate);
+                        EditorUtility.SetDirty(cc);
+                        renamed++;
+                        Debug.LogWarning(
+                            $"{cc.name}: ClassName '{className}' already exists. Renamed to '{candidate}'.",
+                            cc
+                        );
+                    }
+
+                    cc.ValidateClassVisuals();
+                }
+
+                AssetDatabase.SaveAssets();
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+
+            EditorUtility.DisplayDialog(
+                "Validate Class Names and Visuals",
+                $"Checked {classes.Count} class(es).\nRenamed duplicates: {renamed}\nSee the console for visual validation results.",
+                "OK"
+            );
+        }
+
         private static void RepairClassStats(
             CharacterClassData cc,
             IEnumerable<UnboundedStatType> classStatTypes,

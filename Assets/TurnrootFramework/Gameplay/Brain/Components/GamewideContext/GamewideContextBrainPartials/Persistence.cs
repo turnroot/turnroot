@@ -23,6 +23,7 @@ namespace Turnroot.Gameplay.Brain
                     "GamewideContextBrain: PersistentPlayerRoster.asset not found; creating runtime fallback roster".LogWarning();
                     GamewidePersistentPlayerRoster =
                         ScriptableObject.CreateInstance<PlayerTeamRoster>();
+                    GamewidePersistentPlayerRoster.Id = System.Guid.NewGuid().ToString("N");
                 }
             }
 
@@ -35,7 +36,7 @@ namespace Turnroot.Gameplay.Brain
                 if (instance != null)
                 {
                     string cacheKey = GamewidePersistentPlayerRoster.Id;
-                    _activeRosterInstances[cacheKey] = instance;
+                    _activePlayerTeamRosters[cacheKey] = instance;
                 }
             }
             else
@@ -51,7 +52,7 @@ namespace Turnroot.Gameplay.Brain
                     && freshResult.Value.Value != null
                 )
                 {
-                    _activeRosterInstances[GamewidePersistentPlayerRoster.Id] = freshResult
+                    _activePlayerTeamRosters[GamewidePersistentPlayerRoster.Id] = freshResult
                         .Value
                         .Value;
                 }
@@ -97,7 +98,7 @@ namespace Turnroot.Gameplay.Brain
                     {
                         // Cache the loaded instance
                         string cacheKey = GamewidePersistentPlayerRoster.Id;
-                        _activeRosterInstances[cacheKey] = runtimeInstanceResult.Value;
+                        _activePlayerTeamRosters[cacheKey] = runtimeInstanceResult.Value;
 
                         if (decode.Value.LastSavedBattleTurn > 1)
                         {
@@ -121,7 +122,7 @@ namespace Turnroot.Gameplay.Brain
                 if (freshInstance.Success && freshInstance.Value != null)
                 {
                     string cacheKey = GamewidePersistentPlayerRoster.Id;
-                    _activeRosterInstances[cacheKey] = freshInstance.Value;
+                    _activePlayerTeamRosters[cacheKey] = freshInstance.Value;
                 }
             }
         }

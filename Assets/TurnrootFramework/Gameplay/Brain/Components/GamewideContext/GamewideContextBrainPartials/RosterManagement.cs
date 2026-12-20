@@ -23,9 +23,9 @@ namespace Turnroot.Gameplay.Brain
                 return null;
             }
 
-            if (_activeRosterInstances.TryGetValue(roster.Id, out var existing))
+            if (_activeGenericRosters.TryGetValue(roster.Id, out var existing))
             {
-                return existing as GenericRosterInstance;
+                return existing;
             }
 
             var result = _rosterManager.InstantiateGenericRoster(roster, register);
@@ -34,7 +34,7 @@ namespace Turnroot.Gameplay.Brain
                 return null;
             }
 
-            _activeRosterInstances[roster.Id] = result.Value;
+            _activeGenericRosters[roster.Id] = result.Value;
             return result.Value;
         }
 
@@ -46,17 +46,9 @@ namespace Turnroot.Gameplay.Brain
                 return null;
             }
 
-            if (_activeRosterInstances.TryGetValue(roster.Id, out var existing))
+            if (_activePlayerTeamRosters.TryGetValue(roster.Id, out var existing))
             {
-                var existingPlayerRoster = existing as PlayerTeamRosterInstance;
-                if (existingPlayerRoster != null)
-                {
-                    return existingPlayerRoster;
-                }
-                else
-                {
-                    $"GamewideContextBrain.GetOrCreatePlayerTeamRoster: Cached instance is not PlayerTeamRosterInstance type!".LogError();
-                }
+                return existing;
             }
 
             var result = _rosterManager.InstantiatePlayerTeamRoster(roster);
@@ -73,7 +65,7 @@ namespace Turnroot.Gameplay.Brain
                 return null;
             }
 
-            _activeRosterInstances[roster.Id] = result.Value;
+            _activePlayerTeamRosters[roster.Id] = result.Value;
             return result.Value;
         }
 
@@ -110,7 +102,7 @@ namespace Turnroot.Gameplay.Brain
                 if (instantiateResult.Success && instantiateResult.Value != null)
                 {
                     result = instantiateResult.Value;
-                    _activeRosterInstances[GamewidePersistentPlayerRoster.Id] = result;
+                    _activePlayerTeamRosters[GamewidePersistentPlayerRoster.Id] = result;
                 }
             }
 

@@ -73,6 +73,9 @@ namespace Turnroot.Gameplay.Brain.Segments
         // factor multiplies the normal pan speed (1 = default, 0.5 = half speed, 2 = double speed)
         private float _panSpeedOverride = 1f;
 
+        // last grid position the battle cursor was reported at, used to detect single-tile steps
+        private Vector2Int? _lastCursorGridPos;
+
         public void MoveCameraToPosition(Vector2Int gridPosition, float panSpeedFactor = 1f)
         {
             ComputeTargetPosition(gridPosition);
@@ -340,6 +343,8 @@ namespace Turnroot.Gameplay.Brain.Segments
 
         private void HandleBattleStarted()
         {
+            _lastCursorGridPos = null;
+
             var battleObject = Brain?.battleBrain.BattleObject;
             if (battleObject == null)
             {
@@ -406,76 +411,57 @@ namespace Turnroot.Gameplay.Brain.Segments
 
         private void HandleCursorMoved(Vector2Int gridPos)
         {
-            if (mapGrid == null || UiSettings == null || _battleMapCamera == null)
+            var previousGridPos = _lastCursorGridPos;
+            _lastCursorGridPos = gridPos;
+
+            if (!_isBattleState || mapGrid == null || _battleMapCamera == null)
             {
                 return;
             }
 
-            if (_shouldMove)
+            Vector3 cursorWorldPos = mapGrid.GetTerrainAdjustedWorldPosition(gridPos);
+            Vector3 cursorVisualPos = cursorWorldPos + (UiSettings?.BattleCursorOffset ?? Vector3.zero);
+            Vector3 cursorViewportPos = _battleMapCamera.WorldToViewportPoint(cursorVisualPos);
+
+            bool offscreen =
+                cursorViewportPos.z < 0f
+                || cursorViewportPos.x < 0f
+                || cursorViewportPos.x > 1f
+                || cursorViewportPos.y < 0f
+                || cursorViewportPos.y > 1f;
+
+            float deadzone = gameplayPlayerSettings?.BattleCursorDeadzone ?? 0.25f;
+            bool inOuterQuarter =
+                cursorViewportPos.x < deadzone
+                || cursorViewportPos.x > 1f - deadzone
+                || cursorViewportPos.y < deadzone
+                || cursorViewportPos.y > 1f - deadzone;
+
+            if (!offscreen && !inOuterQuarter)
             {
-                // Get the world position of the cursor
-                Vector3 cursorWorldPos = mapGrid.GetTerrainAdjustedWorldPosition(gridPos);
-
-                // Calculate where the cursor appears on screen in viewport space (0-1)
-                Vector3 cursorViewportPos = _battleMapCamera.WorldToViewportPoint(cursorWorldPos);
-
-                float marginX = UiSettings.CameraPanSafeZone.x;
-                float marginY = UiSettings.CameraPanSafeZone.y;
-
-                Vector2 displacement = Vector2.zero;
-
-                // Check if cursor is outside safe zone and calculate how much to move camera
-                if (cursorViewportPos.x < marginX)
-                {
-                    displacement.x = cursorViewportPos.x - marginX;
-                }
-                else if (cursorViewportPos.x > (1f - marginX))
-                {
-                    displacement.x = cursorViewportPos.x - (1f - marginX);
-                }
-
-                if (cursorViewportPos.y < marginY)
-                {
-                    displacement.y = cursorViewportPos.y - marginY;
-                }
-                else if (cursorViewportPos.y > (1f - marginY))
-                {
-                    displacement.y = cursorViewportPos.y - (1f - marginY);
-                }
-
-                if (displacement != Vector2.zero)
-                {
-                    // Convert viewport displacement to world space
-                    float distanceToTerrain = Vector3.Distance(
-                        _battleMapCamera.transform.position,
-                        cursorWorldPos
-                    );
-
-                    // Get camera right and up vectors in world space
-                    Vector3 cameraRight = _battleMapCamera.transform.right;
-                    Vector3 cameraUp = _battleMapCamera.transform.up;
-
-                    // Project camera vectors onto horizontal plane
-                    cameraRight.y = 0;
-                    cameraRight.Normalize();
-                    cameraUp.y = 0;
-                    cameraUp.Normalize();
-
-                    // Scale displacement by distance and field of view
-                    float fovFactor =
-                        Mathf.Tan(_battleMapCamera.fieldOfView * 0.5f * Mathf.Deg2Rad)
-                        * distanceToTerrain;
-                    float horizontalScale = fovFactor * _battleMapCamera.aspect;
-                    float verticalScale = fovFactor;
-
-                    Vector3 worldDisplacement =
-                        (cameraRight * (displacement.x * horizontalScale))
-                        + (cameraUp * (displacement.y * verticalScale));
-
-                    _targetCameraPosition += worldDisplacement;
-                }
+                return;
             }
+
+            bool isSingleTileStep =
+                previousGridPos.HasValue
+                && Mathf.Max(
+                    Mathf.Abs(gridPos.x - previousGridPos.Value.x),
+                    Mathf.Abs(gridPos.y - previousGridPos.Value.y)
+                ) == 1;
+
+            if (!isSingleTileStep)
+            {
+                // Teleports can't be tracked one tile at a time, so recenter smoothly.
+                MoveCameraToPosition(gridPos);
+                return;
+            }
+
+            // Shift the camera by exactly the cursor's world step so it stays at the same screen position, with no smoothing.
+            Vector3 step = cursorWorldPos - mapGrid.GetTerrainAdjustedWorldPosition(previousGridPos.Value);
+            _battleMapCamera.transform.position += step;
+            _targetCameraPosition += step;
         }
         #endregion
     }
+
 }

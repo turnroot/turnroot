@@ -239,11 +239,17 @@ namespace Turnroot.Gameplay.Brain
                     return true;
                 case "battlegridsetting":
                     if (value is GameplayPlayerSettings.BattleGridDisplay battleGridDisplay)
+                    {
                         PlayerSettings.BattleGridSetting = battleGridDisplay;
+                        _brain.CentralBrain?.PublishBattleGridSettingsChanged();
+                    }
                     return true;
                 case "battlegridstyle":
                     if (value is GameplayPlayerSettings.BattleGridDisplayStyle battleGridStyle)
+                    {
                         PlayerSettings.BattleGridStyle = battleGridStyle;
+                        _brain.CentralBrain?.PublishBattleGridSettingsChanged();
+                    }
                     return true;
                 case "startunitsetting":
                     if (value is GameplayPlayerSettings.StartTurnUnit startTurnUnit)

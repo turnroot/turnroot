@@ -22,7 +22,7 @@ namespace Turnroot.Characters.CharacterClass
             "NeckThickness",
         };
 
-        private void ValidateClassVisuals()
+        public void ValidateClassVisuals()
         {
             if (Identity == null)
             {
