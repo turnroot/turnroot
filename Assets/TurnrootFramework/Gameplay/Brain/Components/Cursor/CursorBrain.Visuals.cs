@@ -17,6 +17,7 @@ namespace Turnroot.Gameplay.Brain
             }
 
             var worldPosition = _currentMap.GetTerrainAdjustedWorldPosition(position);
+            worldPosition.y = 0f;
             _cursorInstance.transform.position = worldPosition + CursorOffset;
         }
 
