@@ -14,7 +14,8 @@ namespace Turnroot.Gameplay.Brain
         private static readonly int BorderColorId = Shader.PropertyToID("_BorderColor");
 
         private readonly List<GameObject> _battleGridBorders = new();
-        private readonly MaterialPropertyBlock _battleGridBorderBlock = new();
+        // Created lazily: Unity objects can't be constructed in a MonoBehaviour field initializer.
+        private MaterialPropertyBlock _battleGridBorderBlock;
         private bool _battleGridUnitSelected;
 
         private void HandleBattleMapReadyForBorders(MapGrid mapGrid)
@@ -92,9 +93,7 @@ namespace Turnroot.Gameplay.Brain
 
         private void ApplyBattleGridVisibility()
         {
-            var setting =
-                _brain.gamewideContextBrain?.PlayerSettings?.BattleGridSetting
-                ?? GameplayPlayerSettings.BattleGridDisplay.UnitSelected;
+            var setting = _brain.gamewideContextBrain.PlayerSettings.BattleGridSetting;
             var visible = setting switch
             {
                 GameplayPlayerSettings.BattleGridDisplay.AlwaysOn => true,
@@ -118,10 +117,10 @@ namespace Turnroot.Gameplay.Brain
         /// <summary>Pushes the current BattleGridStyle into every border's shader properties.</summary>
         private void ApplyBattleGridBorderStyle()
         {
-            var style =
-                _brain.gamewideContextBrain?.PlayerSettings?.BattleGridStyle
-                ?? GameplayPlayerSettings.BattleGridDisplayStyle.Subtle;
+            var style = _brain.gamewideContextBrain.PlayerSettings.BattleGridStyle;
             var (width, alpha) = GetBattleGridBorderParams(style);
+
+            _battleGridBorderBlock ??= new MaterialPropertyBlock();
 
             _battleGridBorderBlock.SetFloat(BorderWidthId, width);
             _battleGridBorderBlock.SetColor(BorderColorId, new Color(0.75f, 0.75f, 0.75f, alpha));
