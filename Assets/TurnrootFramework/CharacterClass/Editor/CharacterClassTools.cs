@@ -5,6 +5,7 @@ using UnityEditor;
 using Turnroot.Characters.CharacterClass;
 using Turnroot.Characters.Stats;
 using System;
+using UnityEngine;
 
 namespace Turnroot.CharacterClass.Editor
 {
@@ -52,8 +53,7 @@ namespace Turnroot.CharacterClass.Editor
             int totalAdded = 0;
             int totalRemoved = 0;
 
-            var classStatTypes = Enum
-                .GetValues(typeof(UnboundedStatType))
+            var classStatTypes = Enum.GetValues(typeof(UnboundedStatType))
                 .Cast<UnboundedStatType>()
                 .Where(statType => statType != UnboundedStatType.Movement);
 
@@ -123,11 +123,12 @@ namespace Turnroot.CharacterClass.Editor
                 return;
             }
 
-            classes.Sort((a, b) =>
-                string.CompareOrdinal(
-                    AssetDatabase.GetAssetPath(a),
-                    AssetDatabase.GetAssetPath(b)
-                )
+            classes.Sort(
+                (a, b) =>
+                    string.CompareOrdinal(
+                        AssetDatabase.GetAssetPath(a),
+                        AssetDatabase.GetAssetPath(b)
+                    )
             );
 
             int renamed = 0;
