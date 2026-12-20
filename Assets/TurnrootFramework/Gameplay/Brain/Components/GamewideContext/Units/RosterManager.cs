@@ -82,6 +82,8 @@ namespace Turnroot.Gameplay.Brain
         )
         {
             var go = new GameObject($"RosterInstance - {roster.name}");
+            // Parent to the Brain so the instance lives in the persistent Brain scene, not the scene that happened to be active.
+            go.transform.SetParent(_brain.transform, false);
             var instance = go.AddComponent<GenericRosterInstance>();
             instance.roster = roster;
             instance.InitializeRuntimePlacementsFromTemplate();
@@ -131,11 +133,16 @@ namespace Turnroot.Gameplay.Brain
                 }
             }
             var go = new GameObject($"PlayerTeamRosterInstance - {roster.name}");
+            go.transform.SetParent(_brain.transform, false);
             var instance = go.AddComponent<PlayerTeamRosterInstance>();
             instance.roster = roster;
             instance.InitializeRuntimePlacementsFromTemplate();
 
-            _persistentPlayerRoster = instance;
+            // Never replace a live persistent roster that belongs to a different template.
+            if (_persistentPlayerRoster == null)
+            {
+                _persistentPlayerRoster = instance;
+            }
 
             var populateResult = PopulatePlayerTeamRoster(instance, roster);
             if (!populateResult.Success)

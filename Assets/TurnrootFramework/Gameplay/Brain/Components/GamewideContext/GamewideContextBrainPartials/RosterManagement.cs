@@ -23,7 +23,7 @@ namespace Turnroot.Gameplay.Brain
                 return null;
             }
 
-            if (_activeGenericRosters.TryGetValue(roster.Id, out var existing))
+            if (_activeGenericRosters.TryGetValue(roster.Id, out var existing) && existing != null)
             {
                 return existing;
             }
@@ -46,7 +46,8 @@ namespace Turnroot.Gameplay.Brain
                 return null;
             }
 
-            if (_activePlayerTeamRosters.TryGetValue(roster.Id, out var existing))
+            // Destroyed Unity objects compare equal to null, so stale entries from an unloaded scene are skipped.
+            if (_activePlayerTeamRosters.TryGetValue(roster.Id, out var existing) && existing != null)
             {
                 return existing;
             }
