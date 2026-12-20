@@ -6,8 +6,9 @@ namespace Turnroot.UI.Components.RadialMenu
 {
     /// <summary>
     /// Navigation and selection logic for the radial menu.
-    /// Gamepad: point the stick at an item; release to return to center.
-    /// Keyboard/D-pad: step through items; press the opposite direction to jump to center.
+    /// Gamepad: point the stick at an item; releasing returns to center only if reverseSnapsToCenter is enabled.
+    /// Keyboard/D-pad: step through items. If reverseSnapsToCenter is enabled, quickly pressing the
+    /// opposite direction jumps to center; otherwise the center is included in the step cycle.
     /// </summary>
     public partial class RadialMenu
     {
@@ -56,7 +57,7 @@ namespace Turnroot.UI.Components.RadialMenu
         {
             if (input.magnitude <= joystickDeadzone)
             {
-                if (centerItem != null && !_centerSelected)
+                if (reverseSnapsToCenter && centerItem != null && !_centerSelected)
                 {
                     SelectItemByIndex(0, true);
                 }
@@ -107,7 +108,8 @@ namespace Turnroot.UI.Components.RadialMenu
         private void Step(Vector2 direction)
         {
             bool reversed =
-                centerItem != null
+                reverseSnapsToCenter
+                && centerItem != null
                 && Time.time - _lastStepTime <= ReversalWindow
                 && direction == -_lastStepDirection;
 
@@ -120,20 +122,24 @@ namespace Turnroot.UI.Components.RadialMenu
                 return;
             }
 
-            if (_centerSelected)
+            if (_centerSelected && reverseSnapsToCenter)
             {
                 float angle = Mathf.Atan2(direction.x, direction.y) * Mathf.Rad2Deg;
                 SelectItemByIndex(GetItemIndexAtAngle(angle), false);
                 return;
             }
 
-            if (menuItems.Count == 0)
+            bool includeCenter = !reverseSnapsToCenter && centerItem != null;
+            int total = menuItems.Count + (includeCenter ? 1 : 0);
+            if (total == 0)
             {
                 return;
             }
 
+            int current = _centerSelected ? menuItems.Count : _selectedIndex;
             int delta = (direction == Vector2.right || direction == Vector2.down) ? 1 : -1;
-            SelectItemByIndex((_selectedIndex + delta + menuItems.Count) % menuItems.Count, false);
+            int next = (current + delta + total) % total;
+            SelectItemByIndex(next, next == menuItems.Count);
         }
 
         private int GetItemIndexAtAngle(float targetAngle)

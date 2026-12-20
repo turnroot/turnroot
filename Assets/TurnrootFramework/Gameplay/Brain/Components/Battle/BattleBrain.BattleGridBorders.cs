@@ -21,7 +21,7 @@ namespace Turnroot.Gameplay.Brain
         {
             ClearBattleGridBorders();
 
-            var prefab = GamewideUiSettings.Instance.BattleGridBorderPrefab;
+            var prefab = GamewideUiSettings.Instance?.BattleGridBorderPrefab;
             if (prefab == null)
             {
                 "BattleBrain: BattleGridBorderPrefab is not set in GamewideUiSettings".LogWarning();
