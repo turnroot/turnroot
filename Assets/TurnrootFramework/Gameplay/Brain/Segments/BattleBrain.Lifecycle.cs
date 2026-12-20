@@ -177,6 +177,7 @@ namespace Turnroot.Gameplay.Brain
         {
             $"BattleBrain: Handling ExitBattle event with type: {exitType}".LogInfo();
             BattleObject?.Context?.AIHelper?.Cleanup();
+            ClearBattleGridBorders();
             if (exitType != BattleExitType.Bookmark)
             {
                 _brain.Commands?.Clear();

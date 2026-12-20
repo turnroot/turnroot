@@ -48,7 +48,7 @@ namespace Turnroot.Gameplay.PlayerSettings
         public enum BattleGridDisplayStyle
         {
             Subtle,
-            Colorful,
+            Bold,
             Intense,
         }
 
@@ -98,6 +98,8 @@ namespace Turnroot.Gameplay.PlayerSettings
         public bool DisableTacticalLens = false;
         public BattleGridDisplay BattleGridSetting = BattleGridDisplay.AlwaysOn;
         public BattleGridDisplayStyle BattleGridStyle = BattleGridDisplayStyle.Subtle;
+
+        public float BattleCursorDeadzone = .25f;
 
         public float Brightness = 0.0f;
         public float Contrast = 0.0f;

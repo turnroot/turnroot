@@ -30,6 +30,9 @@ namespace Turnroot.Gameplay.Brain
             _brain.Subscribe<ItemUsedEvent>(HandleItemUsedForHpGauge);
             _brain.OnUnitTurnStarted += HandleUnitTurnStartedForHpGauge;
             _brain.OnCombatEnded += HandleCombatEndedForHpGauge;
+            _brain.OnBattleMapReady += HandleBattleMapReadyForBorders;
+            _brain.OnBattleGridSettingsChanged += HandleBattleGridSettingsChanged;
+            _brain.OnPlayerUnitTurnStateChanged += HandleBattleGridPlayerTurnStateChanged;
         }
 
         protected override void UnsubscribeFromBrainEvents()
@@ -54,6 +57,9 @@ namespace Turnroot.Gameplay.Brain
             _brain.Unsubscribe<ItemUsedEvent>(HandleItemUsedForHpGauge);
             _brain.OnUnitTurnStarted -= HandleUnitTurnStartedForHpGauge;
             _brain.OnCombatEnded -= HandleCombatEndedForHpGauge;
+            _brain.OnBattleMapReady -= HandleBattleMapReadyForBorders;
+            _brain.OnBattleGridSettingsChanged -= HandleBattleGridSettingsChanged;
+            _brain.OnPlayerUnitTurnStateChanged -= HandleBattleGridPlayerTurnStateChanged;
         }
 
         #region Event Handlers

@@ -31,7 +31,8 @@ namespace Turnroot.Gameplay.Brain
         #endregion
 
         #region State
-        private readonly Dictionary<string, object> _activeRosterInstances = new();
+        private readonly Dictionary<string, GenericRosterInstance> _activeGenericRosters = new();
+        private readonly Dictionary<string, PlayerTeamRosterInstance> _activePlayerTeamRosters = new();
 
         [HideInInspector]
         public PlayerTeamRoster GamewidePersistentPlayerRoster { get; set; }

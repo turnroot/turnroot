@@ -410,5 +410,9 @@ namespace Turnroot.GameSettings
         public float HpGaugeOverlayScale = 1.5f;
         public GameObject HpGaugeOverlayPrefab;
         public Vector3 HpGaugeOverlayOffset = new(0f, 2f, 0f);
+
+        [Header("Battle Grid")]
+        [Tooltip("Flat quad with the Turnroot/BattleGridBorder material. Instanced once per battle grid point.")]
+        public GameObject BattleGridBorderPrefab;
     }
 }

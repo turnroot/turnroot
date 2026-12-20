@@ -25,12 +25,6 @@ namespace Turnroot.Characters.CharacterClass
             ValidatePromotionPaths();
 #if UNITY_EDITOR
             ForceInspectorRefresh();
-            EnsureUniqueClassName();
-#endif
-
-            // Validate class visuals (mesh/prefab contain required blendshapes)
-#if UNITY_EDITOR
-            ValidateClassVisuals();
 #endif
         }
 
@@ -193,75 +187,5 @@ namespace Turnroot.Characters.CharacterClass
         }
 #endif
 
-#if UNITY_EDITOR
-        private void EnsureUniqueClassName()
-        {
-            if (string.IsNullOrWhiteSpace(Identity?.ClassName))
-            {
-                return;
-            }
-
-            var original = Identity.ClassName.Trim();
-
-            // Search project for other CharacterClassData assets
-            var guids = AssetDatabase.FindAssets("t:CharacterClassData");
-            foreach (var g in guids)
-            {
-                var path = AssetDatabase.GUIDToAssetPath(g);
-                var other = AssetDatabase.LoadAssetAtPath<CharacterClassData>(path);
-                if (other == null || other == this)
-                {
-                    continue;
-                }
-
-                var otherName = other.Identity.ClassName;
-                if (string.IsNullOrWhiteSpace(otherName))
-                {
-                    continue;
-                }
-
-                if (string.Equals(otherName.Trim(), original, StringComparison.OrdinalIgnoreCase))
-                {
-                    // Found a conflict. Find a unique candidate by appending an incrementing suffix.
-                    int suffix = 1;
-                    string candidate;
-                    bool exists;
-                    do
-                    {
-                        candidate = $"{original} ({suffix})";
-                        exists = false;
-                        foreach (var gg in guids)
-                        {
-                            var p = AssetDatabase.GUIDToAssetPath(gg);
-                            var o = AssetDatabase.LoadAssetAtPath<CharacterClassData>(p);
-                            if (o == null)
-                            {
-                                continue;
-                            }
-
-                            var n = o.Identity.ClassName;
-                            if (
-                                string.Equals(
-                                    n?.Trim(),
-                                    candidate,
-                                    StringComparison.OrdinalIgnoreCase
-                                )
-                            )
-                            {
-                                exists = true;
-                                break;
-                            }
-                        }
-                        suffix++;
-                    } while (exists);
-
-                    Identity.ClassName = candidate;
-                    EditorUtility.SetDirty(this);
-                    $"{name}: ClassName '{original}' already exists. Renamed to '{candidate}' to ensure uniqueness.".LogWarning();
-                    return;
-                }
-            }
-        }
-#endif
     }
 }

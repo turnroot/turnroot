@@ -29,6 +29,10 @@ namespace Turnroot.Gameplay.Brain
 
         public void PublishGraphicsQualityChanged() => OnGraphicsQualityChanged?.Invoke();
 
+        public event Action OnBattleGridSettingsChanged;
+
+        public void PublishBattleGridSettingsChanged() => OnBattleGridSettingsChanged?.Invoke();
+
         // Save File Management Events
         public event Action<string> OnUpdateSaveFileName;
         public event Action<int> OnUpdateSaveFileProgress;

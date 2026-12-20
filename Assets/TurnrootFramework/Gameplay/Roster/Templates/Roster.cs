@@ -100,6 +100,7 @@ namespace Turnroot.Characters
 #endif
             }
         }
+
 #else
         private void OnEnable()
         {

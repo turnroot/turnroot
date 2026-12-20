@@ -16,6 +16,7 @@ namespace Turnroot.Gameplay.Brain.Segments
         private Vector3 _targetCameraPosition;
         private Vector3 _currentVelocity;
         private bool _shouldMove;
+        private bool _isBattleState;
         private MapGrid mapGrid;
         private GamewideUiSettings UiSettings => Brain?.uiBrain.uiSettings;
         private GameplayPlayerSettings gameplayPlayerSettings => GameplayPlayerSettings.Instance;
@@ -70,8 +71,11 @@ namespace Turnroot.Gameplay.Brain.Segments
             return OperationResult.Successful();
         }
 
-        private void HandleStateChanged(BrainState newState) =>
-            _shouldMove = newState?.Name == BrainStateNames.Battle;
+        private void HandleStateChanged(BrainState newState)
+        {
+            _isBattleState = newState?.Name == BrainStateNames.Battle;
+            _shouldMove = _isBattleState;
+        }
 
         private void Update()
         {
