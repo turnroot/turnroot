@@ -420,7 +420,8 @@ namespace Turnroot.Gameplay.Brain.Segments
             }
 
             Vector3 cursorWorldPos = mapGrid.GetTerrainAdjustedWorldPosition(gridPos);
-            Vector3 cursorVisualPos = cursorWorldPos + (UiSettings?.BattleCursorOffset ?? Vector3.zero);
+            Vector3 cursorFlatPos = new Vector3(cursorWorldPos.x, 0f, cursorWorldPos.z);
+            Vector3 cursorVisualPos = cursorFlatPos + (UiSettings?.BattleCursorOffset ?? Vector3.zero);
             Vector3 cursorViewportPos = _battleMapCamera.WorldToViewportPoint(cursorVisualPos);
 
             bool offscreen =
