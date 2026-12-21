@@ -1274,9 +1274,8 @@ namespace Turnroot.Conversations
 
             var img = go.GetComponent<Image>();
             var label = go.GetComponentInChildren<TextMeshProUGUI>(true);
-            var choice = go.GetComponent<UiChoice>();
-
-            if (choice == null)
+            
+            if (!go.TryGetComponent<UiChoice>(out var choice))
             {
                 $"ConversationController: choice prefab '{go.name}' is missing a UiChoice component. Destroying instance.".LogError(
                     "ConversationController"
