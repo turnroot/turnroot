@@ -371,6 +371,7 @@ namespace Turnroot.Characters.Editor
             DrawAutoPropertyField("HeadAndHandsPrefab");
             DrawAutoPropertyField("HairPrefab");
             DrawAutoPropertyField("NonBattleOutfitPrefab");
+            DrawAutoPropertyField("HeightCm");
             if (GameSettings.GameplayGeneralSettings.Instance?.ProceduralHairSimulation == true)
             {
                 DrawAutoPropertyField("ProceduralBoneChains");

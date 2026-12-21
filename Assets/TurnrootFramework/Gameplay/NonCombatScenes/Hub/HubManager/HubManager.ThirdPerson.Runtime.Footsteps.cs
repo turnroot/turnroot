@@ -204,12 +204,15 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
 
         private void SetWalkingState(bool walking)
         {
-            if (_isWalking == walking)
+            // Run only applies while walking, and the avatar runs while the run toggle is on.
+            bool running = walking && isRunning;
+            if (_isWalking == walking && _isRunningState == running)
             {
                 return;
             }
 
             _isWalking = walking;
+            _isRunningState = running;
 
             if (_avatarAnimator == null)
             {
@@ -222,13 +225,17 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
                 return;
             }
 
-            if (walking)
+            if (!walking)
             {
-                appearanceBrain.BlendToWalkAnimation(_avatarAnimator);
+                appearanceBrain.BlendToIdleAnimation(_avatarAnimator);
+            }
+            else if (running)
+            {
+                appearanceBrain.BlendToRunAnimation(_avatarAnimator);
             }
             else
             {
-                appearanceBrain.BlendToIdleAnimation(_avatarAnimator);
+                appearanceBrain.BlendToWalkAnimation(_avatarAnimator);
             }
         }
 

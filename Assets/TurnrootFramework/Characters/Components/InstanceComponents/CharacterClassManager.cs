@@ -17,9 +17,6 @@ namespace Turnroot.Characters
         [NonSerialized]
         public List<ObjectItemInstance> RangeWeaponsCache = new();
 
-        [NonSerialized]
-        public Dictionary<string, Material> classNameToOutfitMaterials = new();
-
         #region Battle Helpers
 
         public ObjectItemInstance GetEquippedWeapon()

@@ -150,6 +150,11 @@ namespace Turnroot.Gameplay.Brain
             }
 
             BlendToWalkAnimation(animator);
+            // A mounted rider has its own driver. Blending it plays the riding walk while the mount moves.
+            if (modelToMove != unitModel)
+            {
+                BlendToWalkAnimation(unitModel.GetComponent<Animator>());
+            }
             yield return new WaitForSeconds(ANIMATION_BLEND_DURATION);
 
             var spline = CreateSplineFromMapGridCoordinates(path);
@@ -246,6 +251,10 @@ namespace Turnroot.Gameplay.Brain
             if (animator != null)
             {
                 BlendToIdleAnimation(animator);
+                if (modelToMove != unitModel)
+                {
+                    BlendToIdleAnimation(unitModel.GetComponent<Animator>());
+                }
                 yield return new WaitForSeconds(ANIMATION_BLEND_DURATION);
             }
 

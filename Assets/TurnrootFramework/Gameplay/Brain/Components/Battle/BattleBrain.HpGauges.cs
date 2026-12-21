@@ -46,9 +46,11 @@ namespace Turnroot.Gameplay.Brain
                 Destroy(gaugeObject);
                 return;
             }
+            // Tall units have their heads higher, so the gauge offset grows with the model's height.
+            var heightScale = evt.Model.GetComponent<UnitModelParts>()?.HeightScale ?? 1f;
             gauge.Attach(
                 evt.Model.transform,
-                uiSettings.HpGaugeOverlayOffset,
+                uiSettings.HpGaugeOverlayOffset * heightScale,
                 evt.Unit.CharacterTemplate.Which,
                 uiSettings.ModelsScale * uiSettings.HpGaugeOverlayScale
             );

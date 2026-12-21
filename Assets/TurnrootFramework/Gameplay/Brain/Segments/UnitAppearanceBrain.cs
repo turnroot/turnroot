@@ -33,6 +33,7 @@ namespace Turnroot.Gameplay.Brain
             Brain.OnSwapLogicCompleted += HandleSwapLogicCompleted;
             Brain.OnItemEquipped += HandleItemEquipped;
             Brain.OnItemUnequipped += HandleItemUnequipped;
+            Brain.OnCharacterClassChanged += HandleCharacterClassChanged;
 
             // Subscribe to unit spawn events so visuals are created reactively when the authoritative
             // spawn (SpawnCommand) publishes a UnitSpawnedEvent.
@@ -59,6 +60,7 @@ namespace Turnroot.Gameplay.Brain
                 Brain.OnSwapLogicCompleted -= HandleSwapLogicCompleted;
                 Brain.OnItemEquipped -= HandleItemEquipped;
                 Brain.OnItemUnequipped -= HandleItemUnequipped;
+                Brain.OnCharacterClassChanged -= HandleCharacterClassChanged;
                 Brain.Unsubscribe<UnitSpawnedEvent>(HandleUnitSpawnedEvent);
                 Brain.Unsubscribe<ModelSwappedEvent>(HandleModelSwappedEvent);
                 Brain.OnBattleUnitMounts -= HandleBattleUnitMounts;

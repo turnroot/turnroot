@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Turnroot.Gameplay.Brain;
 using Turnroot.Utilities;
 using UnityEngine;
 #if UNITY_EDITOR
@@ -150,10 +151,43 @@ namespace Turnroot.Characters.CharacterClass
                 }
             }
 
+            ValidateOutfitParts(prefab, $"ClassModelPrefab '{prefab.name}'");
+
             if (!PrefabHasClassTextures(prefab))
             {
                 $"{name}: ClassModelPrefab '{prefab.name}' contains no materials exposing class texture properties (_Base/_MSE/_Tint_Mask). Class textures will not be applied at runtime.".LogWarning();
                 EditorUtility.SetDirty(this);
+            }
+        }
+
+        private static void ValidateOutfitParts(GameObject prefab, string source)
+        {
+            int bodies = 0;
+            foreach (var part in prefab.GetComponentsInChildren<UnitOutfitPart>(true))
+            {
+                if (part.Part == OutfitPart.Body)
+                {
+                    bodies++;
+                }
+            }
+
+            if (bodies != 1)
+            {
+                $"{source} needs exactly one mesh tagged Body (UnitOutfitPart). It has {bodies}.".LogError();
+            }
+
+            int untagged = 0;
+            foreach (var renderer in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!renderer.TryGetComponent<UnitOutfitPart>(out _))
+                {
+                    untagged++;
+                }
+            }
+
+            if (untagged > 0)
+            {
+                $"{source} has {untagged} mesh(es) without UnitOutfitPart. Tag each one as Body or Hat.".LogError();
             }
         }
 
@@ -235,6 +269,8 @@ namespace Turnroot.Characters.CharacterClass
                     );
                     EditorUtility.SetDirty(this);
                 }
+
+                ValidateOutfitParts(prefab, $"PronounClassModelPrefabs '{entry.pronounKey}' -> '{prefab.name}'");
 
                 if (PrefabContainsHairRenderer(prefab))
                 {

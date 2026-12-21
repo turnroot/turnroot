@@ -57,11 +57,18 @@ namespace Turnroot.Gameplay.Brain
                 unitModel.transform.position,
                 unitModel.transform.rotation
             );
-            mountInstance.transform.localScale = unitModel.transform.localScale;
+            // The mount takes the rider's base scale. The rider keeps only its height ratio on top,
+            // so the scale is not applied twice.
+            var riderParts = unitModel.GetComponent<UnitModelParts>();
+            var baseScale = riderParts != null ? riderParts.BaseScale : unitModel.transform.localScale;
+            var heightScale = riderParts != null ? riderParts.HeightScale : 1f;
+            mountInstance.transform.localScale = baseScale;
 
             // Set up animator - use MountAnimator if provided
             var animator =
                 mountInstance.GetComponent<Animator>() ?? mountInstance.AddComponent<Animator>();
+            // The spline owns the mount's position, so its clips must not move it.
+            animator.applyRootMotion = false;
 
             // Assign mount-specific animator controller if configured.
             if (classData.Identity.MountAnimator != null)
@@ -76,11 +83,9 @@ namespace Turnroot.Gameplay.Brain
                 );
             }
 
-            // Set up walk animation for the mount
-            SetupWalkAnimation(mountInstance, unit);
-
             // Make unit a child of the mount with offset
             unitModel.transform.SetParent(mountInstance.transform, false);
+            unitModel.transform.localScale = Vector3.one * heightScale;
             unitModel.transform.SetLocalPositionAndRotation(
                 classData.Identity.MountOffset,
                 Quaternion.identity
@@ -90,6 +95,7 @@ namespace Turnroot.Gameplay.Brain
             unit.CurrentMountModel = mountInstance;
             unit.IsMounted = true;
             HandleMountStateChanged(unit);
+            ApplyAnimationClips(unit, unitModel);
 
             return OperationResult.Successful();
         }
@@ -170,11 +176,13 @@ namespace Turnroot.Gameplay.Brain
             var originalParent = mountModel.transform.parent;
 
             // Re-parent unit back to original parent
-            actualUnitModel.transform.SetParent(originalParent, false);
+            // Keep the world scale when re-parenting, so the rider returns to its unmounted size.
+            actualUnitModel.transform.SetParent(originalParent, true);
             actualUnitModel.transform.position = worldPosition;
             actualUnitModel.transform.rotation = worldRotation;
 
             ClearMountFromUnit(unit);
+            ApplyAnimationClips(unit, actualUnitModel);
 
             return OperationResult.Successful();
         }

@@ -1,4 +1,6 @@
 using Turnroot.Characters;
+using Turnroot.GameSettings;
+using Turnroot.Gameplay.Objects.Components;
 using Turnroot.Utilities;
 using UnityEngine;
 
@@ -9,26 +11,34 @@ namespace Turnroot.Gameplay.Brain
     /// </summary>
     public partial class UnitAppearanceBrain
     {
-        private const string WeaponBoneName = "hand.r";
-        private const string ShieldBoneName = "forearm.r";
-
         /// <summary>
-        /// Finds a named bone Transform anywhere in the model hierarchy.
+        /// Resolves a Humanoid bone through the model's avatar, so attachments don't depend on bone names.
+        /// Returns null when the model has no Humanoid avatar.
         /// </summary>
-        private static Transform FindBone(GameObject model, string boneName)
+        private static Transform GetHumanBone(GameObject model, HumanBodyBones bone)
         {
-            foreach (var t in model.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name == boneName)
-                {
-                    return t;
-                }
-            }
-            return null;
+            var animator = model.GetComponent<Animator>();
+            return animator != null && animator.avatar != null && animator.avatar.isHuman
+                ? animator.GetBoneTransform(bone)
+                : null;
         }
 
         /// <summary>
-        /// Spawns and attaches the equipped weapon as a child of the right hand bone (hand.r).
+        /// The arm the shield is worn on. It comes from the equipped weapon type, or the global default when no weapon is equipped.
+        /// </summary>
+        private static BodySide ResolveShieldArm(CharacterInstance unit)
+        {
+            var weaponType = unit.GetEquippedWeapon()?.Template?.WeaponType;
+            if (weaponType != null)
+            {
+                return weaponType.ShieldArm;
+            }
+
+            return GameplayGeneralSettings.Instance?.ShieldOnlyArm ?? BodySide.Left;
+        }
+
+        /// <summary>
+        /// Spawns and attaches the equipped weapon as a child of the right hand bone.
         /// All local transforms are zeroed so the weapon follows the bone directly.
         /// </summary>
         public OperationResult AttachWeaponToUnit(CharacterInstance unit, GameObject model)
@@ -56,12 +66,16 @@ namespace Turnroot.Gameplay.Brain
                 return OperationResult.Successful();
             }
 
-            var handBone = FindBone(model, WeaponBoneName);
+            var weaponHand = equippedWeapon.Template.WeaponType?.WeaponHand ?? BodySide.Right;
+            var handBone = GetHumanBone(
+                model,
+                weaponHand == BodySide.Left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand
+            );
             var parent = handBone != null ? handBone : model.transform;
             if (handBone == null)
             {
                 LogWarning(
-                    $"AttachWeaponToUnit: '{WeaponBoneName}' bone not found on {unit.CharacterTemplate?.DisplayName}; attaching to model root."
+                    $"AttachWeaponToUnit: no Humanoid {weaponHand} hand bone on {unit.CharacterTemplate?.DisplayName}; attaching to model root."
                 );
             }
 
@@ -88,7 +102,7 @@ namespace Turnroot.Gameplay.Brain
         }
 
         /// <summary>
-        /// Spawns and attaches the equipped shield as a child of the right forearm bone (forearm.r).
+        /// Spawns and attaches the equipped shield as a child of the right lower arm bone.
         /// All local transforms are zeroed so the shield follows the bone directly.
         /// </summary>
         public OperationResult AttachShieldToUnit(CharacterInstance unit, GameObject model)
@@ -116,12 +130,16 @@ namespace Turnroot.Gameplay.Brain
                 return OperationResult.Successful();
             }
 
-            var forearmBone = FindBone(model, ShieldBoneName);
+            var shieldArm = ResolveShieldArm(unit);
+            var forearmBone = GetHumanBone(
+                model,
+                shieldArm == BodySide.Left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm
+            );
             var parent = forearmBone != null ? forearmBone : model.transform;
             if (forearmBone == null)
             {
                 LogWarning(
-                    $"AttachShieldToUnit: '{ShieldBoneName}' bone not found on {unit.CharacterTemplate?.DisplayName}; attaching to model root."
+                    $"AttachShieldToUnit: no Humanoid {shieldArm} lower-arm bone on {unit.CharacterTemplate?.DisplayName}; attaching to model root."
                 );
             }
 
@@ -174,7 +192,14 @@ namespace Turnroot.Gameplay.Brain
             }
 
             var model = GetModelForUnit(unit.Id);
-            return model == null ? OperationResult.Successful() : AttachWeaponToUnit(unit, model);
+            if (model == null)
+            {
+                return OperationResult.Successful();
+            }
+
+            var result = AttachWeaponToUnit(unit, model);
+            ApplyAnimationClips(unit, model);
+            return result;
         }
 
         public OperationResult UpdateUnitShield(CharacterInstance unit)

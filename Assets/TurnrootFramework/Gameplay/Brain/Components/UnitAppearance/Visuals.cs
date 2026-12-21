@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using Turnroot.Characters;
 using Turnroot.Characters.CharacterClass;
@@ -8,176 +8,122 @@ using UnityEngine;
 namespace Turnroot.Gameplay.Brain
 {
     /// <summary>
-    /// Handles unit visual configuration including materials, colors, textures, and blendshapes.
+    /// Applies unit visuals to a built model: class outfit materials and colors, unique blendshapes,
+    /// and idle/walk clips. Also refreshes the outfit when the unit's class changes.
     /// </summary>
     public partial class UnitAppearanceBrain
     {
-        /// <summary>
-        /// Applies visual configuration to a model.
-        /// Only called once during initial model creation.
-        /// </summary>
+        private void HandleCharacterClassChanged(CharacterInstance character)
+        {
+            var model = character == null ? null : GetModelForUnit(character.Id);
+            if (model != null)
+            {
+                RefreshClassVisuals(character, model);
+            }
+        }
+
         private void ApplyVisuals(CharacterInstance unit, GameObject model)
         {
-            var renderer = model.GetComponentInChildren<SkinnedMeshRenderer>();
-
-            if (renderer != null)
-            {
-                unit.SetRenderer(renderer);
-
-                ApplyMaterials(unit);
-
-                if (unit.CharacterTemplate.IsUnique) // generic units don't have blendshapes
-                {
-                    SetBlendshapes(unit);
-                }
-            }
-
-            SetupWalkAnimation(model, unit);
-        }
-
-        private void ApplyMaterials(CharacterInstance unit) => GetUnitOutfitMaterial(unit);
-
-        public Material GetUnitOutfitMaterial(CharacterInstance unit)
-        {
-            // Do not create or apply class outfit material for non-battle models
-
-            if (!unit.UseBattleModel)
-            {
-                return null;
-            }
-
-            var classInst = unit.GetCurrentClass();
-
-            // Respect class HasOutfit flag
-            if (classInst?.ClassData == null || !classInst.ClassData.HasOutfit)
-            {
-                return null;
-            }
-
-            // Ensure the runtime class instance is initialized with the class renderer
-            // so GetOrCreateMaterial can clone the class prefab's material (correct shader).
-            InitializeClassVisuals(classInst, unit);
-
-            var material = GetOrCreateMaterial(unit, classInst);
-
-            // Apply the class outfit material to all outfit renderers (includes hat renderers)
-            var outfitRenderers = GetOutfitRenderers(unit, classInst).ToArray();
-            if (outfitRenderers == null || outfitRenderers.Length == 0)
-            {
-                LogWarning(
-                    "GetUnitOutfitMaterial: no outfit renderers found; skipping material application"
-                );
-                return null;
-            }
-
-            ApplyMaterialToRenderers(outfitRenderers, material);
-
-            // class visuals were initialized above
-            ApplyColorSettings(material, unit);
-
-            ApplyClassTextures(material, classInst);
-
-            return material;
-        }
-
-        private void InitializeClassVisuals(
-            CharacterClassDataInstance classInst,
-            CharacterInstance unit
-        )
-        {
-            if (classInst == null)
+            var parts = model.GetComponent<UnitModelParts>();
+            if (parts == null)
             {
                 return;
             }
 
-            var renderer = classInst.MeshRenderer ?? unit.Renderer;
+            ApplyOutfitMaterials(unit, parts);
 
-            if (renderer != null)
+            // Generic units don't have blendshapes.
+            if (unit.CharacterTemplate.IsUnique)
             {
-                classInst.InitializeWithRenderer(renderer);
+                ApplyBlendshapes(unit, parts);
             }
+
+            ApplyAnimationClips(unit, model);
         }
 
-        private Material GetOrCreateMaterial(
-            CharacterInstance unit,
-            CharacterClassDataInstance classInst
-        )
+        /// <summary>
+        /// Rebuilds the battle outfit after a class change and reapplies visuals. Non-battle outfits
+        /// don't depend on class, so for those only the clips are refreshed.
+        /// </summary>
+        private void RefreshClassVisuals(CharacterInstance unit, GameObject model)
         {
-            var className = classInst?.ClassData?.GetClassName() ?? string.Empty;
-
-            if (unit.classNameToOutfitMaterials.TryGetValue(className, out var existing))
+            var parts = model.GetComponent<UnitModelParts>();
+            if (parts == null)
             {
-                return existing;
+                return;
             }
 
-            // Prefer cloning the class prefab's non-hair material so the variant uses the same shader as the prefab.
-            Material baseMat = null;
-            var renderer = classInst?.MeshRenderer;
-            if (renderer != null)
+            if (parts.UseBattleOutfit)
             {
-                var shared = renderer.sharedMaterials ?? new Material[0];
-                if (shared.Length > 0)
+                if (parts.Outfit != null)
                 {
-                    foreach (var m in shared)
-                    {
-                        if (m != null)
-                        {
-                            baseMat = m;
-                            break;
-                        }
-                    }
+                    Destroy(parts.Outfit);
+                }
+
+                parts.ReleaseOutfitClones();
+                parts.Outfit = CreateOutfitMesh(unit, model, battleOutfit: true, out bool isClassOutfit);
+                parts.OutfitIsClass = isClassOutfit;
+                AdoptIntoRig(parts.Outfit, model, parts.Armature);
+
+                var body = parts.GetBodyRenderer() ?? parts.GetHeadRenderer();
+                if (body != null)
+                {
+                    unit.SetRenderer(body);
                 }
             }
 
-            var material =
-                baseMat != null
-                    ? new Material(baseMat)
-                    {
-                        name = $"{unit.CharacterTemplate.DisplayName}_{className}_Outfit",
-                    }
-                    : new Material(_settings.UnitOutfitMaterialTemplate)
-                    {
-                        name = $"{unit.CharacterTemplate.DisplayName}_{className}_OutfitMaterial",
-                    };
-            unit.classNameToOutfitMaterials[className] = material;
-
-            return material;
+            ApplyVisuals(unit, model);
         }
 
-        private void ApplyMaterialToRenderers(SkinnedMeshRenderer[] renderers, Material material)
+        /// <summary>
+        /// Tints the class outfit. Each outfit material is cloned for this model and given the unit's
+        /// colors and the class textures, so a hat or other extra slot keeps its own material.
+        /// Non-battle and fallback outfits keep their authored materials.
+        /// </summary>
+        private void ApplyOutfitMaterials(CharacterInstance unit, UnitModelParts parts)
         {
-            foreach (var r in renderers)
+            var classInst = unit.GetCurrentClass();
+            if (!parts.UseBattleOutfit || !parts.OutfitIsClass || classInst?.ClassData == null)
             {
-                if (r == null)
+                return;
+            }
+
+            var body = parts.GetBodyRenderer();
+            if (body != null)
+            {
+                classInst.InitializeWithRenderer(body);
+            }
+
+            var cloneName = $"{unit.CharacterTemplate.DisplayName}_{classInst.ClassData.GetClassName()}_Outfit";
+
+            foreach (var renderer in parts.OutfitRenderers)
+            {
+                var sharedMaterials = renderer.sharedMaterials;
+                var tinted = new Material[sharedMaterials.Length];
+
+                for (int i = 0; i < sharedMaterials.Length; i++)
                 {
-                    continue;
+                    var source = sharedMaterials[i] ?? _settings?.UnitOutfitMaterialTemplate;
+                    if (source == null)
+                    {
+                        continue;
+                    }
+
+                    var material = parts.GetOrCreateOutfitClone(source, cloneName);
+                    ApplyColorSettings(material, unit);
+                    ApplyClassTextures(material, classInst);
+                    tinted[i] = material;
                 }
 
-                // Single-slot renderer — replace the first material
-                var shared = r.sharedMaterials ?? new Material[0];
-                if (shared.Length <= 1)
-                {
-                    r.material = material;
-                    continue;
-                }
-
-                // Multi-material renderer: replace all slots with the outfit material (class prefabs must not include hair).
-                var newMats = new Material[shared.Length];
-                for (int i = 0; i < shared.Length; i++)
-                {
-                    newMats[i] = material;
-                }
-
-                r.materials = newMats;
+                renderer.sharedMaterials = tinted;
             }
         }
 
         public static void ApplyColorSettings(Material material, CharacterInstance unit) =>
             ApplyColorSettings(material, unit.CharacterTemplate);
 
-        private void TintHairMaterials(CharacterInstance unit, GameObject root)
+        private void TintHairMaterials(CharacterInstance unit, GameObject hair)
         {
-            var hair = root.transform.Find("Hair");
             if (hair == null)
             {
                 return;
@@ -185,11 +131,6 @@ namespace Turnroot.Gameplay.Brain
 
             foreach (var renderer in hair.GetComponentsInChildren<Renderer>(true))
             {
-                if (renderer == null)
-                {
-                    continue;
-                }
-
                 foreach (var material in renderer.materials)
                 {
                     ApplyColorSettings(material, unit);
@@ -239,84 +180,23 @@ namespace Turnroot.Gameplay.Brain
         }
 
         /// <summary>
-        /// Returns the renderers that should receive blendshape updates.
-        /// Includes only outfit renderers, excludes head/hands and hair.
+        /// Applies the unit's unique blendshape weights to the body outfit. Runs on every model build,
+        /// so rebuilt or respawned models get the same shape as the first one.
         /// </summary>
-        private IEnumerable<SkinnedMeshRenderer> GetBlendshapeRenderers(
-            CharacterInstance unit,
-            CharacterClassDataInstance classInst
-        ) => GetOutfitRenderers(unit, classInst);
-
-        /// <summary>
-        /// Returns the renderers that should receive outfit materials.
-        /// Excludes head/hands and hair so they remain un-tinted.
-        /// </summary>
-        private IEnumerable<SkinnedMeshRenderer> GetOutfitRenderers(
-            CharacterInstance unit,
-            CharacterClassDataInstance classInst
-        )
+        private void ApplyBlendshapes(CharacterInstance unit, UnitModelParts parts)
         {
-            var list = new List<SkinnedMeshRenderer>();
-
-            if (unit?.Renderer != null)
-            {
-                var primary = unit.Renderer;
-
-                var root = primary.gameObject.transform.parent;
-
-                var searchRoot = root != null ? root.gameObject : primary.gameObject;
-
-                foreach (var r in searchRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                {
-                    var rn = r.gameObject.name ?? string.Empty;
-
-                    if (
-                        !rn.StartsWith("HeadHands")
-                        && !rn.Equals("Hair")
-                        && !rn.StartsWith("NonBattleOutfit")
-                    )
-                    {
-                        list.Add(r);
-                    }
-                }
-            }
-
-            if (classInst?.MeshRenderer != null && !list.Contains(classInst.MeshRenderer))
-            {
-                list.Add(classInst.MeshRenderer);
-            }
-
-            return list.Distinct();
-        }
-
-        private Dictionary<CharacterInstance, bool> _blendshapesApplied = new();
-
-        public OperationResult SetBlendshapes(CharacterInstance unit)
-        {
-            if (_blendshapesApplied.TryGetValue(unit, out var applied) && applied)
-            {
-                return OperationResult.Successful();
-            }
-
-            _blendshapesApplied[unit] = true;
-
             var weights = unit.CharacterTemplate.Blendshapes;
-
-            var names = weights.BlendshapeNames ?? new string[0];
-
-            var renderers = GetBlendshapeRenderers(unit, unit.GetCurrentClass()).ToArray();
+            var renderers = parts.OutfitRenderers.ToArray();
 
             if (renderers.Length == 0)
             {
-                LogWarning(
-                    $"SetBlendshapes: no outfit renderers found for {unit.CharacterTemplate.DisplayName}"
-                );
-                return OperationResult.Successful(); // Non-breaking warning
+                LogWarning($"ApplyBlendshapes: no outfit renderers found for {unit.CharacterTemplate.DisplayName}");
+                return;
             }
 
             var failedCount = 0;
 
-            foreach (var shapeName in names)
+            foreach (var shapeName in weights.BlendshapeNames ?? new string[0])
             {
                 var weight = weights.GetBlendshapeByName(shapeName);
 
@@ -329,18 +209,12 @@ namespace Turnroot.Gameplay.Brain
             if (failedCount > 0)
             {
                 LogWarning(
-                    $"SetBlendshapes: failed to apply {failedCount} blendshapes for {unit.CharacterTemplate.DisplayName}"
+                    $"ApplyBlendshapes: failed to apply {failedCount} blendshapes for {unit.CharacterTemplate.DisplayName}"
                 );
             }
-
-            return OperationResult.Successful();
         }
 
-        private bool ApplyBlendshapeToRenderers(
-            SkinnedMeshRenderer[] renderers,
-            string name,
-            float weight
-        )
+        private bool ApplyBlendshapeToRenderers(SkinnedMeshRenderer[] renderers, string name, float weight)
         {
             bool applied = false;
 
@@ -362,6 +236,18 @@ namespace Turnroot.Gameplay.Brain
             }
 
             return applied;
+        }
+
+        private void ApplyAnimationClips(CharacterInstance unit, GameObject model)
+        {
+            var driver = model.GetComponent<UnitAnimationDriver>();
+            if (driver == null)
+            {
+                return;
+            }
+
+            var inBattle = model.GetComponent<UnitModelParts>()?.UseBattleOutfit ?? true;
+            driver.ApplySet(UnitAnimationResolver.Resolve(unit, inBattle));
         }
     }
 }

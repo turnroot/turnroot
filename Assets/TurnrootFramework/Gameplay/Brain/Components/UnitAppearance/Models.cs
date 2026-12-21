@@ -1,11 +1,13 @@
-﻿using System.Linq;
+using System.Collections.Generic;
+using System.Linq;
 using Turnroot.Characters;
 using UnityEngine;
 
 namespace Turnroot.Gameplay.Brain
 {
     /// <summary>
-    /// Handles unit model creation, outfit rendering, and mesh hierarchy management.
+    /// Handles unit model creation: builds the outfit, head/hands and hair parts, binds them to one
+    /// shared skeleton, and adds the Humanoid Animator and animation driver.
     /// </summary>
     public partial class UnitAppearanceBrain
     {
@@ -16,7 +18,18 @@ namespace Turnroot.Gameplay.Brain
             return prep?.GetModelForUnit(unitId);
         }
 
-        public GameObject CreateModelForUnit(CharacterInstance unit, GameObject root = null)
+        /// <summary>
+        /// Builds a complete unit model under <paramref name="root"/> and applies its visuals.
+        /// Battle and hub units both use this path.
+        /// </summary>
+        /// <param name="battleOutfit">
+        /// True for the class battle outfit; false for the unit's non-battle outfit (used in the hub).
+        /// </param>
+        public GameObject CreateModelForUnit(
+            CharacterInstance unit,
+            GameObject root = null,
+            bool battleOutfit = true
+        )
         {
             if (root == null)
             {
@@ -28,31 +41,50 @@ namespace Turnroot.Gameplay.Brain
                 root.AddComponent<AudioSource>();
             }
 
-            var outfitRenderer = CreateOutfitMesh(unit, root);
+            var parts = root.AddComponent<UnitModelParts>();
+            parts.UseBattleOutfit = battleOutfit;
+            parts.BaseScale = root.transform.localScale;
+            parts.HeightScale = unit.CharacterTemplate.HeightScale;
+            root.transform.localScale = parts.BaseScale * parts.HeightScale;
+            parts.Outfit = CreateOutfitMesh(unit, root, battleOutfit, out bool isClassOutfit);
+            parts.OutfitIsClass = isClassOutfit;
+            parts.HeadAndHands = InstantiatePart(
+                unit.CharacterTemplate.HeadAndHandsPrefab,
+                root,
+                "HeadAndHands"
+            );
 
-            // Ensure any class/character head, hair or hat prefabs are attached before we decide
-            // whether the model already contains HeadAndHands / Hair children.
-            AttachHeadAndHair(unit, root);
+            // Hair is a unique-character feature; generic units never get a hair mesh.
+            if (unit.CharacterTemplate.IsUnique)
+            {
+                parts.Hair = InstantiatePart(unit.CharacterTemplate.HairPrefab, root, "Hair");
+            }
 
-            // Some outfits include their own head/hands or hair
-            var hasHead = root.transform.Find("HeadAndHands") != null;
-            var hasHair = root.transform.Find("Hair") != null;
-
-            var headRenderer = hasHead ? outfitRenderer : CreateHeadMesh(unit, root);
-            var hairRenderer = hasHair ? null : CreateHairMesh(unit, root);
-
-            SetPrimaryRenderer(unit, outfitRenderer, headRenderer, root);
-
-            UnifyBoneHierarchies(root);
+            UnifyBoneHierarchies(root, parts);
 
             // Hair uses its own material and is excluded from outfit tinting,
             // so apply the character's colors (hair -> accent 1) directly.
-            TintHairMaterials(unit, root);
+            TintHairMaterials(unit, parts.Hair);
+
+            if (parts.Outfit != null && parts.GetBodyRenderer() == null)
+            {
+                LogWarning(
+                    $"CreateModelForUnit: '{parts.Outfit.name}' has no mesh tagged Body (UnitOutfitPart). The unit will use its head renderer."
+                );
+            }
+
+            var body = parts.GetBodyRenderer() ?? parts.GetHeadRenderer();
+            unit.SetRenderer(body ?? CreatePlaceholderRenderer(unit, root));
 
             var animator = root.AddComponent<Animator>();
             animator.avatar = ResolveHumanoidAvatar(root, animator);
 
+            // Root motion stays off: the movement spline and hub adapter own the unit's position.
+            animator.applyRootMotion = false;
+            root.AddComponent<UnitAnimationDriver>().Initialize(animator);
+
             AttachHairSimulation(unit, root);
+            ApplyVisuals(unit, root);
 
             return root;
         }
@@ -78,64 +110,48 @@ namespace Turnroot.Gameplay.Brain
             driver.Initialize(unit.CharacterTemplate, _brain);
         }
 
-        private SkinnedMeshRenderer CreateOutfitMesh(CharacterInstance unit, GameObject parent)
+        /// <summary>
+        /// Builds the outfit: the class battle outfit when in battle and the class provides one,
+        /// otherwise the unit's non-battle outfit.
+        /// </summary>
+        private GameObject CreateOutfitMesh(
+            CharacterInstance unit,
+            GameObject parent,
+            bool battleOutfit,
+            out bool isClassOutfit
+        )
         {
-            // Prefer the class-provided outfit when available.
-            if (TryGetClassOutfit(unit, parent, out var classSmr))
+            GameObject classOutfit = null;
+            if (battleOutfit && TryGetClassOutfit(unit, parent, out classOutfit))
             {
-                return classSmr;
+                isClassOutfit = true;
+                return classOutfit;
             }
 
-            // Fallback: use the character's NonBattleOutfitPrefab as a sensible default when the class has no outfit.
+            isClassOutfit = false;
+
             var nonBattle = unit.CharacterTemplate.NonBattleOutfitPrefab;
             if (nonBattle != null)
             {
-                var inst = Instantiate(nonBattle, parent.transform);
-                inst.name = "ClassOutfit_NonBattleFallback";
-
-                // Ensure any renderer GameObject names won't be excluded by GetOutfitRenderers (avoid 'NonBattleOutfit' prefix).
-                var childSmrs =
-                    inst.GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                    ?? new SkinnedMeshRenderer[0];
-                foreach (var s in childSmrs)
-                {
-                    if (s == null)
-                    {
-                        continue;
-                    }
-
-                    var n = s.gameObject.name ?? string.Empty;
-                    if (n.StartsWith("NonBattleOutfit", System.StringComparison.OrdinalIgnoreCase))
-                    {
-                        s.gameObject.name = n.Replace("NonBattleOutfit", "ClassOutfit");
-                    }
-                }
-
-                var smr = inst.GetComponentInChildren<SkinnedMeshRenderer>(true);
-                if (smr != null)
+                if (battleOutfit && unit.GetCurrentClass()?.ClassData?.HasOutfit == true)
                 {
                     LogWarning(
-                        $"CreateOutfitMesh: no ClassModelPrefab for {unit.CharacterTemplate.DisplayName}; using NonBattleOutfitPrefab as fallback."
+                        $"CreateOutfitMesh: no class model prefab for {unit.CharacterTemplate.DisplayName}; using its non-battle outfit."
                     );
-                    return smr;
                 }
+
+                return TryInstantiatePrefab(nonBattle, parent.transform, "NonBattleOutfit", "CreateOutfitMesh");
             }
 
             LogError(
-                $"CreateOutfitMesh: no ClassModelPrefab found for {unit.CharacterTemplate.DisplayName} and no NonBattleOutfitPrefab is assigned."
+                $"CreateOutfitMesh: no outfit prefab for {unit.CharacterTemplate.DisplayName}. Assign a class model prefab or a NonBattleOutfitPrefab."
             );
-
-            // Let SetPrimaryRenderer choose head/placeholder when outfit is missing
             return null;
         }
 
-        private bool TryGetClassOutfit(
-            CharacterInstance unit,
-            GameObject parent,
-            out SkinnedMeshRenderer smr
-        )
+        private bool TryGetClassOutfit(CharacterInstance unit, GameObject parent, out GameObject outfit)
         {
-            smr = null;
+            outfit = null;
             var classInst = unit.GetCurrentClass();
             if (classInst?.ClassData == null || !classInst.ClassData.HasOutfit)
             {
@@ -143,9 +159,7 @@ namespace Turnroot.Gameplay.Brain
             }
 
             var pronounKey = unit.CharacterTemplate.CharacterPronouns.GetPronounKey();
-            var identity = classInst.ClassData.Identity;
-            var prefab = identity.GetClassModelPrefab(pronounKey);
-
+            var prefab = classInst.ClassData.Identity.GetClassModelPrefab(pronounKey);
             if (prefab == null)
             {
                 return false;
@@ -153,10 +167,10 @@ namespace Turnroot.Gameplay.Brain
 
             var obj = Instantiate(prefab, parent.transform);
             obj.name = "ClassOutfit";
-            smr = obj.GetComponentInChildren<SkinnedMeshRenderer>(true);
 
-            if (smr != null)
+            if (obj.GetComponentInChildren<SkinnedMeshRenderer>(true) != null)
             {
+                outfit = obj;
                 return true;
             }
 
@@ -168,86 +182,12 @@ namespace Turnroot.Gameplay.Brain
             return false;
         }
 
-        private void AttachHeadAndHair(CharacterInstance unit, GameObject parent)
-        {
-            // Only instantiate HeadAndHands if the prefab isn't already present in the root
-            if (
-                parent.transform.Find("HeadAndHands") == null
-                && unit.CharacterTemplate.HeadAndHandsPrefab != null
-            )
-            {
-                var hh = TryInstantiatePrefab(
-                    unit.CharacterTemplate.HeadAndHandsPrefab,
-                    parent.transform,
-                    "HeadAndHands",
-                    "AttachHeadAndHair"
-                );
-            }
+        private static GameObject InstantiatePart(GameObject prefab, GameObject parent, string name) =>
+            prefab == null
+                ? null
+                : TryInstantiatePrefab(prefab, parent.transform, name, "UnitAppearanceBrain");
 
-            // Always use the character's HairPrefab (unit hair is authoritative) if not already present
-            var hasHair = parent
-                .GetComponentsInChildren<Transform>(true)
-                .All(t => t.name != "Hair");
-            if (unit.CharacterTemplate.HairPrefab != null && hasHair)
-            {
-                var hair = TryInstantiatePrefab(
-                    unit.CharacterTemplate.HairPrefab,
-                    parent.transform,
-                    "Hair",
-                    "AttachHeadAndHair"
-                );
-            }
-        }
-
-        private SkinnedMeshRenderer CreateHeadMesh(CharacterInstance unit, GameObject parent)
-        {
-            if (unit.CharacterTemplate.HeadAndHandsPrefab == null)
-            {
-                return null;
-            }
-
-            var instance = Instantiate(unit.CharacterTemplate.HeadAndHandsPrefab, parent.transform);
-            instance.name = "HeadHands";
-            return instance.GetComponentInChildren<SkinnedMeshRenderer>(true);
-        }
-
-        private SkinnedMeshRenderer CreateHairMesh(CharacterInstance unit, GameObject parent)
-        {
-            if (unit.CharacterTemplate.HairPrefab == null)
-            {
-                return null;
-            }
-
-            var instance = Instantiate(unit.CharacterTemplate.HairPrefab, parent.transform);
-            instance.name = "Hair";
-            return instance.GetComponentInChildren<SkinnedMeshRenderer>(true);
-        }
-
-        private void SetPrimaryRenderer(
-            CharacterInstance unit,
-            SkinnedMeshRenderer outfit,
-            SkinnedMeshRenderer head,
-            GameObject root
-        )
-        {
-            if (outfit != null)
-            {
-                unit.SetRenderer(outfit);
-            }
-            else if (head != null)
-            {
-                unit.SetRenderer(head);
-            }
-            else
-            {
-                unit.SetRenderer(CreatePlaceholderRenderer(unit, root));
-            }
-        }
-
-        private SkinnedMeshRenderer CreatePlaceholderRenderer(
-            CharacterInstance unit,
-            GameObject parent
-        )
+        private SkinnedMeshRenderer CreatePlaceholderRenderer(CharacterInstance unit, GameObject parent)
         {
             var placeholder = GameObject.CreatePrimitive(PrimitiveType.Cube);
             placeholder.transform.SetParent(parent.transform, worldPositionStays: false);
@@ -256,8 +196,7 @@ namespace Turnroot.Gameplay.Brain
             placeholder.transform.localPosition = Vector3.zero;
             placeholder.transform.localRotation = Quaternion.identity;
 
-            placeholder.GetComponent<Renderer>().material.color =
-                unit.CharacterTemplate.AccentColor1;
+            placeholder.GetComponent<Renderer>().material.color = unit.CharacterTemplate.AccentColor1;
 
             return placeholder.AddComponent<SkinnedMeshRenderer>();
         }
@@ -266,51 +205,67 @@ namespace Turnroot.Gameplay.Brain
 
         #region Bone Hierarchy and Rebinding
 
-        private void UnifyBoneHierarchies(GameObject root)
+        /// <summary>
+        /// Binds every part under <paramref name="root"/> to one canonical skeleton. The skeleton with the
+        /// most bones wins; the others are rebound by bone name and removed once no mesh uses them.
+        /// </summary>
+        private void UnifyBoneHierarchies(GameObject root, UnitModelParts parts)
         {
-            var allRoots = new System.Collections.Generic.List<Transform>();
+            var allRoots = new List<Transform>();
             FindAllRootTransforms(root.transform, allRoots);
 
             if (allRoots.Count == 0)
             {
+                parts.Armature = null;
+                LogWarning(
+                    $"UnifyBoneHierarchies: no skeleton root named 'root' or 'Armature' under '{root.name}'. Parts keep their own skeletons."
+                );
                 return;
             }
 
-            if (allRoots.Count == 1)
-            {
-                HandleSingleArmatureRoot(root, allRoots[0]);
-                return;
-            }
-
-            // Multiple roots - unify them
             var canonicalRoot = FindCanonicalBoneRoot(allRoots);
             var boneMap = BuildBoneMapping(canonicalRoot);
             RebindRendererBones(root, canonicalRoot, boneMap);
+            GraftUnmatchedBones(allRoots, canonicalRoot, boneMap);
             RemoveDuplicateRoots(root, allRoots, canonicalRoot);
+            parts.Armature = canonicalRoot;
         }
 
-        private void HandleSingleArmatureRoot(GameObject root, Transform singleRoot)
+        /// <summary>
+        /// Binds a single part (for example a new outfit) to the model's existing skeleton.
+        /// </summary>
+        private void AdoptIntoRig(GameObject instance, GameObject root, Transform canonicalRoot)
         {
-            if (singleRoot.parent != root.transform)
+            if (instance == null)
             {
-                singleRoot.SetParent(root.transform, true);
+                return;
             }
+
+            if (canonicalRoot == null)
+            {
+                LogWarning($"AdoptIntoRig: '{instance.name}' keeps its own skeleton; the model has no shared one.");
+                return;
+            }
+
+            var instanceRoots = new List<Transform>();
+            FindAllRootTransforms(instance.transform, instanceRoots);
+
+            var boneMap = BuildBoneMapping(canonicalRoot);
+            RebindRendererBones(instance, canonicalRoot, boneMap);
+            GraftUnmatchedBones(instanceRoots, canonicalRoot, boneMap);
+            RemoveDuplicateRoots(root, instanceRoots, canonicalRoot);
         }
 
-        private Transform FindCanonicalBoneRoot(System.Collections.Generic.List<Transform> allRoots)
+        private Transform FindCanonicalBoneRoot(List<Transform> allRoots)
         {
-            var canonicalRoot = allRoots
+            return allRoots
                 .OrderByDescending(r => r.GetComponentsInChildren<Transform>().Length)
                 .First();
-
-            return canonicalRoot;
         }
 
-        private System.Collections.Generic.Dictionary<string, Transform> BuildBoneMapping(
-            Transform canonicalRoot
-        )
+        private Dictionary<string, Transform> BuildBoneMapping(Transform canonicalRoot)
         {
-            var boneMap = new System.Collections.Generic.Dictionary<string, Transform>();
+            var boneMap = new Dictionary<string, Transform>();
             BuildBoneMap(canonicalRoot, boneMap);
             return boneMap;
         }
@@ -318,85 +273,152 @@ namespace Turnroot.Gameplay.Brain
         private void RebindRendererBones(
             GameObject root,
             Transform canonicalRoot,
-            System.Collections.Generic.Dictionary<string, Transform> boneMap
+            Dictionary<string, Transform> boneMap
         )
         {
-            var renderers = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            foreach (var renderer in renderers)
+            foreach (var renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                if (renderer.bones != null && renderer.bones.Length > 0)
-                {
-                    var firstBone = renderer.bones[0];
-                    if (firstBone != null && !IsDescendantOf(firstBone, canonicalRoot))
-                    {
-                        TryRebindRendererToCanonicalBones(renderer, canonicalRoot, boneMap);
-                    }
-                }
-                else
+                if (renderer.bones == null || renderer.bones.Length == 0)
                 {
                     renderer.rootBone = canonicalRoot;
+                    continue;
                 }
+
+                var firstBone = renderer.bones[0];
+                if (firstBone != null && IsDescendantOf(firstBone, canonicalRoot))
+                {
+                    continue; // already bound to the shared skeleton
+                }
+
+                RemapRendererBones(renderer, canonicalRoot, boneMap);
             }
         }
 
-        private void TryRebindRendererToCanonicalBones(
+        /// <summary>
+        /// Remaps each bone by name. Bones with no match keep their transform; GraftUnmatchedBones moves them next.
+        /// </summary>
+        private void RemapRendererBones(
             SkinnedMeshRenderer renderer,
             Transform canonicalRoot,
-            System.Collections.Generic.Dictionary<string, Transform> boneMap
+            Dictionary<string, Transform> boneMap
         )
         {
-            var newBones = new Transform[renderer.bones.Length];
-            bool success = true;
+            var bones = renderer.bones;
 
-            for (int i = 0; i < renderer.bones.Length; i++)
+            for (int i = 0; i < bones.Length; i++)
             {
-                if (
-                    renderer.bones[i] != null
-                    && boneMap.TryGetValue(renderer.bones[i].name, out var newBone)
-                )
+                var bone = bones[i];
+                if (bone == null)
                 {
-                    newBones[i] = newBone;
+                    continue;
                 }
-                else
+
+                if (boneMap.TryGetValue(bone.name, out var mapped))
                 {
-                    success = false;
-                    break;
+                    bones[i] = mapped;
                 }
             }
 
-            if (success)
-            {
-                renderer.bones = newBones;
-                renderer.rootBone = canonicalRoot;
-            }
+            renderer.bones = bones;
+            renderer.rootBone = canonicalRoot;
         }
 
+        /// <summary>
+        /// Removes candidate skeleton roots that no mesh still uses. A root that still owns a bone
+        /// referenced by a mesh (an unmatched bone) is kept.
+        /// </summary>
         private void RemoveDuplicateRoots(
             GameObject root,
-            System.Collections.Generic.List<Transform> allRoots,
+            List<Transform> candidateRoots,
             Transform canonicalRoot
         )
         {
-            // Move canonical root to model root
             if (canonicalRoot.parent != root.transform)
             {
                 canonicalRoot.SetParent(root.transform, true);
             }
 
-            // Delete duplicate roots
-            foreach (var duplicateRoot in allRoots)
+            var referenced = new HashSet<Transform>();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                if (duplicateRoot != canonicalRoot && duplicateRoot != null)
+                foreach (var bone in smr.bones)
                 {
-                    Destroy(duplicateRoot.gameObject);
+                    if (bone != null)
+                    {
+                        referenced.Add(bone);
+                    }
                 }
+
+                if (smr.rootBone != null)
+                {
+                    referenced.Add(smr.rootBone);
+                }
+            }
+
+            foreach (var duplicate in candidateRoots)
+            {
+                if (duplicate == null || duplicate == canonicalRoot)
+                {
+                    continue;
+                }
+
+                if (duplicate.GetComponentsInChildren<Transform>(true).Any(referenced.Contains))
+                {
+                    LogWarning(
+                        $"Kept skeleton '{duplicate.name}' on '{root.name}': one or more of its bones are still used by a mesh."
+                    );
+                    continue;
+                }
+
+                Destroy(duplicate.gameObject);
             }
         }
 
-        private void FindAllRootTransforms(
-            Transform parent,
-            System.Collections.Generic.List<Transform> results
+        /// <summary>
+        /// Moves bones the shared skeleton doesn't have (such as hair) under the shared bone that matches
+        /// their parent. World pose is kept, so the bind poses of the meshes that use them still hold, and
+        /// anything below them moves with them.
+        /// </summary>
+        private void GraftUnmatchedBones(
+            List<Transform> candidateRoots,
+            Transform canonicalRoot,
+            Dictionary<string, Transform> boneMap
         )
+        {
+            var moves = new List<(Transform bone, Transform sharedParent)>();
+
+            foreach (var candidate in candidateRoots)
+            {
+                if (candidate == null || candidate == canonicalRoot)
+                {
+                    continue;
+                }
+
+                foreach (var bone in candidate.GetComponentsInChildren<Transform>(true))
+                {
+                    if (
+                        bone == candidate
+                        || bone.parent == null
+                        || boneMap.ContainsKey(bone.name)
+                    )
+                    {
+                        continue;
+                    }
+
+                    if (boneMap.TryGetValue(bone.parent.name, out var sharedParent))
+                    {
+                        moves.Add((bone, sharedParent));
+                    }
+                }
+            }
+
+            foreach (var (bone, sharedParent) in moves)
+            {
+                bone.SetParent(sharedParent, worldPositionStays: true);
+            }
+        }
+
+        private void FindAllRootTransforms(Transform parent, List<Transform> results)
         {
             foreach (Transform child in parent)
             {
@@ -432,15 +454,14 @@ namespace Turnroot.Gameplay.Brain
                 {
                     return true;
                 }
+
                 current = current.parent;
             }
+
             return false;
         }
 
-        private void BuildBoneMap(
-            Transform bone,
-            System.Collections.Generic.Dictionary<string, Transform> map
-        )
+        private void BuildBoneMap(Transform bone, Dictionary<string, Transform> map)
         {
             if (bone == null)
             {

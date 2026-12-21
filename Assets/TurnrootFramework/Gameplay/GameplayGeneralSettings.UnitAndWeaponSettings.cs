@@ -1,6 +1,7 @@
 ﻿using NaughtyAttributes;
 using Turnroot.Characters;
 using Turnroot.Characters.CharacterClass;
+using Turnroot.Gameplay.Brain;
 using Turnroot.Gameplay.Objects.Components;
 using UnityEngine;
 
@@ -34,6 +35,29 @@ namespace Turnroot.GameSettings
             )
         ]
         public Material UnitOutfitMaterialTemplate;
+
+        [
+            BoxGroup("Unit Body"),
+            InfoBox(
+                "Height in centimetres of the reference rig. Each character's model is scaled by its HeightCm divided by this value."
+            )
+        ]
+        public float ReferenceHeightCm = 170f;
+
+        [BoxGroup("Unit Animation"), InfoBox("The humanoid base controller shared by every humanoid unit. Its Idle, Walk, and Run states need placeholder clips named exactly Idle, Walk, and Run.")]
+        public RuntimeAnimatorController UnitHumanoidController;
+
+        [BoxGroup("Unit Animation"), InfoBox("Used when no weapon is equipped.")]
+        public UnitAnimationSet UnarmedAnimationSet;
+
+        [BoxGroup("Unit Animation"), InfoBox("Used by an unarmed unit on a riding mount.")]
+        public UnitAnimationSet UnarmedRidingSet;
+
+        [BoxGroup("Unit Animation"), InfoBox("Used by an unarmed unit on a flying mount.")]
+        public UnitAnimationSet UnarmedFlyingSet;
+
+        [BoxGroup("Unit Animation"), InfoBox("The arm a shield is worn on when no weapon is equipped. With a weapon, the weapon type's Shield Arm is used.")]
+        public BodySide ShieldOnlyArm = BodySide.Left;
 
         [BoxGroup("Animations")]
         public bool ProceduralHairSimulation;

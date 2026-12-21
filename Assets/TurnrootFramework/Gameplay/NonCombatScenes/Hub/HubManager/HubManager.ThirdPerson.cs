@@ -101,6 +101,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
         private Vector2 _moveInput;
         private Vector2 _lookInput;
         private bool _isWalking;
+        private bool _isRunningState;
         private Transform _avatarRoot;
         private Animator _avatarAnimator;
         private bool _loggedMissingFootstepBones;
