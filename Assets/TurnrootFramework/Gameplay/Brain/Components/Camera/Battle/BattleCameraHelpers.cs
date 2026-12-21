@@ -23,6 +23,8 @@ namespace Turnroot.Gameplay.Brain.Segments
         public void ComputeTargetPosition(Vector2Int gridPosition)
         {
             Vector3 targetWorldPos = mapGrid.GetTerrainAdjustedWorldPosition(gridPosition);
+            // The battle cursor and grid are drawn flat at Y = 0, so aim at the ground plane.
+            targetWorldPos.y = 0f;
 
             // Compute desired camera position so that the target world position appears at the camera's center.
             // We try to preserve the camera's Y (height) and compute the correct scalar along the camera forward
@@ -92,6 +94,12 @@ namespace Turnroot.Gameplay.Brain.Segments
             if (!validation.Success)
             {
                 return validation;
+            }
+
+            // Yaw would fight an in-flight tilt/height transition, so ignore it until that finishes.
+            if (IsTiltHeightAnimating)
+            {
+                return OperationResult.Successful();
             }
 
             // Get the current map grid point we're looking at
@@ -361,6 +369,8 @@ namespace Turnroot.Gameplay.Brain.Segments
             {
                 return;
             }
+
+            ResetBattleCameraTilt();
 
             var prep = Brain.battleBrain.PreparationObject;
             var placements = prep?.placements;

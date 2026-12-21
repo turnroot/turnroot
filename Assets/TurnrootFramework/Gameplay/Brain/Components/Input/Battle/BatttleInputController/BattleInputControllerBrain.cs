@@ -7,7 +7,7 @@ using Turnroot.Gameplay.Combat.FundamentalComponents.Battles;
 using Turnroot.Gameplay.Maps;
 using Turnroot.Utilities;
 using UnityEngine;
-
+using UnityEngine.InputSystem;
 namespace Turnroot.Gameplay.Brain
 {
     /// <summary>
@@ -167,14 +167,22 @@ namespace Turnroot.Gameplay.Brain
                 return true;
             }
 
+            if (ProcessGamepadCameraInput() || ProcessKeyboardCameraInput())
+            {
+                return true;
+            }
+
             if (_inputActions.RotateCamera?.enabled == true)
             {
-                // RotateCamera is configured as a Vector2 (e.g. right stick). Use the X axis for left/right rotation.
+                // The gamepad right stick controls camera tilt/height instead (see ProcessGamepadCameraInput).
+                var fromGamepad = _inputActions.RotateCamera.activeControl?.device is Gamepad;
+
+                // RotateCamera is configured as a Vector2 (e.g. keyboard composite). Use the X axis for left/right rotation.
                 var rotateVec = _inputActions.RotateCamera.ReadValue<Vector2>();
-                var rotateValue = rotateVec.x;
+                var rotateValue = fromGamepad ? 0f : rotateVec.x;
 
                 // Fall back to floating value if the action is configured as 1D
-                if (Mathf.Approximately(rotateValue, 0f))
+                if (!fromGamepad && Mathf.Approximately(rotateValue, 0f))
                 {
                     rotateValue = _inputActions.RotateCamera.ReadValue<float>();
                 }
@@ -186,6 +194,90 @@ namespace Turnroot.Gameplay.Brain
                 }
             }
 
+            return false;
+        }
+
+        private const float StickEngageThreshold = 0.6f;
+        private const float StickReleaseThreshold = 0.3f;
+        private bool _cameraStickLatched;
+
+        /// <summary>
+        /// Gamepad camera controls: shoulders rotate around Y, right stick up/down cycles pitch,
+        /// right stick left/right cycles height. Stick flicks fire once until the stick is released.
+        /// </summary>
+        private bool ProcessGamepadCameraInput()
+        {
+            var pad = Gamepad.current;
+            if (pad == null)
+            {
+                return false;
+            }
+
+            if (pad.rightShoulder.wasPressedThisFrame)
+            {
+                Brain.cameraBrain.RotateBattleCamera(1f);
+                return true;
+            }
+            if (pad.leftShoulder.wasPressedThisFrame)
+            {
+                Brain.cameraBrain.RotateBattleCamera(-1f);
+                return true;
+            }
+
+            var stick = pad.rightStick.ReadValue();
+            var strength = Mathf.Max(Mathf.Abs(stick.x), Mathf.Abs(stick.y));
+            if (strength < StickReleaseThreshold)
+            {
+                _cameraStickLatched = false;
+                return false;
+            }
+            if (_cameraStickLatched || strength < StickEngageThreshold)
+            {
+                return false;
+            }
+
+            _cameraStickLatched = true;
+            if (Mathf.Abs(stick.y) >= Mathf.Abs(stick.x))
+            {
+                // Up steps toward the steeper (90°) end of the list.
+                Brain.cameraBrain.CycleBattleCameraPitch(stick.y > 0f ? -1 : 1);
+            }
+            else
+            {
+                Brain.cameraBrain.CycleBattleCameraHeight(stick.x > 0f ? 1 : -1);
+            }
+            return true;
+        }
+
+        /// <summary>Keyboard camera controls: Page Up/Down cycle pitch, Home/End cycle height.</summary>
+        private bool ProcessKeyboardCameraInput()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                return false;
+            }
+
+            if (keyboard.pageUpKey.wasPressedThisFrame)
+            {
+                Brain.cameraBrain.CycleBattleCameraPitch(-1);
+                return true;
+            }
+            if (keyboard.pageDownKey.wasPressedThisFrame)
+            {
+                Brain.cameraBrain.CycleBattleCameraPitch(1);
+                return true;
+            }
+            if (keyboard.homeKey.wasPressedThisFrame)
+            {
+                Brain.cameraBrain.CycleBattleCameraHeight(-1);
+                return true;
+            }
+            if (keyboard.endKey.wasPressedThisFrame)
+            {
+                Brain.cameraBrain.CycleBattleCameraHeight(1);
+                return true;
+            }
             return false;
         }
 
