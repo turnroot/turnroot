@@ -39,18 +39,16 @@ namespace Turnroot.Gameplay.Brain
 
             var uiSettings = GamewideUiSettings.Instance;
             var gaugeObject = Instantiate(prefab);
-            var gauge = gaugeObject.GetComponent<UnitOverlayHpGauge>();
-            if (gauge == null)
+            if (!gaugeObject.TryGetComponent<UnitOverlayHpGauge>(out var gauge))
             {
                 "BattleBrain: HpGaugeOverlayPrefab has no UnitOverlayHpGauge component".LogWarning();
                 Destroy(gaugeObject);
                 return;
             }
-            // Tall units have their heads higher, so the gauge offset grows with the model's height.
             var heightScale = evt.Model.GetComponent<UnitModelParts>()?.HeightScale ?? 1f;
             gauge.Attach(
                 evt.Model.transform,
-                uiSettings.HpGaugeOverlayOffset * heightScale,
+                uiSettings.HpGaugeOverlayOffset,
                 evt.Unit.CharacterTemplate.Which,
                 uiSettings.ModelsScale * uiSettings.HpGaugeOverlayScale
             );

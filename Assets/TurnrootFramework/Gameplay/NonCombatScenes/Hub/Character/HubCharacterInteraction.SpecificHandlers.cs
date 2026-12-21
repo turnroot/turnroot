@@ -147,8 +147,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
             foreach (var kv in materials.Where(m => filter(m.Key) && m.Value > 0))
             {
                 var row = createAndInitRow(kv.Key, kv.Value);
-                var choice = row.GetComponent<UiChoice>();
-                if (choice != null)
+                if (row.TryGetComponent<UiChoice>(out var choice))
                 {
                     rows.Add(choice);
                     itemList.Add(kv.Key);

@@ -24,8 +24,7 @@ namespace Turnroot.Gameplay.Brain
 
         private void ApplyVisuals(CharacterInstance unit, GameObject model)
         {
-            var parts = model.GetComponent<UnitModelParts>();
-            if (parts == null)
+            if (!model.TryGetComponent<UnitModelParts>(out var parts))
             {
                 return;
             }
@@ -47,8 +46,7 @@ namespace Turnroot.Gameplay.Brain
         /// </summary>
         private void RefreshClassVisuals(CharacterInstance unit, GameObject model)
         {
-            var parts = model.GetComponent<UnitModelParts>();
-            if (parts == null)
+            if (!model.TryGetComponent<UnitModelParts>(out var parts))
             {
                 return;
             }
@@ -240,8 +238,7 @@ namespace Turnroot.Gameplay.Brain
 
         private void ApplyAnimationClips(CharacterInstance unit, GameObject model)
         {
-            var driver = model.GetComponent<UnitAnimationDriver>();
-            if (driver == null)
+            if (!model.TryGetComponent<UnitAnimationDriver>(out var driver))
             {
                 return;
             }

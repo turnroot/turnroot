@@ -285,8 +285,7 @@ namespace Turnroot.Characters
         {
             try
             {
-                var ltm = Brain.Instance.GetComponent<Gameplay.Brain.Components.LongTermMemory>();
-                if (ltm == null)
+                if (!Brain.Instance.TryGetComponent<Gameplay.Brain.Components.LongTermMemory>(out var ltm))
                 {
                     return null;
                 }
