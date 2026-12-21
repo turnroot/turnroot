@@ -1,8 +1,16 @@
 using Turnroot.GameSettings;
+using Turnroot.Gameplay.Brain;
 using UnityEngine;
 
 namespace Turnroot.Gameplay.Objects.Components
 {
+    /// <summary>Which side of the body an item is held or worn on.</summary>
+    public enum BodySide
+    {
+        Left,
+        Right,
+    }
+
     /// <summary>
     /// Defines a weapon type with its properties including name, icon, and triangle position.
     /// </summary>
@@ -24,6 +32,22 @@ namespace Turnroot.Gameplay.Objects.Components
 
         [SerializeField]
         private bool _isMagic;
+
+        [Header("Unit Animation")]
+        [SerializeField]
+        private BodySide _weaponHand = BodySide.Right;
+
+        [SerializeField]
+        private BodySide _shieldArm = BodySide.Left;
+
+        [SerializeField]
+        private UnitAnimationSet _unmountedSet;
+
+        [SerializeField]
+        private UnitAnimationSet _ridingSet;
+
+        [SerializeField]
+        private UnitAnimationSet _flyingSet;
 
         [HideInInspector]
         [SerializeField]
@@ -66,6 +90,37 @@ namespace Turnroot.Gameplay.Objects.Components
                 return new TrianglePosition(TrianglePositionEnum.NotOnTriangle);
             }
             set => _trianglePosition = value;
+        }
+
+        public BodySide WeaponHand
+        {
+            get => _weaponHand;
+            set => _weaponHand = value;
+        }
+
+        /// <summary>The arm the shield is worn on when this weapon type is equipped.</summary>
+        public BodySide ShieldArm
+        {
+            get => _shieldArm;
+            set => _shieldArm = value;
+        }
+
+        public UnitAnimationSet UnmountedSet
+        {
+            get => _unmountedSet;
+            set => _unmountedSet = value;
+        }
+
+        public UnitAnimationSet RidingSet
+        {
+            get => _ridingSet;
+            set => _ridingSet = value;
+        }
+
+        public UnitAnimationSet FlyingSet
+        {
+            get => _flyingSet;
+            set => _flyingSet = value;
         }
 
         public override string ToString() => Name;

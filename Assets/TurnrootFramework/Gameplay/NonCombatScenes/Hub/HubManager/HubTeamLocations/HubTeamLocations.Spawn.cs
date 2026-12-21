@@ -144,7 +144,6 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             model.transform.SetPositionAndRotation(spawnPosition, spawnPoint.rotation);
             model.transform.SetParent(location.transform, worldPositionStays: true);
             _spawnedCharacterIds.Add(character.Id);
-            brain.unitAppearanceBrain?.SetupHubIdleAnimation(model, character);
             if (poiUi != null)
             {
                 poiUi.SetUnitCharacter(character);
@@ -189,7 +188,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub
             isNewModel = model == null;
             if (model == null)
             {
-                model = appearanceBrain?.CreateModelForUnit(character);
+                model = appearanceBrain?.CreateModelForUnit(character, battleOutfit: false);
                 if (model == null)
                 {
                     $"HubCharacterSpawnArea {location.LocationName}: Failed to create model for character".LogWarning();

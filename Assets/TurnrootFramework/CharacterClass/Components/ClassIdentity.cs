@@ -38,9 +38,6 @@ namespace Turnroot.Characters.CharacterClass
         )]
         public GameObject ClassModelPrefab;
 
-        [Tooltip("Prefab for short-body characters. If unset, falls back to ClassModelPrefab.")]
-        public GameObject ClassModelPrefabShort;
-
         [Tooltip("Tint mask texture")]
         public Texture2D TintMask;
 

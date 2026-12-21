@@ -78,7 +78,7 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
                 return;
             }
 
-            var model = _brain.unitAppearanceBrain?.CreateModelForUnit(avatarInstance);
+            var model = _brain.unitAppearanceBrain?.CreateModelForUnit(avatarInstance, battleOutfit: false);
             if (model == null)
             {
                 $"HubCharacterManager '{name}': Failed to create avatar model for {avatarInstance.CharacterTemplate?.DisplayName}.".LogWarning();
@@ -88,7 +88,6 @@ namespace Turnroot.Gameplay.NonCombatScenes.Hub.Character
             model.transform.SetPositionAndRotation(avatarPoint.position, avatarPoint.rotation);
             model.transform.SetParent(avatarPoint, worldPositionStays: true);
 
-            _brain.unitAppearanceBrain.SetupHubIdleAnimation(model, avatarInstance);
             BindThirdPersonAdapterToAvatar(model);
             _avatarModel = model;
         }

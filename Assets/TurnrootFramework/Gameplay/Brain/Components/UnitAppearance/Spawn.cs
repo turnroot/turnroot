@@ -273,7 +273,7 @@ namespace Turnroot.Gameplay.Brain
             var facingRotation = GetInitialFacingRotation(unit, worldPos);
             root.transform.SetPositionAndRotation(worldPos, facingRotation);
             root.transform.localScale = Vector3.one * _brain.uiBrain.uiSettings.ModelsScale;
-            var model = CreateModelForUnit(unit, root);
+            var model = CreateModelForUnit(unit, root, unit.UseBattleModel);
             if (model == null)
             {
                 Destroy(root);
@@ -296,8 +296,6 @@ namespace Turnroot.Gameplay.Brain
                     $"Failed to register model: {registerResult.ErrorMessage}"
                 );
             }
-
-            ApplyVisuals(unit, model);
 
             AttachWeaponToUnit(unit, model);
 

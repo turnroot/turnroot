@@ -138,15 +138,33 @@ namespace Turnroot.Characters
 
         [field: Foldout("Visual"), SerializeField]
         [Tooltip(
-            "Prefab containing hair mesh (SkinnedMeshRenderer). Used when classes opt to attach unit hair. Hair uses its own material and is excluded from class outfit tinting."
+            "Prefab containing the hair mesh (SkinnedMeshRenderer). Unique characters only; generic units never get hair. Hair uses its own material and is excluded from class outfit tinting."
         )]
         public GameObject HairPrefab { get; private set; }
 
         [field: Foldout("Visual"), SerializeField]
         [Tooltip(
-            "Optional per-character non-battle outfit prefab used when UseBattleModel is false"
+            "Non-battle outfit prefab. Worn in the hub, and used in battle only when the class has no outfit of its own."
         )]
         public GameObject NonBattleOutfitPrefab { get; private set; }
+
+        [field: Foldout("Visual"), SerializeField, Range(50f, 300f)]
+        [Tooltip(
+            "Standing height in centimetres. The whole model scales by this value divided by GameplayGeneralSettings.ReferenceHeightCm."
+        )]
+        public float HeightCm { get; private set; } = 170f;
+
+        /// <summary>Uniform model scale for this character's height, relative to the reference rig.</summary>
+        public float HeightScale
+        {
+            get
+            {
+                var settings = GameplayGeneralSettings.Instance;
+                return settings != null && settings.ReferenceHeightCm > 0f
+                    ? HeightCm / settings.ReferenceHeightCm
+                    : 1f;
+            }
+        }
 
         [field:
             Foldout("Rigging"),

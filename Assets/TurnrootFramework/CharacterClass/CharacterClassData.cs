@@ -44,22 +44,6 @@ namespace Turnroot.Characters.CharacterClass
         )]
         public bool HasOutfit = true;
 
-        [HorizontalLine(color: EColor.Green)]
-        [Tooltip(
-            "Walk animation for this class. Humanoid retargeting makes this work for all rigs and proportions."
-        )]
-        public AnimationClip WalkAnimation;
-
-        [Tooltip(
-            "Run animation for this class. Humanoid retargeting makes this work for all rigs and proportions."
-        )]
-        public AnimationClip RunAnimation;
-
-        [Tooltip(
-            "Idle animations for this class. If multiple, one is chosen at random. Humanoid retargeting makes this work for all rigs and proportions."
-        )]
-        public AnimationClip[] IdleAnimations = new AnimationClip[0];
-
         [HorizontalLine(color: EColor.Orange)]
         [Tooltip("Stat minimums, caps, bonuses, and growth rates")]
         public ClassStats Stats = new();
