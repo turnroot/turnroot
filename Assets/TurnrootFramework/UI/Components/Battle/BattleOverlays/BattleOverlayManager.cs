@@ -100,6 +100,14 @@ namespace Turnroot.UI.Components
                 {
                     ShowPassiveSkillsForUnit(unit);
                 }
+
+                // The cursor was placed before this subscribed, so show the terrain for its current tile now.
+                var startPoint = _brain?.cursorBrain?.CursorPosition;
+                if (startPoint != null)
+                {
+                    _currentCursorPosition = startPoint;
+                    ShowTerrainInfoForGridPoint(startPoint);
+                }
             }
         }
 
@@ -154,7 +162,7 @@ namespace Turnroot.UI.Components
 
         private void HandleCursorPositionChanged(Vector2Int pos, MapGrid grid)
         {
-            if (_terrainInfoOverlayComponent.IsVisible == false)
+            if (_terrainInfoOverlayComponent != null && !_terrainInfoOverlayComponent.IsVisible)
             {
                 ShowTerrainInfoForGridPoint(grid.GetGridPoint(pos.x, pos.y));
             }
@@ -269,10 +277,11 @@ namespace Turnroot.UI.Components
 
         private void HideTerrainInfoOverlay()
         {
-            if (_terrainInfoOverlayComponent.IsVisible == false)
+            if (_terrainInfoOverlayComponent == null || !_terrainInfoOverlayComponent.IsVisible)
             {
                 return;
             }
+            _terrainInfoOverlayComponent.IsVisible = false;
             if (_terrainInfoOverlayInstance != null)
             {
                 UIFadeHelpers.HideWithFade(_terrainInfoOverlayInstance);
