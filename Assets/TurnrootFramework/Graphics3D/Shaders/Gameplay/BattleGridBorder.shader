@@ -4,6 +4,7 @@ Shader "Turnroot/BattleGridBorder"
     {
         _BorderWidth("Border Width (px)", Float) = 1
         _BorderColor("Border Color", Color) = (0.75, 0.75, 0.75, 0.4)
+        _ShimmerAmount("Shimmer Amount", Range(0, 1)) = 0.3
     }
 
     SubShader
@@ -33,6 +34,7 @@ Shader "Turnroot/BattleGridBorder"
             CBUFFER_START(UnityPerMaterial)
                 float  _BorderWidth;
                 float4 _BorderColor;
+                float  _ShimmerAmount;
             CBUFFER_END
 
             struct Attributes
@@ -64,7 +66,15 @@ Shader "Turnroot/BattleGridBorder"
                 // 1 when the fragment lies inside the border band on either axis.
                 float inBorder = 1.0 - step(borderUv.x, edgeDistance.x) * step(borderUv.y, edgeDistance.y);
 
-                return half4(_BorderColor.rgb, _BorderColor.a * inBorder);
+                float alpha = _BorderColor.a * inBorder;
+                float minAlpha = alpha * 0.5 * (1.0 - _ShimmerAmount);
+                float maxAlpha = alpha;
+                float t = _Time.y / 6.0;
+                float newAlpha = minAlpha + (maxAlpha - minAlpha) * (0.5 + 0.5 * sin(t * 2.0 * 3.14159));
+                
+                return half4(_BorderColor.rgb, newAlpha);
+
+
             }
             ENDHLSL
         }

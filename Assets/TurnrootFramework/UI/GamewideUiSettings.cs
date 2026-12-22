@@ -535,5 +535,11 @@ namespace Turnroot.GameSettings
             "Flat quad with the Turnroot/BattleGridBorder material. Instanced once per battle grid point."
         )]
         public GameObject BattleGridBorderPrefab;
+
+        [BoxGroup("Battle Grid")]
+        public Color GridBorderColor = new(1f, 1f, 1f, 1f);
+
+        [BoxGroup("Battle Grid")]
+        public float ShimmerGridBorders = .3f;
     }
 }
