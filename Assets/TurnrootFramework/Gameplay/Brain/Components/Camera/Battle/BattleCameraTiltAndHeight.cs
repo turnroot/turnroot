@@ -1,5 +1,4 @@
 using System.Collections;
-using Turnroot.Gameplay.PlayerSettings;
 using Turnroot.Utilities;
 using UnityEngine;
 
@@ -11,7 +10,6 @@ namespace Turnroot.Gameplay.Brain.Segments
         private static readonly float[] HeightOptions = { 16f, 12f, 9f, 6f };
         private const int DefaultPitchIndex = 1;
         private const int DefaultHeightIndex = 1;
-        private const float TiltHeightDuration = 0.5f;
 
         private int _pitchIndex = DefaultPitchIndex;
         private int _heightIndex = DefaultHeightIndex;
@@ -94,10 +92,10 @@ namespace Turnroot.Gameplay.Brain.Segments
             var endHeight = HeightOptions[_heightIndex];
 
             var elapsed = 0f;
-            while (elapsed < TiltHeightDuration)
+            while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
-                var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / TiltHeightDuration));
+                var t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
                 _currentPitch = Mathf.Lerp(startPitch, endPitch, t);
                 _currentHeight = Mathf.Lerp(startHeight, endHeight, t);
                 ApplyTiltAndHeight(focus);

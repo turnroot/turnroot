@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Turnroot.Characters;
 using Turnroot.Characters.Components;
 using Turnroot.Gameplay.Combat.FundamentalComponents.Battles.Locations;
@@ -18,7 +19,8 @@ namespace Turnroot.Gameplay.Combat.FundamentalComponents.Battles
             var avatar = Participants.Allies.Find(unit =>
                 unit.CharacterTemplate.Which == CharacterWhich.AVATAR
             );
-            return avatar != null;
+
+            return Participants.AdjacentUnits.GetAllAdjacent().Contains(avatar);
         }
 
         public List<CharacterInstance> GetCurrentTargets() =>

@@ -25,12 +25,6 @@ namespace Turnroot.Gameplay.Brain
             return prep == null ? OperationResult.Failure("No model tracking source available") : prep.RegisterModel(position, model, unitId);
         }
 
-        private OperationResult UnregisterModelAtPosition(Vector2Int position)
-        {
-            var prep = _brain.battleBrain.PreparationObject;
-            return prep == null ? OperationResult.Failure("No model tracking source available") : prep.UnregisterModelAtPosition(position);
-        }
-
         private OperationResult UnregisterModelForUnit(string unitId)
         {
             var prep = _brain.battleBrain.PreparationObject;
@@ -131,24 +125,6 @@ namespace Turnroot.Gameplay.Brain
             return CreateAndPlaceModel(unit, position, worldPos);
         }
 
-        public OperationResult PrecomputeSpawnModelAt(
-            CharacterInstance unit,
-            Vector2Int position,
-            bool prebattle = false
-        )
-        {
-            var validation = OperationResultGuards.RequireNotNull(unit, nameof(unit));
-            if (!validation.Success)
-            {
-                return validation;
-            }
-
-            // If model already exists, don't try to move it - precompute is just for setup
-            return GetModelForUnit(unit.Id) != null
-                ? OperationResult.Successful()
-                : SpawnUnitAtPosition(unit, position, prebattle);
-        }
-
         public OperationResult DespawnUnit(string unitId)
         {
             var validation = OperationResultGuards.RequireNotNullOrEmpty(unitId, nameof(unitId));
@@ -185,18 +161,6 @@ namespace Turnroot.Gameplay.Brain
             UnregisterModelForUnit(unitId);
 
             return OperationResult.Successful();
-        }
-
-        public OperationResult DespawnUnitAtPosition(Vector2Int position)
-        {
-            var unitId = GetUnitIdAtPosition(position);
-            if (string.IsNullOrEmpty(unitId))
-            {
-                LogWarning("No model found at position");
-                return OperationResult.Successful();
-            }
-
-            return DespawnUnit(unitId);
         }
 
         private OperationResult MoveExistingModel(

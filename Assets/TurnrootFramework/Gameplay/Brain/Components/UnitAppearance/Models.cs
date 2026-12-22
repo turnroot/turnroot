@@ -62,10 +62,6 @@ namespace Turnroot.Gameplay.Brain
 
             UnifyBoneHierarchies(root, parts);
 
-            // Hair uses its own material and is excluded from outfit tinting,
-            // so apply the character's colors (hair -> accent 1) directly.
-            TintHairMaterials(unit, parts.Hair);
-
             if (parts.Outfit != null && parts.GetBodyRenderer() == null)
             {
                 LogWarning(
@@ -81,7 +77,8 @@ namespace Turnroot.Gameplay.Brain
 
             // Root motion stays off: the movement spline and hub adapter own the unit's position.
             animator.applyRootMotion = false;
-            root.AddComponent<UnitAnimationDriver>().Initialize(animator);
+            unit.AnimationDriver = root.AddComponent<UnitAnimationDriver>();
+            unit.AnimationController = unit.AnimationDriver.Initialize(animator);
 
             AttachHairSimulation(unit, root);
             ApplyVisuals(unit, root);
@@ -140,7 +137,12 @@ namespace Turnroot.Gameplay.Brain
                     );
                 }
 
-                return TryInstantiatePrefab(nonBattle, parent.transform, "NonBattleOutfit", "CreateOutfitMesh");
+                return TryInstantiatePrefab(
+                    nonBattle,
+                    parent.transform,
+                    "NonBattleOutfit",
+                    "CreateOutfitMesh"
+                );
             }
 
             LogError(
@@ -149,7 +151,11 @@ namespace Turnroot.Gameplay.Brain
             return null;
         }
 
-        private bool TryGetClassOutfit(CharacterInstance unit, GameObject parent, out GameObject outfit)
+        private bool TryGetClassOutfit(
+            CharacterInstance unit,
+            GameObject parent,
+            out GameObject outfit
+        )
         {
             outfit = null;
             var classInst = unit.GetCurrentClass();
@@ -182,12 +188,19 @@ namespace Turnroot.Gameplay.Brain
             return false;
         }
 
-        private static GameObject InstantiatePart(GameObject prefab, GameObject parent, string name) =>
+        private static GameObject InstantiatePart(
+            GameObject prefab,
+            GameObject parent,
+            string name
+        ) =>
             prefab == null
                 ? null
                 : TryInstantiatePrefab(prefab, parent.transform, name, "UnitAppearanceBrain");
 
-        private SkinnedMeshRenderer CreatePlaceholderRenderer(CharacterInstance unit, GameObject parent)
+        private SkinnedMeshRenderer CreatePlaceholderRenderer(
+            CharacterInstance unit,
+            GameObject parent
+        )
         {
             var placeholder = GameObject.CreatePrimitive(PrimitiveType.Cube);
             placeholder.transform.SetParent(parent.transform, worldPositionStays: false);
@@ -196,7 +209,8 @@ namespace Turnroot.Gameplay.Brain
             placeholder.transform.localPosition = Vector3.zero;
             placeholder.transform.localRotation = Quaternion.identity;
 
-            placeholder.GetComponent<Renderer>().material.color = unit.CharacterTemplate.AccentColor1;
+            placeholder.GetComponent<Renderer>().material.color =
+                unit.CharacterTemplate.AccentColor1;
 
             return placeholder.AddComponent<SkinnedMeshRenderer>();
         }
@@ -243,7 +257,9 @@ namespace Turnroot.Gameplay.Brain
 
             if (canonicalRoot == null)
             {
-                LogWarning($"AdoptIntoRig: '{instance.name}' keeps its own skeleton; the model has no shared one.");
+                LogWarning(
+                    $"AdoptIntoRig: '{instance.name}' keeps its own skeleton; the model has no shared one."
+                );
                 return;
             }
 
@@ -396,11 +412,7 @@ namespace Turnroot.Gameplay.Brain
 
                 foreach (var bone in candidate.GetComponentsInChildren<Transform>(true))
                 {
-                    if (
-                        bone == candidate
-                        || bone.parent == null
-                        || boneMap.ContainsKey(bone.name)
-                    )
+                    if (bone == candidate || bone.parent == null || boneMap.ContainsKey(bone.name))
                     {
                         continue;
                     }

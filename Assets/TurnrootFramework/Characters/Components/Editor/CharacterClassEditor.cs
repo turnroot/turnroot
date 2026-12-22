@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using NaughtyAttributes.Editor;
 using Turnroot.GameSettings;
 using UnityEditor;
 using UnityEngine;
@@ -6,11 +9,22 @@ using UnityEngine;
 namespace Turnroot.Characters.CharacterClass
 {
     /// <summary>
-    /// Custom editor for CharacterClassData that provides a multi-select UI for allowed pronouns.
+    /// Tabbed inspector for CharacterClassData. Fields are grouped into tabs and box groups by
+    /// property path, with custom multi-select UI for allowed and pronoun-specific data.
     /// </summary>
     [CustomEditor(typeof(CharacterClassData))]
     public class CharacterClassEditor : NaughtyAttributes.Editor.NaughtyInspector
     {
+        private static readonly string[] TabNames =
+        {
+            "Identity",
+            "Visuals",
+            "Stats",
+            "Requirements",
+            "Mastery",
+        };
+
+        private int _selectedTab;
         private SerializedProperty allowedPronounKeysProp;
         private SerializedProperty pronounClassModelPrefabsProp;
 
@@ -25,31 +39,157 @@ namespace Turnroot.Characters.CharacterClass
 
         public override void OnInspectorGUI()
         {
-            base.OnInspectorGUI();
-
-            // Show current project class-selection mode so authors understand which fields are active
-            var mode = GameplayGeneralSettings.Instance?.GetClassSelectionMode();
-            EditorGUILayout.Space();
-            EditorGUILayout.HelpBox($"Project Class Selection mode: {mode}", MessageType.Info);
-
             serializedObject.Update();
+            DrawScriptReference();
 
-            // Draw PromotionPaths only when project is PromotionBased (Requirements.PromotionPaths is hidden by default)
-            var projectMode =
+            var mode =
                 GameplayGeneralSettings.Instance?.GetClassSelectionMode()
                 ?? GameplayGeneralSettings.ClassSelectionMode.PromotionBased;
+            EditorGUILayout.HelpBox($"Project Class Selection mode: {mode}", MessageType.Info);
 
-            var promotionProp = serializedObject.FindProperty("Requirements.PromotionPaths");
-            EditorGUILayout.Space();
-            if (projectMode == GameplayGeneralSettings.ClassSelectionMode.PromotionBased)
+            EditorGUILayout.Space(4);
+            _selectedTab = GUILayout.Toolbar(_selectedTab, TabNames, GUILayout.MinHeight(25));
+            EditorGUILayout.Space(6);
+
+            switch (_selectedTab)
             {
-                EditorGUILayout.PropertyField(promotionProp, true);
+                case 0:
+                    DrawIdentityTab();
+                    break;
+                case 1:
+                    DrawVisualsTab();
+                    break;
+                case 2:
+                    DrawStatsTab();
+                    break;
+                case 3:
+                    DrawRequirementsTab(mode);
+                    break;
+                case 4:
+                    DrawMasteryTab();
+                    break;
             }
 
-            // Add custom UI for Pronouns multi-select at the end
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Allowed Pronouns", EditorStyles.boldLabel);
+            serializedObject.ApplyModifiedProperties();
+        }
+
+        private void DrawScriptReference()
+        {
+            var script = serializedObject.FindProperty("m_Script");
+            if (script == null)
+            {
+                return;
+            }
+
+            using (new EditorGUI.DisabledScope(true))
+            {
+                EditorGUILayout.PropertyField(script);
+            }
+        }
+
+        private void DrawIdentityTab()
+        {
+            DrawGroup(
+                "Class",
+                "Identity.ClassName",
+                "Identity.Description",
+                "Identity.Icon",
+                "Identity.ClassTier",
+                "Identity.IsMagic",
+                "Identity.CanHeal",
+                "Identity.IsUnique"
+            );
+            DrawGroup(
+                "Movement",
+                "Identity.MovementType",
+                "Identity.Movement",
+                "Identity.MountPrefab",
+                "Identity.MountAnimator",
+                "Identity.MountOffset"
+            );
+            DrawAllowedPronouns();
+        }
+
+        private void DrawVisualsTab()
+        {
+            DrawGroup("Outfit", "HasOutfit", "Identity.ClassModelPrefab");
+            DrawGroup("Textures", "Identity.Base", "Identity.MSE", "Identity.TintMask");
+            DrawPronounClassModels();
+        }
+
+        private void DrawStatsTab()
+        {
+            DrawGroup("Stat Minimums", "Stats.StatMinimums");
+            DrawGroup("Stat Caps", "Stats.StatCaps");
+            DrawGroup("Stat Bonuses", "Stats.StatBonuses");
+            DrawGroup("Growth Rate Modifiers", "Stats.GrowthRateModifiers");
+            DrawGroup("Class Change Bonuses", "Stats.ClassChangeBonuses");
+        }
+
+        private void DrawRequirementsTab(GameplayGeneralSettings.ClassSelectionMode mode)
+        {
+            DrawGroup(
+                "Eligibility",
+                "Requirements.MinimumLevelRequirement",
+                "Requirements.CertificationItem",
+                "Requirements.AllowedSpecies"
+            );
+            DrawGroup("Weapon Types", "Requirements.AllowedWeaponTypes");
+            DrawGroup("Experience", "Requirements.ExperienceRequirements");
+            DrawGroup("Required Stats", "Requirements.MinimumStats");
+
+            if (mode == GameplayGeneralSettings.ClassSelectionMode.PromotionBased)
+            {
+                DrawGroup("Promotion Paths", "Requirements.PromotionPaths");
+            }
+        }
+
+        private void DrawMasteryTab()
+        {
+            DrawGroup("Innate Skills", "Mastery.InnateSkills");
+            DrawGroup("Mastery", "Mastery.MasteredSkill");
+            DrawGroup("Weapon Level Bonuses", "Mastery.WeaponLevelBonuses");
+        }
+
+        private void DrawGroup(string title, params string[] propertyPaths)
+        {
+            var visible = new List<SerializedProperty>();
+            foreach (var path in propertyPaths)
+            {
+                var prop = serializedObject.FindProperty(path);
+                if (prop == null)
+                {
+                    EditorGUILayout.HelpBox(
+                        $"Missing serialized property: {path}",
+                        MessageType.Warning
+                    );
+                    continue;
+                }
+
+                if (PropertyUtility.IsVisible(prop))
+                {
+                    visible.Add(prop);
+                }
+            }
+
+            if (visible.Count == 0)
+            {
+                return;
+            }
+
+            NaughtyEditorGUI.BeginBoxGroup_Layout(title);
+            foreach (var prop in visible)
+            {
+                NaughtyEditorGUI.PropertyField_Layout(prop, includeChildren: true);
+            }
+            NaughtyEditorGUI.EndBoxGroup_Layout();
+        }
+
+        private void DrawAllowedPronouns()
+        {
             var pronounKeys = Subclasses.Pronouns.GetAvailablePronounKeys();
+
+            NaughtyEditorGUI.BeginBoxGroup_Layout("Allowed Pronouns");
             if (pronounKeys == null || pronounKeys.Length == 0)
             {
                 EditorGUILayout.HelpBox("No pronoun sets are available.", MessageType.Warning);
@@ -60,8 +200,7 @@ namespace Turnroot.Characters.CharacterClass
                 var currentSet = new HashSet<string>();
                 for (var i = 0; i < allowedPronounKeysProp.arraySize; i++)
                 {
-                    var e = allowedPronounKeysProp.GetArrayElementAtIndex(i);
-                    var val = e.stringValue;
+                    var val = allowedPronounKeysProp.GetArrayElementAtIndex(i).stringValue;
                     if (!string.IsNullOrEmpty(val))
                     {
                         currentSet.Add(val);
@@ -99,10 +238,14 @@ namespace Turnroot.Characters.CharacterClass
                     pIdx++;
                 }
             }
+            NaughtyEditorGUI.EndBoxGroup_Layout();
+        }
 
-            // Pronoun-specific class model prefabs
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Pronoun-specific Class Models", EditorStyles.boldLabel);
+        private void DrawPronounClassModels()
+        {
+            var pronounKeys = Subclasses.Pronouns.GetAvailablePronounKeys();
+
+            NaughtyEditorGUI.BeginBoxGroup_Layout("Pronoun-specific Class Models");
             if (pronounClassModelPrefabsProp == null)
             {
                 EditorGUILayout.HelpBox(
@@ -129,7 +272,7 @@ namespace Turnroot.Characters.CharacterClass
                             string.Equals(
                                 keyProp.stringValue,
                                 key,
-                                System.StringComparison.OrdinalIgnoreCase
+                                StringComparison.OrdinalIgnoreCase
                             )
                         )
                         {
@@ -171,8 +314,7 @@ namespace Turnroot.Characters.CharacterClass
                 }
                 EditorGUI.indentLevel--;
             }
-
-            serializedObject.ApplyModifiedProperties();
+            NaughtyEditorGUI.EndBoxGroup_Layout();
         }
     }
 }

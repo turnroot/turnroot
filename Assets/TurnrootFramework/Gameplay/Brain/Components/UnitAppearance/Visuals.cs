@@ -1,8 +1,6 @@
-using System.Collections.Generic;
 using System.Linq;
 using Turnroot.Characters;
 using Turnroot.Characters.CharacterClass;
-using Turnroot.Utilities;
 using UnityEngine;
 
 namespace Turnroot.Gameplay.Brain
@@ -119,22 +117,6 @@ namespace Turnroot.Gameplay.Brain
 
         public static void ApplyColorSettings(Material material, CharacterInstance unit) =>
             ApplyColorSettings(material, unit.CharacterTemplate);
-
-        private void TintHairMaterials(CharacterInstance unit, GameObject hair)
-        {
-            if (hair == null)
-            {
-                return;
-            }
-
-            foreach (var renderer in hair.GetComponentsInChildren<Renderer>(true))
-            {
-                foreach (var material in renderer.materials)
-                {
-                    ApplyColorSettings(material, unit);
-                }
-            }
-        }
 
         public static void ApplyColorSettings(Material material, CharacterData template)
         {
