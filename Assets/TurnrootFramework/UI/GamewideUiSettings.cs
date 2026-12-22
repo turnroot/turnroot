@@ -407,38 +407,55 @@ namespace Turnroot.GameSettings
 
         [BoxGroup("Map Conditions"), HorizontalLine(color: EColor.Blue)]
         public Sprite timeDayImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite timeNightImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite timeDawnImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite timeSunsetImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite temperatureVeryColdImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite temperatureVeryHotImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isRainingImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isSnowingImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isFoggyImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isStormyImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isWindyImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite clearImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isUnderwaterImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isSwampyImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isUndergroundImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isDesertImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isRockyImage;
+
         [BoxGroup("Map Conditions")]
         public Sprite isVolcanicImage;
 
@@ -494,6 +511,15 @@ namespace Turnroot.GameSettings
 
         [BoxGroup("Battle UI")]
         public Color NpcHpColor = new(0.9f, 0.7f, 0.0f, 1f);
+
+        [BoxGroup("Battle UI")]
+        public Color AllyHpBorderColor = new(0.0f, 0.6f, 0.8f, 1f);
+
+        [BoxGroup("Battle UI")]
+        public Color EnemyHpBorderColor = new(0.8f, 0.2f, 0.0f, 1f);
+
+        [BoxGroup("Battle UI")]
+        public Color NpcHpBorderColor = new(0.9f, 0.7f, 0.0f, 1f);
 
         [BoxGroup("Battle UI")]
         public float HpGaugeOverlayScale = 1.5f;
