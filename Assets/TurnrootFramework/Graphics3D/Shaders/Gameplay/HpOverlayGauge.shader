@@ -81,7 +81,16 @@ Shader "Turnroot/HpOverlayGauge"
                 float  edge  = clamp(1.0 - _HpAmount, 0.1, 1.0);
                 float  fill  = Band(fuv.y, 0.1, 0.2) * step(fuv.x, 0.9) * step(edge, fuv.x);
 
-                float alpha = saturate(max(frame, fill));
+                // --- Thin border (75% white, 25% HP color) around the frame and around the fill ---
+                float bw = 0.012;
+                // Outside the frame: expanded frame rectangle minus the frame's outer rectangle
+                float outerBorder = Band(uv.x, 0.08 - bw, 0.92 + bw) * Band(uv.y, 0.08 - bw, 0.22 + bw) * (1.0 - outerX * outerY);
+                // Around the fill: expanded fill zone minus the fill itself (guarded so an empty fill shows no border)
+                float fillZone    = Band(fuv.y, 0.1 - bw, 0.2 + bw) * step(fuv.x, 0.9 + bw) * step(edge - bw, fuv.x) * step(edge, 0.9);
+                float fillBorder  = fillZone * (1.0 - fill);
+                float border      = saturate(outerBorder + fillBorder);
+
+                float alpha = saturate(max(max(frame, fill), border));
 
                 // --- Color: pure HP color, with a moving highlight band toward white ---
                 float t       = fmod(_Time.y / 6.0, 2.0);
@@ -89,8 +98,11 @@ Shader "Turnroot/HpOverlayGauge"
                 float band    = clamp(abs(1.0 - abs(1.0 - scroll)), 0.86, 0.96);
                 band          = (band - 0.86) / 0.10;                 // remap to 0..1 (1 = center of the band)
 
+                float3 borderColor = lerp(_HpColor.rgb, float3(1, 1, 1), 0.75);
+
                 float3 rgb = lerp(_HpColor.rgb, float3(1, 1, 1), band * _ShimmerAmount);
-                rgb        = lerp(rgb, float3(1, 1, 1), _Flash);      // flash now brightens toward white
+                rgb        = lerp(rgb, borderColor, border * (1.0 - fill));
+                rgb        = lerp(rgb, float3(1, 1, 1), _Flash);
 
                 return half4(rgb, alpha);
             }
