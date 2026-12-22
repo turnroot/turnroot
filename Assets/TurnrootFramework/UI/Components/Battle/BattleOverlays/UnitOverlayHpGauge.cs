@@ -71,12 +71,15 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
                 case CharacterWhich.ALLY:
                 case CharacterWhich.AVATAR:
                     material.SetColor("_HpColor", GamewideUiSettings.Instance.AllyHpColor);
+                    material.SetColor("_BorderColor", GamewideUiSettings.Instance.AllyHpBorderColor);
                     break;
                 case CharacterWhich.ENEMY:
                     material.SetColor("_HpColor", GamewideUiSettings.Instance.EnemyHpColor);
+                    material.SetColor("_BorderColor", GamewideUiSettings.Instance.EnemyHpBorderColor);
                     break;
                 case CharacterWhich.NPC:
                     material.SetColor("_HpColor", GamewideUiSettings.Instance.NpcHpColor);
+                    material.SetColor("_BorderColor", GamewideUiSettings.Instance.NpcHpBorderColor);
                     break;
             }
         }
