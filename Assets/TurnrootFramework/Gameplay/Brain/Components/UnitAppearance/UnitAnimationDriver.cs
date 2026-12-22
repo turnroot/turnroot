@@ -29,25 +29,32 @@ namespace Turnroot.Gameplay.Brain
         public bool IsReady => _overrides != null;
 
         /// <summary>Assigns this unit's override controller. Returns false when no base controller or Humanoid avatar is available.</summary>
-        public bool Initialize(Animator animator)
+        public AnimatorOverrideController Initialize(Animator animator)
         {
             var baseController = GameplayGeneralSettings.Instance?.UnitHumanoidController;
             if (baseController == null)
             {
                 "UnitAnimationDriver: no UnitHumanoidController is assigned in GameplayGeneralSettings.".LogWarning();
-                return false;
+                return null;
             }
 
-            if (animator == null || animator.avatar == null || !animator.avatar.isHuman)
+            TryGetComponent(out animator);
+            if (animator == null)
             {
-                return false;
+                "UnitAnimationDriver: no Animator component found on this unit or its children.".LogError();
+                return null;
+            }
+
+            if (animator.avatar == null || !animator.avatar.isHuman)
+            {
+                return null;
             }
 
             _animator = animator;
             _baseClips = baseController.animationClips;
             _overrides = new AnimatorOverrideController(baseController);
             animator.runtimeAnimatorController = _overrides;
-            return true;
+            return _overrides;
         }
 
         /// <summary>

@@ -6,6 +6,7 @@ using Turnroot.Characters.Components;
 using Turnroot.Characters.Components.Support;
 using Turnroot.Characters.Stats;
 using Turnroot.Characters.StatusEffects;
+using Turnroot.Gameplay.Brain;
 using Turnroot.Gameplay.Maps;
 using Turnroot.GameSettings;
 using Turnroot.Skills;
@@ -103,6 +104,12 @@ namespace Turnroot.Characters
 
         [NonSerialized]
         private GameObject _currentMountModel;
+
+        [NonSerialized]
+        public UnitAnimationDriver AnimationDriver;
+
+        [NonSerialized]
+        public AnimatorOverrideController AnimationController;
         #endregion
 
         #region Properties
@@ -266,9 +273,14 @@ namespace Turnroot.Characters
             };
 
             copy._currentClass = _currentClass?.CreateBattleCopy(copy);
-            copy._currentClass ??= _characterTemplate?.StartingClass != null
-                ? new CharacterClassDataInstance(copy, _characterTemplate.StartingClass, copy._meshRenderer)
-                : null;
+            copy._currentClass ??=
+                _characterTemplate?.StartingClass != null
+                    ? new CharacterClassDataInstance(
+                        copy,
+                        _characterTemplate.StartingClass,
+                        copy._meshRenderer
+                    )
+                    : null;
             if (copy._currentClass != null)
             {
                 copy._currentClass.InitializeWithRenderer(copy._meshRenderer);
@@ -292,8 +304,7 @@ namespace Turnroot.Characters
             return copy;
         }
 
-        public CharacterInstance GetPersistentSource() =>
-            _isBattleCopy ? _persistentSource : this;
+        public CharacterInstance GetPersistentSource() => _isBattleCopy ? _persistentSource : this;
         #endregion
     }
 }

@@ -18,6 +18,7 @@ namespace Turnroot.Gameplay.Brain.Segments
         public int CurrentAngle;
         private Coroutine _rotationCoroutine;
         private const float AnimatedRotationDuration = 0.3f;
+        public float duration;
 
         #region Camera Positioning and Rotation
         public void ComputeTargetPosition(Vector2Int gridPosition)
@@ -111,7 +112,7 @@ namespace Turnroot.Gameplay.Brain.Segments
             // If animated camera movement is enabled, rotate over time; otherwise rotate immediately
             if (gameplayPlayerSettings != null && gameplayPlayerSettings.AnimatedCameraMovement)
             {
-                var duration = UiSettings?.CameraRotationDuration ?? AnimatedRotationDuration;
+                duration = UiSettings?.CameraRotationDuration ?? AnimatedRotationDuration;
                 switch (gameplayPlayerSettings.SpeedSetting)
                 {
                     case GameplayPlayerSettings.GameSpeed.Fast:
