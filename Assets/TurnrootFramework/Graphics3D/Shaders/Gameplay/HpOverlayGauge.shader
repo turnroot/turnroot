@@ -4,6 +4,7 @@ Shader "Turnroot/HpOverlayGauge"
     {
         _HpAmount("HP Amount", Range(0, 1)) = 0
         _HpColor("HP Color", Color) = (0.849, 0.276, 0.276, 1)
+        _BorderColor("Border Color", Color) = (0.75, 0.75, 0.75, 1)
         _Flash("Flash", Range(0, 1)) = 0
         _ShimmerAmount("Shimmer Amount", Range(0, 1)) = 0.3
     }
@@ -35,6 +36,7 @@ Shader "Turnroot/HpOverlayGauge"
             CBUFFER_START(UnityPerMaterial)
                 float  _HpAmount;
                 float4 _HpColor;
+                float4 _BorderColor;
                 float  _Flash;
                 float _ShimmerAmount;
             CBUFFER_END
@@ -82,7 +84,7 @@ Shader "Turnroot/HpOverlayGauge"
                 float  fill  = Band(fuv.y, 0.1, 0.2) * step(fuv.x, 0.9) * step(edge, fuv.x);
 
                 // --- Thin border (75% white, 25% HP color) around the frame and around the fill ---
-                float bw = 0.012;
+                float bw = 0.01;
                 // Outside the frame: expanded frame rectangle minus the frame's outer rectangle
                 float outerBorder = Band(uv.x, 0.08 - bw, 0.92 + bw) * Band(uv.y, 0.08 - bw, 0.22 + bw) * (1.0 - outerX * outerY);
                 // Around the fill: expanded fill zone minus the fill itself (guarded so an empty fill shows no border)
@@ -98,10 +100,8 @@ Shader "Turnroot/HpOverlayGauge"
                 float band    = clamp(abs(1.0 - abs(1.0 - scroll)), 0.86, 0.96);
                 band          = (band - 0.86) / 0.10;                 // remap to 0..1 (1 = center of the band)
 
-                float3 borderColor = lerp(_HpColor.rgb, float3(1, 1, 1), 0.75);
-
                 float3 rgb = lerp(_HpColor.rgb, float3(1, 1, 1), band * _ShimmerAmount);
-                rgb        = lerp(rgb, borderColor, border * (1.0 - fill));
+                rgb        = lerp(rgb, _BorderColor.rgb, border * (1.0 - fill));
                 rgb        = lerp(rgb, float3(1, 1, 1), _Flash);
 
                 return half4(rgb, alpha);
