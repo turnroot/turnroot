@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using Turnroot.GameSettings;
 using Turnroot.Gameplay.Brain.Components.Battle;
 using Turnroot.Gameplay.Maps;
+using Turnroot.GameSettings;
 using Turnroot.Utilities;
 using UnityEngine;
 using GameplayPlayerSettings = Turnroot.Gameplay.PlayerSettings.GameplayPlayerSettings;
@@ -14,6 +14,7 @@ namespace Turnroot.Gameplay.Brain
         private static readonly int BorderColorId = Shader.PropertyToID("_BorderColor");
 
         private readonly List<GameObject> _battleGridBorders = new();
+
         // Created lazily: Unity objects can't be constructed in a MonoBehaviour field initializer.
         private MaterialPropertyBlock _battleGridBorderBlock;
         private bool _battleGridUnitSelected;
@@ -84,11 +85,13 @@ namespace Turnroot.Gameplay.Brain
 
         private void HandleBattleGridPlayerTurnStateChanged(PlayerTurnStates state)
         {
-            var unitSelected = state is not (
-                PlayerTurnStates.Inactive
-                or PlayerTurnStates.NoUnitSelected
-                or PlayerTurnStates.UnitTurnEnded
-            );
+            var unitSelected =
+                state
+                    is not (
+                        PlayerTurnStates.Inactive
+                        or PlayerTurnStates.NoUnitSelected
+                        or PlayerTurnStates.UnitTurnEnded
+                    );
             if (_battleGridUnitSelected == unitSelected)
             {
                 return;
@@ -124,12 +127,19 @@ namespace Turnroot.Gameplay.Brain
         private void ApplyBattleGridBorderStyle()
         {
             var style = _brain.gamewideContextBrain.PlayerSettings.BattleGridStyle;
-            var (width, alpha) = GetBattleGridBorderParams(style);
+            var (width, color, alpha) = GetBattleGridBorderParams(style);
 
             _battleGridBorderBlock ??= new MaterialPropertyBlock();
 
             _battleGridBorderBlock.SetFloat(BorderWidthId, width);
-            _battleGridBorderBlock.SetColor(BorderColorId, new Color(0.75f, 0.75f, 0.75f, alpha));
+            _battleGridBorderBlock.SetColor(
+                BorderColorId,
+                new Color(color.r, color.g, color.b, alpha)
+            );
+            _battleGridBorderBlock.SetFloat(
+                "_Shimmer",
+                GamewideUiSettings.Instance.ShimmerGridBorders
+            );
 
             foreach (var border in _battleGridBorders)
             {
@@ -144,14 +154,22 @@ namespace Turnroot.Gameplay.Brain
             }
         }
 
-        private static (float width, float alpha) GetBattleGridBorderParams(
+        private static (float width, Color color, float alpha) GetBattleGridBorderParams(
             GameplayPlayerSettings.BattleGridDisplayStyle style
         ) =>
             style switch
             {
-                GameplayPlayerSettings.BattleGridDisplayStyle.Bold => (2f, 0.75f),
-                GameplayPlayerSettings.BattleGridDisplayStyle.Intense => (3f, 1f),
-                _ => (1f, 0.4f),
+                GameplayPlayerSettings.BattleGridDisplayStyle.Bold => (
+                    2f,
+                    GamewideUiSettings.Instance.GridBorderColor,
+                    0.75f
+                ),
+                GameplayPlayerSettings.BattleGridDisplayStyle.Intense => (
+                    3f,
+                    GamewideUiSettings.Instance.GridBorderColor,
+                    1f
+                ),
+                _ => (1f, GamewideUiSettings.Instance.GridBorderColor, 0.4f),
             };
 
         private void ClearBattleGridBorders()
