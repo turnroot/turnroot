@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using NaughtyAttributes;
 using Turnroot.Characters.Stats;
 using Turnroot.Gameplay.Combat.FundamentalComponents;
 using Turnroot.Utilities;
-using UnityEngine; // for GameDate
+using UnityEngine;
 
 namespace Turnroot.GameSettings
 {
@@ -61,25 +62,13 @@ namespace Turnroot.GameSettings
         public GameDate StartingGameDate = GameDate.Default;
 
         [BoxGroup("Extra Experience Types"), HorizontalLine(color: EColor.Orange)]
-        public ExperienceType RidingExperienceType = new()
-        {
-            Name = "Riding",
-            Enabled = false,
-        };
+        public ExperienceType RidingExperienceType = new() { Name = "Riding", Enabled = false };
 
         [BoxGroup("Extra Experience Types")]
-        public ExperienceType FlyingExperienceType = new()
-        {
-            Name = "Flying",
-            Enabled = false,
-        };
+        public ExperienceType FlyingExperienceType = new() { Name = "Flying", Enabled = false };
 
         [BoxGroup("Extra Experience Types")]
-        public ExperienceType ArmorExperienceType = new()
-        {
-            Name = "Armor",
-            Enabled = false,
-        };
+        public ExperienceType ArmorExperienceType = new() { Name = "Armor", Enabled = false };
 
         // Public accessors for Combat Mechanics
         #region Combat Settings Accessors
@@ -92,7 +81,11 @@ namespace Turnroot.GameSettings
         public float GetTerrainBonusMultiplier() => TerrainBonusMultiplier;
 
         public int GetMaxEquippedSkills() => MaxEquippedSkills;
-        public int GetMaxWarpDistance() => MaxWarpDistance;
+
+        public int GetMaxPersonalSkills() => MaxPersonalSkills;
+
+        public int[] GetLevelsToGainAdditionalPersonalSkills() =>
+            LevelsToGainAdditionalPersonalSkills;
 
         public float GetWeaponTriangleHitBonus() => WeaponTriangleHitBonus;
 
@@ -230,7 +223,7 @@ namespace Turnroot.GameSettings
 
         public ExperienceType[] GetAllExperienceTypes()
         {
-            var list = new System.Collections.Generic.List<ExperienceType>();
+            var list = new List<ExperienceType>();
 
             // Add weapon-based experience types
             if (WeaponTypes != null)
@@ -284,14 +277,13 @@ namespace Turnroot.GameSettings
         // ---------------------------------------------------------------------
         public BoundedStatType[] GetDefaultBoundedStatTypes()
         {
-            var core = new System.Collections.Generic.List<BoundedStatType>
+            var core = new List<BoundedStatType>
             {
                 BoundedStatType.Health,
                 BoundedStatType.Level,
                 BoundedStatType.LevelExperience,
+                BoundedStatType.ClassExperience,
             };
-
-            core.Add(BoundedStatType.ClassExperience);
 
             return core.ToArray();
         }
@@ -300,9 +292,9 @@ namespace Turnroot.GameSettings
 
         #region Default Stat Creation and Validation
 
-        public System.Collections.Generic.List<BoundedCharacterStat> CreateDefaultBoundedStats()
+        public List<BoundedCharacterStat> CreateDefaultBoundedStats()
         {
-            var outList = new System.Collections.Generic.List<BoundedCharacterStat>();
+            var outList = new List<BoundedCharacterStat>();
             foreach (var t in GetDefaultBoundedStatTypes())
             {
                 var (max, current, min) = StatHelpers.GetDefaultValuesForBoundedStatInternal(t);
@@ -311,9 +303,9 @@ namespace Turnroot.GameSettings
             return outList;
         }
 
-        public System.Collections.Generic.List<CharacterStat> CreateDefaultUnboundedStats()
+        public List<CharacterStat> CreateDefaultUnboundedStats()
         {
-            var outList = new System.Collections.Generic.List<CharacterStat>();
+            var outList = new List<CharacterStat>();
             foreach (UnboundedStatType t in System.Enum.GetValues(typeof(UnboundedStatType)))
             {
                 var value = StatHelpers.GetDefaultValueForUnboundedStatInternal(t);
@@ -325,3 +317,4 @@ namespace Turnroot.GameSettings
         #endregion
     }
 }
+

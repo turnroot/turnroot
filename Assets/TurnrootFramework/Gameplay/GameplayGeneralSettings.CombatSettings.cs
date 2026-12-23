@@ -14,9 +14,21 @@ namespace Turnroot.GameSettings
         ]
         public Vector2 GenericEnemySkewAdjustmentRange = new(-0.15f, .2f);
 
-        [BoxGroup("Combat Mechanics")]
+        [
+            BoxGroup("Skills"),
+            HorizontalLine(color: EColor.Yellow),
+            InfoBox("Does not count personal skills")
+        ]
         public int MaxEquippedSkills = 0;
 
+        [
+            BoxGroup("Skills"),
+            InfoBox("Ensure that a unit cannot gain more personal skills than this limit!")
+        ]
+        public int MaxPersonalSkills = 1;
+
+        [BoxGroup("Skills"), ShowIf("MaxPersonalSkills > 1")]
+        public int[] LevelsToGainAdditionalPersonalSkills = new int[] { 20 };
         public bool WeaponTriangleEnabled => WeaponTriangleIsActive;
 
         [BoxGroup("Combat Mechanics"), ShowIf("WeaponTriangleIsActive")]
@@ -155,7 +167,7 @@ namespace Turnroot.GameSettings
                 _ => new SupportBonus(),
             };
         }
-    
+
         [BoxGroup("Combat Mechanics")]
         public bool PairUp;
 
@@ -173,9 +185,6 @@ namespace Turnroot.GameSettings
 
         [BoxGroup("Combat Mechanics")]
         public float CriticalHitMultiplier = 3f;
-
-        [BoxGroup("Combat Mechanics")]
-        public int MaxWarpDistance = 20;
 
         [BoxGroup("Combat Mechanics"), Range(0.5f, 1.1f)]
         public float TerrainBonusMultiplier = 0.8f;

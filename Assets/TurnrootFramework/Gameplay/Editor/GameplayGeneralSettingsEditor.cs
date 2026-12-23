@@ -142,8 +142,12 @@ namespace Turnroot.GameSettings
                     break;
                 case GameplayGeneralSettings.RecruitmentRenownReputationMode.Reputation:
                     DrawRecruitmentModeProperty(nameof(GameplayGeneralSettings.StartingReputation));
-                    DrawRecruitmentModeProperty(nameof(GameplayGeneralSettings.PositiveReputationLabel));
-                    DrawRecruitmentModeProperty(nameof(GameplayGeneralSettings.NegativeReputationLabel));
+                    DrawRecruitmentModeProperty(
+                        nameof(GameplayGeneralSettings.PositiveReputationLabel)
+                    );
+                    DrawRecruitmentModeProperty(
+                        nameof(GameplayGeneralSettings.NegativeReputationLabel)
+                    );
                     break;
             }
         }
@@ -225,6 +229,7 @@ namespace Turnroot.GameSettings
                 or "Experience/Level"
                 or "Experience/Weapon"
                 or "Experience/Extra Types"
+                or "Skills"
                 or "Extra Experience Types" => 3,
                 "UI" or "Visuals" or "Visuals/3D/Fog" or "Audio" or "Animations" or "Maps" => 4,
                 "Support Settings" or "Reputation Settings" or "Avatar Settings" => 5,
