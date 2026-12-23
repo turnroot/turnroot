@@ -67,14 +67,6 @@ namespace Turnroot.Skills.Nodes.Events
                 return;
             }
 
-            int effectiveMaxDist =
-                maxDistance > 0
-                    ? maxDistance
-                    : (
-                        GameSettings.GameplayGeneralSettings.Instance?.GetMaxWarpDistance()
-                        ?? 20
-                    );
-
             switch (mode)
             {
                 case WarpMode.CasterToFarthestAlly:
@@ -84,7 +76,7 @@ namespace Turnroot.Skills.Nodes.Events
                         allies,
                         useFarthest: true,
                         casterMoves: true,
-                        effectiveMaxDist
+                        30
                     );
                     break;
 
@@ -95,7 +87,7 @@ namespace Turnroot.Skills.Nodes.Events
                         allies,
                         useFarthest: true,
                         casterMoves: false,
-                        effectiveMaxDist
+                        30
                     );
                     break;
 
@@ -106,7 +98,7 @@ namespace Turnroot.Skills.Nodes.Events
                         allies,
                         useFarthest: false,
                         casterMoves: true,
-                        effectiveMaxDist
+                        30
                     );
                     break;
 
@@ -117,7 +109,7 @@ namespace Turnroot.Skills.Nodes.Events
                         allies,
                         useFarthest: false,
                         casterMoves: false,
-                        effectiveMaxDist
+                        30
                     );
                     break;
             }
