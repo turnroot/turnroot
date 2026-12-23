@@ -20,8 +20,6 @@ namespace Turnroot.GameSettings
 
         public ClassSelectionMode GetClassSelectionMode() => ClassSelection;
 
-        // Levels always persist when changing classes; they never reset to 1.
-
         [BoxGroup("Unit Classes"), InfoBox("Units without a class assigned will use this class")]
         public CharacterClassData DefaultStartingClass;
 
