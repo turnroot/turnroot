@@ -174,7 +174,7 @@ namespace Turnroot.Characters.CharacterClass
 
             NaughtyEditorGUI.BeginBoxGroup_Layout("Growth Rates");
             EditorGUILayout.HelpBox(
-                "Growth %: the chance (0-100) that a stat rises on level up. It is added to the "
+                "Growth %: the chance (-100 to 100) that a stat rises on level up. It is added to the "
                     + "character's personal growth rate. Health is the only bounded stat in class data, "
                     + "and its growth is set here.",
                 MessageType.Info
@@ -183,21 +183,9 @@ namespace Turnroot.Characters.CharacterClass
             DrawTableHeader("Stat", new[] { "Growth %" });
             foreach (var type in GetUnboundedStatTypes())
             {
-                DrawStatRow(
-                    type.ToString(),
-                    stats,
-                    new[] { "GrowthRateModifiers" },
-                    false,
-                    (int)type
-                );
+                DrawGrowthRow(type.ToString(), stats, false, (int)type);
             }
-            DrawStatRow(
-                BoundedStatType.Health.ToString(),
-                stats,
-                new[] { "GrowthRateModifiers" },
-                true,
-                (int)BoundedStatType.Health
-            );
+            DrawGrowthRow(BoundedStatType.Health.ToString(), stats, true, (int)BoundedStatType.Health);
             NaughtyEditorGUI.EndBoxGroup_Layout();
         }
 
@@ -245,6 +233,34 @@ namespace Turnroot.Characters.CharacterClass
                         GUILayout.Width(StatColumnWidth)
                     );
                 }
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        // Growth is a whole-number percentage in [-100, 100], stored in the modifier's float value.
+        private static void DrawGrowthRow(string label, SerializedProperty stats, bool isBounded, int statType)
+        {
+            const float suffixWidth = 16f;
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label(label, GUILayout.Width(StatLabelWidth));
+            var valueProp = FindStatValue(stats.FindPropertyRelative("GrowthRateModifiers"), isBounded, statType);
+            if (valueProp == null)
+            {
+                GUILayout.Label("-", EditorStyles.centeredGreyMiniLabel, GUILayout.Width(StatColumnWidth));
+            }
+            else
+            {
+                int displayed = Mathf.RoundToInt(valueProp.floatValue);
+                int edited = Mathf.Clamp(
+                    EditorGUILayout.IntField(displayed, GUILayout.Width(StatColumnWidth - suffixWidth)),
+                    -100,
+                    100
+                );
+                if (edited != displayed)
+                {
+                    valueProp.floatValue = edited;
+                }
+                GUILayout.Label("%", GUILayout.Width(suffixWidth));
             }
             EditorGUILayout.EndHorizontal();
         }

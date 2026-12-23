@@ -29,7 +29,7 @@ namespace Turnroot.Characters.CharacterClass
         )]
         public List<UnboundedStatModifier> StatBonuses = new();
 
-        [Tooltip("Growth rate modifiers (percentage 0-100) for the fixed growth stats. Movement never grows.")]
+        [Tooltip("Growth rate modifiers (percentage -100 to 100) for the fixed growth stats. Movement never grows.")]
         public List<UnboundedStatModifier> GrowthRateModifiers = new();
 
         [Tooltip(

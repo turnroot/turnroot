@@ -1001,9 +1001,13 @@ namespace Turnroot.Characters.Editor
 
                 if (val != null)
                 {
-                    float current = val.floatValue;
-                    float updated = EditorGUILayout.FloatField(label, current);
-                    if (!Mathf.Approximately(updated, current))
+                    int current = Mathf.RoundToInt(val.floatValue);
+                    int updated = Mathf.Clamp(
+                        EditorGUILayout.IntField(label + " (%)", current),
+                        -100,
+                        100
+                    );
+                    if (updated != current)
                     {
                         val.floatValue = updated;
                     }
