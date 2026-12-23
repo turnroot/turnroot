@@ -96,7 +96,7 @@ namespace Turnroot.Characters
 
         [field: SerializeField, HideInInspector]
         [Tooltip(
-            "Personal growth rates (percentage 0-100) for stat increases on level up. If empty, uses class growth rates only."
+            "Personal growth rates (percentage -100 to 100) for stat increases on level up. If empty, uses class growth rates only."
         )]
         public List<UnboundedStatModifier> PersonalGrowthRates { get; private set; } = new();
 
