@@ -454,14 +454,7 @@ namespace Turnroot.Characters.Editor
             }
 
             labels.Add("Health");
-            float initialHealth = Mathf.Min(
-                ApplyMinimum(
-                    health.Current,
-                    GetClassModifier(ActiveClass?.Stats?.StatMinimums, BoundedStatType.Health)
-                ),
-                GetClassModifier(ActiveClass?.Stats?.StatCaps, BoundedStatType.Health) is float cap
-                    && cap > 0f ? cap : health.Max
-            );
+            float initialHealth = Mathf.Min(health.Current, health.Max);
             originalValues.Add(
                 GetDisplayedCurrent(BoundedStatType.Health, initialHealth) * 0.5f
             );

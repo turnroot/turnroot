@@ -14,11 +14,10 @@ namespace Turnroot.GameSettings
         private static readonly string[] TabNames =
         {
             "Core",
-            "Combat & AI",
-            "Units & Classes",
-            "Progression",
-            "World & Presentation",
-            "Support & Avatar",
+            "Combat",
+            "Units/Classes",
+            "Presentation",
+            "Support",
         };
 
         private int _selectedTab;
@@ -216,23 +215,29 @@ namespace Turnroot.GameSettings
         {
             return group switch
             {
-                "Combat Mechanics" or "Combat Formulas" or "AI" => 1,
+                // combat
+                "Combat Mechanics"
+                or "Combat Formulas"
+                or "AI"
+                or "Experience/Class"
+                or "Experience/Level"
+                or "Experience/Weapon"
+                or "Extra Experience Types"
+                or "Experience/Extra Types" => 1,
+                // units/classes
                 "Unit Classes"
                 or "Characters"
                 or "Default Stat Values"
                 or "Range Constants"
                 or "Extra Unit Stats"
                 or "Level Up"
-                or "Weapons"
-                or "Magic" => 2,
-                "Experience/Class"
-                or "Experience/Level"
-                or "Experience/Weapon"
-                or "Experience/Extra Types"
-                or "Skills"
-                or "Extra Experience Types" => 3,
-                "UI" or "Visuals" or "Visuals/3D/Fog" or "Audio" or "Animations" or "Maps" => 4,
-                "Support Settings" or "Reputation Settings" or "Avatar Settings" => 5,
+                or "Unit Body"
+                or "Unit Animation"
+                or "Skills" => 2,
+                //presentation
+                "UI" or "Visuals" or "Visuals/3D/Fog" or "Audio" or "Animations" or "Maps" => 3,
+                // support
+                "Support Settings" or "Reputation Settings" or "Recruitment" => 4,
                 _ => 0,
             };
         }

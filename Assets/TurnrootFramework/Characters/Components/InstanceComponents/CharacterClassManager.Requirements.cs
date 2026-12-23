@@ -42,23 +42,6 @@ namespace Turnroot.Characters
                 return false;
             }
 
-            // Minimum bounded stat checks (strict)
-            if (
-                classData.Requirements.MinimumStats != null
-                && classData.Requirements.MinimumStats.Count > 0
-            )
-            {
-                foreach (var reqStat in classData.Requirements.MinimumStats.Where(s => s != null))
-                {
-                    var cur = GetBoundedStat(reqStat.StatType)?.GetCurrent() ?? 0;
-                    var need = reqStat.GetCurrent();
-                    if (cur < need)
-                    {
-                        return false;
-                    }
-                }
-            }
-
             // Experience/weapon-rank requirements (strict)
             if (
                 classData.Requirements.ExperienceRequirements != null
@@ -145,23 +128,17 @@ namespace Turnroot.Characters
             }
 
             var levelContribs = GetLevelContributions(classData);
-            var statContribs = GetStatContributions(classData);
             var expContribs = GetExperienceContributions(classData);
 
-            if (levelContribs.Count + statContribs.Count + expContribs.Count == 0)
+            if (levelContribs.Count + expContribs.Count == 0)
             {
                 return 1f;
             }
 
             var settings = GameplayGeneralSettings.Instance;
             return settings == null
-                ? Mathf.Clamp01(AverageContributions(levelContribs, statContribs, expContribs))
-                : CalculateWeightedPassChance(
-                settings,
-                levelContribs,
-                statContribs,
-                expContribs
-            );
+                ? Mathf.Clamp01(AverageContributions(levelContribs, expContribs))
+                : CalculateWeightedPassChance(settings, levelContribs, expContribs);
         }
 
         private List<float> GetLevelContributions(CharacterClassData classData)
@@ -174,31 +151,6 @@ namespace Turnroot.Characters
                     ? 1f
                     : Mathf.Clamp01((float)CurrentLevel / minimumLevel);
                 contributions.Add(ratio);
-            }
-
-            return contributions;
-        }
-
-        private List<float> GetStatContributions(CharacterClassData classData)
-        {
-            var contributions = new List<float>();
-            var requirements = classData.Requirements.MinimumStats;
-            if (requirements == null || requirements.Count == 0)
-            {
-                return contributions;
-            }
-
-            foreach (var requirement in requirements.Where(stat => stat != null))
-            {
-                int needed = requirement.GetCurrent();
-                if (needed <= 0)
-                {
-                    contributions.Add(1f);
-                    continue;
-                }
-
-                int current = GetBoundedStat(requirement.StatType)?.GetCurrent() ?? 0;
-                contributions.Add(Mathf.Clamp01(current / (float)needed));
             }
 
             return contributions;
@@ -251,27 +203,21 @@ namespace Turnroot.Characters
         private float CalculateWeightedPassChance(
             GameplayGeneralSettings settings,
             List<float> levelContributions,
-            List<float> statContributions,
             List<float> experienceContributions
         )
         {
             float levelAverage = AverageOrZero(levelContributions);
-            float statAverage = AverageOrZero(statContributions);
-            float experienceAverage = AverageOrZero(experienceContributions);
             var tune = settings.RequirementExamSettings;
             float levelWeight = tune.WeightLevel * (levelContributions.Count > 0 ? 1f : 0f);
-            float statWeight = tune.WeightStats * (statContributions.Count > 0 ? 1f : 0f);
+            float experienceAverage = AverageOrZero(experienceContributions);
             float experienceWeight =
                 tune.WeightExperience * (experienceContributions.Count > 0 ? 1f : 0f);
-            float totalWeight = levelWeight + statWeight + experienceWeight;
+            float totalWeight = levelWeight + experienceWeight;
 
             float score = totalWeight <= 0f
-                ? AverageContributions(levelContributions, statContributions, experienceContributions)
-                : (
-                    (levelAverage * levelWeight)
-                    + (statAverage * statWeight)
-                    + (experienceAverage * experienceWeight)
-                ) / totalWeight;
+                ? AverageContributions(levelContributions, experienceContributions)
+                : ((levelAverage * levelWeight) + (experienceAverage * experienceWeight))
+                    / totalWeight;
             return Mathf.Clamp01(Mathf.Max(score, tune.ExamFloor));
         }
 

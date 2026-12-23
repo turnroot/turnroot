@@ -145,17 +145,12 @@ namespace Turnroot.Gameplay.Brain
 
             if (identity.Base != null)
             {
-                material.SetTexture("_Base", identity.Base);
-            }
-
-            if (identity.MSE != null)
-            {
-                material.SetTexture("_MSE", identity.MSE);
+                material.SetTexture("_BaseMap", identity.Base);
             }
 
             if (identity.TintMask != null)
             {
-                material.SetTexture("_Tint_Mask", identity.TintMask);
+                material.SetTexture("_TintMask", identity.TintMask);
             }
         }
 

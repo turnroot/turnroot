@@ -23,11 +23,13 @@ namespace Turnroot.GameSettings
 
         [
             BoxGroup("Skills"),
-            InfoBox("Ensure that a unit cannot gain more personal skills than this limit!")
+            InfoBox(
+                "Ensure that a unit cannot gain more personal skills than this limit. If there are levels at which a unit gains skills, ensure that MaxPersonalSkills matches the number of levels in the below array + 1 (since units start with one personal skill)."
+            )
         ]
         public int MaxPersonalSkills = 1;
 
-        [BoxGroup("Skills"), ShowIf("MaxPersonalSkills > 1")]
+        [BoxGroup("Skills")]
         public int[] LevelsToGainAdditionalPersonalSkills = new int[] { 20 };
         public bool WeaponTriangleEnabled => WeaponTriangleIsActive;
 
@@ -84,6 +86,7 @@ namespace Turnroot.GameSettings
             public int Avoid;
             public int Crit;
             public int Dodge;
+            public int AttackSpeed;
         }
 
         [BoxGroup("Combat Mechanics")]
@@ -103,6 +106,7 @@ namespace Turnroot.GameSettings
             Avoid = 1,
             Crit = 0,
             Dodge = 0,
+            AttackSpeed = 0,
         };
 
         [BoxGroup("Combat Mechanics")]
@@ -112,6 +116,7 @@ namespace Turnroot.GameSettings
             Avoid = 2,
             Crit = 1,
             Dodge = 1,
+            AttackSpeed = 1,
         };
 
         [BoxGroup("Combat Mechanics")]
@@ -121,6 +126,7 @@ namespace Turnroot.GameSettings
             Avoid = 3,
             Crit = 2,
             Dodge = 2,
+            AttackSpeed = 2,
         };
 
         [BoxGroup("Combat Mechanics")]
@@ -130,6 +136,7 @@ namespace Turnroot.GameSettings
             Avoid = 0,
             Crit = 0,
             Dodge = 0,
+            AttackSpeed = 0,
         };
 
         [BoxGroup("Combat Mechanics")]
@@ -139,6 +146,7 @@ namespace Turnroot.GameSettings
             Avoid = 0,
             Crit = 0,
             Dodge = 0,
+            AttackSpeed = 0,
         };
 
         [BoxGroup("Combat Mechanics")]
@@ -148,6 +156,7 @@ namespace Turnroot.GameSettings
             Avoid = 4,
             Crit = 3,
             Dodge = 3,
+            AttackSpeed = 3,
         };
 
         public float GetEffectivenessMultiplier() => EffectivenessMultiplier;

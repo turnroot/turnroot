@@ -42,7 +42,12 @@ namespace Turnroot.GameSettings
         ]
         public float ReferenceHeightCm = 170f;
 
-        [BoxGroup("Unit Animation"), InfoBox("The humanoid base controller shared by every humanoid unit. Its Idle, Walk, and Run states need placeholder clips named exactly Idle, Walk, and Run.")]
+        [
+            BoxGroup("Unit Animation"),
+            InfoBox(
+                "The humanoid base controller shared by every humanoid unit. Its Idle, Walk, and Run states need placeholder clips named exactly Idle, Walk, and Run."
+            )
+        ]
         public RuntimeAnimatorController UnitHumanoidController;
 
         [BoxGroup("Unit Animation"), InfoBox("Used when no weapon is equipped.")]
@@ -54,7 +59,12 @@ namespace Turnroot.GameSettings
         [BoxGroup("Unit Animation"), InfoBox("Used by an unarmed unit on a flying mount.")]
         public UnitAnimationSet UnarmedFlyingSet;
 
-        [BoxGroup("Unit Animation"), InfoBox("The arm a shield is worn on when no weapon is equipped. With a weapon, the weapon type's Shield Arm is used.")]
+        [
+            BoxGroup("Unit Animation"),
+            InfoBox(
+                "The arm a shield is worn on when no weapon is equipped. With a weapon, the weapon type's Shield Arm is used."
+            )
+        ]
         public BodySide ShieldOnlyArm = BodySide.Left;
 
         [BoxGroup("Animations")]
@@ -65,6 +75,9 @@ namespace Turnroot.GameSettings
 
         [BoxGroup("Magic"), InfoBox("Put all of the magic types your game uses here")]
         public WeaponType[] MagicTypes;
+
+        [BoxGroup("Magic")]
+        public bool MagicHasDurability;
 
         [
             BoxGroup("Combat Mechanics"),
@@ -196,7 +209,11 @@ namespace Turnroot.GameSettings
         [BoxGroup("Experience/Level")]
         public bool UseCombatEffectivenessExperienceBonus;
 
-        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatEffectivenessExperienceBonus)), Min(0)]
+        [
+            BoxGroup("Experience/Level"),
+            ShowIf(nameof(UseCombatEffectivenessExperienceBonus)),
+            Min(0)
+        ]
         [Tooltip("Bonus when fighting an opponent the weapon is explicitly effective against.")]
         public int CombatEffectivenessExperienceBonus = 5;
 
@@ -213,10 +230,7 @@ namespace Turnroot.GameSettings
         ]
         public int CombatTriangleAdvantageExperienceBonus = 5;
 
-        [
-            BoxGroup("Experience/Level"),
-            ShowIf(nameof(UseCombatTriangleAdvantageExperienceBonus))
-        ]
+        [BoxGroup("Experience/Level"), ShowIf(nameof(UseCombatTriangleAdvantageExperienceBonus))]
         public bool CombatTriangleAdvantageExperienceBonusRequiresKill = false;
 
         [BoxGroup("Experience/Weapon")]
@@ -248,8 +262,11 @@ namespace Turnroot.GameSettings
         public int ArmorExperiencePerKill = 1;
 
         private bool IsRidingExperienceEnabled() => RidingExperienceType?.Enabled == true;
+
         private bool IsFlyingExperienceEnabled() => FlyingExperienceType?.Enabled == true;
+
         private bool IsArmorExperienceEnabled() => ArmorExperienceType?.Enabled == true;
+
         [BoxGroup("Hub")]
         public bool HubHasTeamLocations;
 

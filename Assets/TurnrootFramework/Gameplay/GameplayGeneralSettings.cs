@@ -174,9 +174,6 @@ namespace Turnroot.GameSettings
             [Tooltip("Weight applied to level-proximity when calculating exam chance")]
             public float WeightLevel;
 
-            [Tooltip("Weight applied to stat-proximity when calculating exam chance")]
-            public float WeightStats;
-
             [Tooltip("Weight applied to experience-proximity when calculating exam chance")]
             public float WeightExperience;
 
@@ -185,7 +182,6 @@ namespace Turnroot.GameSettings
                 {
                     ExamFloor = 0f,
                     WeightLevel = 1f,
-                    WeightStats = 1f,
                     WeightExperience = 1f,
                 };
         }

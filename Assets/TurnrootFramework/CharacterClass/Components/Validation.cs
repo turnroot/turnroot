@@ -63,7 +63,8 @@ namespace Turnroot.Characters.CharacterClass
                 Stats.GrowthRateModifiers,
                 classStatTypes,
                 nameof(Stats.GrowthRateModifiers),
-                statType => new UnboundedStatModifier(statType, 0)
+                statType => new UnboundedStatModifier(statType, 0),
+                includesHealthGrowth: true
             );
             ValidateUnboundedStatList(
                 Stats.ClassChangeBonuses,
@@ -72,18 +73,6 @@ namespace Turnroot.Characters.CharacterClass
                 statType => new UnboundedStatModifier(statType, 0)
             );
 
-            // Ensure HP growth modifier exists as a bounded entry
-            if (
-                !Stats.GrowthRateModifiers.Exists(g =>
-                    g.isBounded && g.boundedStatType == BoundedStatType.Health
-                )
-            )
-            {
-                Stats.GrowthRateModifiers.Add(
-                    new UnboundedStatModifier(BoundedStatType.Health, 0f)
-                );
-            }
-
             return OperationResult.Successful();
         }
 
@@ -91,47 +80,40 @@ namespace Turnroot.Characters.CharacterClass
             List<UnboundedStatModifier> list,
             IEnumerable<UnboundedStatType> defaults,
             string listName,
-            Func<UnboundedStatType, UnboundedStatModifier> creator
+            Func<UnboundedStatType, UnboundedStatModifier> creator,
+            bool includesHealthGrowth = false
         )
         {
             var defaultList = defaults is ICollection<UnboundedStatType> c
                 ? c
                 : new List<UnboundedStatType>(defaults);
 
+            // Class lists hold only the fixed unbounded stat set. The only bounded entry allowed is
+            // Health growth, and only when includesHealthGrowth is set; anything else is dropped.
             var seen = new HashSet<UnboundedStatType>();
+            bool hasHealth = false;
             list.RemoveAll(modifier =>
-                !modifier.isBounded
-                && (
-                    !defaultList.Contains(modifier.unboundedStatType)
-                    || !seen.Add(modifier.unboundedStatType)
-                )
-            );
-
-            // count only non-bounded entries (HP or other future bounded growths are
-            // stored alongside but shouldn't affect the unbounded stat count check)
-            int unboundedCount = list.Count(m => !m.isBounded);
-
-            if (unboundedCount == 0)
             {
-                foreach (var statType in defaultList)
+                if (modifier.isBounded)
+                {
+                    bool keep = includesHealthGrowth && modifier.IsHpGrowth && !hasHealth;
+                    hasHealth |= keep;
+                    return !keep;
+                }
+
+                return !defaultList.Contains(modifier.unboundedStatType)
+                    || !seen.Add(modifier.unboundedStatType);
+            });
+
+            foreach (var statType in defaultList)
+            {
+                if (!list.Exists(m => !m.isBounded && m.unboundedStatType == statType))
                 {
                     list.Add(creator(statType));
                 }
             }
-            else if (unboundedCount != defaultList.Count)
-            {
-                // Add any missing stat types (preserves existing values)
-                foreach (var statType in defaultList)
-                {
-                    if (!list.Exists(m => !m.isBounded && m.unboundedStatType == statType))
-                    {
-                        list.Add(creator(statType));
-                    }
-                }
-            }
 
-            // after validation, ensure HP growth entry exists regardless of count
-            if (!list.Exists(g => g.isBounded && g.boundedStatType == BoundedStatType.Health))
+            if (includesHealthGrowth && !hasHealth)
             {
                 list.Add(new UnboundedStatModifier(BoundedStatType.Health, 0f));
             }

@@ -13,7 +13,9 @@ namespace Turnroot.Characters.CharacterClass
     [CustomPropertyDrawer(typeof(UnboundedStatModifier))]
     public class UnboundedStatModifierDrawer : PropertyDrawer
     {
-        private const float Spacing = 2f;
+        private const float ToggleWidth = 16f;
+        private const float ValueWidth = 70f;
+        private const float Gap = 4f;
 
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
@@ -25,25 +27,22 @@ namespace Turnroot.Characters.CharacterClass
             var valueProp = property.FindPropertyRelative("value");
 
             float lineH = EditorGUIUtility.singleLineHeight;
+            float y = position.y;
 
-            // Row 1: isBounded toggle + stat type enum
-            var row1 = new Rect(position.x, position.y, position.width, lineH);
-            float toggleWidth = 16f;
-            float labelWidth = 70f;
-
-            var toggleRect = new Rect(row1.x, row1.y, toggleWidth, lineH);
-            var toggleLabelRect = new Rect(row1.x + toggleWidth + 2f, row1.y, labelWidth, lineH);
+            // Single row: [bounded toggle] [stat type] [value]
+            var toggleRect = new Rect(position.x, y, ToggleWidth, lineH);
+            var valueRect = new Rect(position.xMax - ValueWidth, y, ValueWidth, lineH);
             var enumRect = new Rect(
-                row1.x + toggleWidth + 2f + labelWidth + 2f,
-                row1.y,
-                row1.width - toggleWidth - 2f - labelWidth - 2f,
+                toggleRect.xMax + Gap,
+                y,
+                valueRect.x - toggleRect.xMax - Gap * 2f,
                 lineH
             );
 
-            EditorGUI.PropertyField(toggleRect, isBoundedProp, GUIContent.none);
-            EditorGUI.LabelField(
-                toggleLabelRect,
-                isBoundedProp.boolValue ? "Bounded" : "Unbounded"
+            EditorGUI.PropertyField(
+                toggleRect,
+                isBoundedProp,
+                new GUIContent(string.Empty, "Bounded stat (checked) or unbounded stat (unchecked)")
             );
 
             if (isBoundedProp.boolValue)
@@ -69,14 +68,12 @@ namespace Turnroot.Characters.CharacterClass
                 }
             }
 
-            // Row 2: value
-            var row2 = new Rect(position.x, position.y + lineH + Spacing, position.width, lineH);
-            EditorGUI.PropertyField(row2, valueProp, new GUIContent("Value"));
+            EditorGUI.PropertyField(valueRect, valueProp, GUIContent.none);
 
             EditorGUI.EndProperty();
         }
 
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label) =>
-            EditorGUIUtility.singleLineHeight * 2 + Spacing;
+            EditorGUIUtility.singleLineHeight;
     }
 }

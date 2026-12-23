@@ -70,9 +70,8 @@ namespace Turnroot.Characters.CharacterClass
                 if (
                     material != null
                     && (
-                        material.HasProperty("_Base")
-                        || material.HasProperty("_MSE")
-                        || material.HasProperty("_Tint_Mask")
+                        material.HasProperty("_BaseMap")
+                        || material.HasProperty("_TintMask")
                     )
                 )
                 {
@@ -155,7 +154,7 @@ namespace Turnroot.Characters.CharacterClass
 
             if (!PrefabHasClassTextures(prefab))
             {
-                $"{name}: ClassModelPrefab '{prefab.name}' contains no materials exposing class texture properties (_Base/_MSE/_Tint_Mask). Class textures will not be applied at runtime.".LogWarning();
+                $"{name}: ClassModelPrefab '{prefab.name}' contains no materials exposing class texture properties (_BaseMap/_TintMask). Class textures will not be applied at runtime.".LogWarning();
                 EditorUtility.SetDirty(this);
             }
         }
@@ -283,7 +282,7 @@ namespace Turnroot.Characters.CharacterClass
 
                     if (!PrefabHasClassTextures(prefab))
                     {
-                        $"{name}: PronounClassModelPrefabs entry for '{entry.pronounKey}' -> '{prefab.name}' contains no materials exposing class texture properties (_Base/_MSE/_Tint_Mask). Class textures will not be applied.".LogWarning();
+                        $"{name}: PronounClassModelPrefabs entry for '{entry.pronounKey}' -> '{prefab.name}' contains no materials exposing class texture properties (_BaseMap/_TintMask). Class textures will not be applied.".LogWarning();
                         EditorUtility.SetDirty(this);
                     }
                 }

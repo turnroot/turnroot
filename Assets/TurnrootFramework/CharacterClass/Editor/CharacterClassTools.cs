@@ -199,8 +199,9 @@ namespace Turnroot.CharacterClass.Editor
             System.Func<
                 List<UnboundedStatModifier>,
                 IEnumerable<UnboundedStatType>,
+                bool,
                 UnboundedStatModifier[]
-            > rebuildUnbounded = (existing, allowedTypes) =>
+            > rebuildUnbounded = (existing, allowedTypes, includesHealthGrowth) =>
             {
                 var map = new Dictionary<UnboundedStatType, UnboundedStatModifier>();
                 if (existing != null)
@@ -232,55 +233,46 @@ namespace Turnroot.CharacterClass.Editor
                     }
                 }
 
+                if (includesHealthGrowth)
+                {
+                    if (existing != null && existing.Exists(e => e.IsHpGrowth))
+                    {
+                        result.Add(existing.Find(e => e.IsHpGrowth));
+                    }
+                    else
+                    {
+                        result.Add(new UnboundedStatModifier(BoundedStatType.Health, 0f));
+                        addedLocal++;
+                    }
+                }
+
                 if (existing != null)
                 {
                     removedLocal += existing.Count(e =>
-                        !e.isBounded && !allowedTypes.Contains(e.unboundedStatType)
+                        e.isBounded
+                            ? !(includesHealthGrowth && e.IsHpGrowth)
+                            : !allowedTypes.Contains(e.unboundedStatType)
                     );
-                }
-
-                // preserve any bounded entries (HP etc.) that were in the existing list
-                if (existing != null)
-                {
-                    foreach (var e in existing)
-                    {
-                        if (e.isBounded)
-                        {
-                            result.Add(e);
-                        }
-                    }
                 }
 
                 return result.ToArray();
             };
 
-            // Rebuild all lists using the unified helper
+            // Rebuild all lists using the unified helper. Only growth may carry the Health entry.
             stats.StatMinimums = new List<UnboundedStatModifier>(
-                rebuildUnbounded(stats.StatMinimums, classStatTypes)
+                rebuildUnbounded(stats.StatMinimums, classStatTypes, false)
             );
             stats.StatCaps = new List<UnboundedStatModifier>(
-                rebuildUnbounded(stats.StatCaps, classStatTypes)
+                rebuildUnbounded(stats.StatCaps, classStatTypes, false)
             );
             stats.StatBonuses = new List<UnboundedStatModifier>(
-                rebuildUnbounded(stats.StatBonuses, classStatTypes)
+                rebuildUnbounded(stats.StatBonuses, classStatTypes, false)
             );
             stats.GrowthRateModifiers = new List<UnboundedStatModifier>(
-                rebuildUnbounded(stats.GrowthRateModifiers, classStatTypes)
+                rebuildUnbounded(stats.GrowthRateModifiers, classStatTypes, true)
             );
-            // ensure HP growth entry (bounded) is present
-            if (
-                !stats.GrowthRateModifiers.Exists(g =>
-                    g.isBounded && g.boundedStatType == BoundedStatType.Health
-                )
-            )
-            {
-                stats.GrowthRateModifiers.Add(
-                    new UnboundedStatModifier(BoundedStatType.Health, 0f)
-                );
-                addedLocal++;
-            }
             stats.ClassChangeBonuses = new List<UnboundedStatModifier>(
-                rebuildUnbounded(stats.ClassChangeBonuses, classStatTypes)
+                rebuildUnbounded(stats.ClassChangeBonuses, classStatTypes, false)
             );
 
             // Assign back (in case Stats was null)

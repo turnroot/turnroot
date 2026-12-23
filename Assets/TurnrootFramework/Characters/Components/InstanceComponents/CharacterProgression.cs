@@ -254,19 +254,6 @@ namespace Turnroot.Characters
             return hpRate + GetClassHpGrowthRate();
         }
 
-        private float GetPersonalHpGrowthRate()
-        {
-            if (_characterTemplate?.PersonalGrowthRates == null)
-            {
-                return 0f;
-            }
-
-            var entry = _characterTemplate.PersonalGrowthRates.Find(r =>
-                r.isBounded && r.boundedStatType == BoundedStatType.Health
-            );
-            return entry.value != 0f ? entry.value : 0f;
-        }
-
         private float GetClassHpGrowthRate()
         {
             var classMods = _currentClass?.ClassData.Stats?.GrowthRateModifiers;
@@ -276,6 +263,19 @@ namespace Turnroot.Characters
             }
 
             var entry = classMods.Find(r =>
+                r.isBounded && r.boundedStatType == BoundedStatType.Health
+            );
+            return entry.value != 0f ? entry.value : 0f;
+        }
+
+        private float GetPersonalHpGrowthRate()
+        {
+            if (_characterTemplate?.PersonalGrowthRates == null)
+            {
+                return 0f;
+            }
+
+            var entry = _characterTemplate.PersonalGrowthRates.Find(r =>
                 r.isBounded && r.boundedStatType == BoundedStatType.Health
             );
             return entry.value != 0f ? entry.value : 0f;
