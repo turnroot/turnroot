@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NaughtyAttributes.Editor;
+using Turnroot.Characters.Stats;
 using Turnroot.GameSettings;
 using UnityEditor;
 using UnityEngine;
@@ -23,6 +24,20 @@ namespace Turnroot.Characters.CharacterClass
             "Requirements",
             "Mastery",
         };
+
+        private const float StatLabelWidth = 120f;
+        private const float StatColumnWidth = 80f;
+
+        // Fixed-stat list names shown in the stat table. Growth is shown in its own table.
+        private static readonly string[] StatTableListNames =
+        {
+            "StatMinimums",
+            "StatCaps",
+            "StatBonuses",
+            "ClassChangeBonuses",
+        };
+
+        private static readonly string[] StatTableHeaders = { "Min", "Cap", "Bonus", "Change" };
 
         private int _selectedTab;
         private SerializedProperty allowedPronounKeysProp;
@@ -112,18 +127,160 @@ namespace Turnroot.Characters.CharacterClass
 
         private void DrawVisualsTab()
         {
-            DrawGroup("Outfit", "HasOutfit", "Identity.ClassModelPrefab");
-            DrawGroup("Textures", "Identity.Base", "Identity.MSE", "Identity.TintMask");
+            DrawOutfitGroup();
+            NaughtyEditorGUI.BeginBoxGroup_Layout("Textures");
+            EditorGUILayout.HelpBox(
+                "Class textures are applied to every class outfit material that exposes them.\n"
+                    + "- Base: the base color texture (_BaseMap).\n"
+                    + "- Tint Mask: the RGB mask (_TintMask) that picks which region takes each accent color. Skin regions are where all three channels are white.",
+                MessageType.Info
+            );
+            NaughtyEditorGUI.PropertyField_Layout(
+                serializedObject.FindProperty("Identity.Base"),
+                includeChildren: true
+            );
+            NaughtyEditorGUI.PropertyField_Layout(
+                serializedObject.FindProperty("Identity.TintMask"),
+                includeChildren: true
+            );
+            NaughtyEditorGUI.EndBoxGroup_Layout();
             DrawPronounClassModels();
         }
 
         private void DrawStatsTab()
         {
-            DrawGroup("Stat Minimums", "Stats.StatMinimums");
-            DrawGroup("Stat Caps", "Stats.StatCaps");
-            DrawGroup("Stat Bonuses", "Stats.StatBonuses");
-            DrawGroup("Growth Rate Modifiers", "Stats.GrowthRateModifiers");
-            DrawGroup("Class Change Bonuses", "Stats.ClassChangeBonuses");
+            var stats = serializedObject.FindProperty("Stats");
+            if (stats == null)
+            {
+                EditorGUILayout.HelpBox("Missing serialized property: Stats", MessageType.Warning);
+                return;
+            }
+
+            NaughtyEditorGUI.BeginBoxGroup_Layout("Stats");
+            EditorGUILayout.HelpBox(
+                "Min: a unit below this value is raised to it when changing into this class (0 = none).\n"
+                    + "Cap: the highest value this class allows the stat to reach (0 = none).\n"
+                    + "Bonus: a flat amount added to the stat while in this class.\n"
+                    + "Change: a one-time bonus applied when a unit first changes into this class.",
+                MessageType.Info
+            );
+
+            DrawTableHeader("Stat", StatTableHeaders);
+            foreach (var type in GetUnboundedStatTypes())
+            {
+                DrawStatRow(type.ToString(), stats, StatTableListNames, false, (int)type);
+            }
+            NaughtyEditorGUI.EndBoxGroup_Layout();
+
+            NaughtyEditorGUI.BeginBoxGroup_Layout("Growth Rates");
+            EditorGUILayout.HelpBox(
+                "Growth %: the chance (0-100) that a stat rises on level up. It is added to the "
+                    + "character's personal growth rate. Health is the only bounded stat in class data, "
+                    + "and its growth is set here.",
+                MessageType.Info
+            );
+
+            DrawTableHeader("Stat", new[] { "Growth %" });
+            foreach (var type in GetUnboundedStatTypes())
+            {
+                DrawStatRow(
+                    type.ToString(),
+                    stats,
+                    new[] { "GrowthRateModifiers" },
+                    false,
+                    (int)type
+                );
+            }
+            DrawStatRow(
+                BoundedStatType.Health.ToString(),
+                stats,
+                new[] { "GrowthRateModifiers" },
+                true,
+                (int)BoundedStatType.Health
+            );
+            NaughtyEditorGUI.EndBoxGroup_Layout();
+        }
+
+        private static void DrawTableHeader(string labelHeader, string[] columnHeaders)
+        {
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label(labelHeader, EditorStyles.boldLabel, GUILayout.Width(StatLabelWidth));
+            foreach (var header in columnHeaders)
+            {
+                GUILayout.Label(header, EditorStyles.boldLabel, GUILayout.Width(StatColumnWidth));
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private static void DrawStatRow(
+            string label,
+            SerializedProperty stats,
+            string[] listNames,
+            bool isBounded,
+            int statType
+        )
+        {
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label(label, GUILayout.Width(StatLabelWidth));
+            foreach (var listName in listNames)
+            {
+                var valueProp = FindStatValue(
+                    stats.FindPropertyRelative(listName),
+                    isBounded,
+                    statType
+                );
+                if (valueProp == null)
+                {
+                    GUILayout.Label(
+                        "-",
+                        EditorStyles.centeredGreyMiniLabel,
+                        GUILayout.Width(StatColumnWidth)
+                    );
+                }
+                else
+                {
+                    EditorGUILayout.PropertyField(
+                        valueProp,
+                        GUIContent.none,
+                        GUILayout.Width(StatColumnWidth)
+                    );
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        // Stats are fixed by the class data (see CharacterClassData.ValidateStatLists), so rows are
+        // read-only labels and only the value cells are editable.
+        private static IEnumerable<UnboundedStatType> GetUnboundedStatTypes() =>
+            Enum.GetValues(typeof(UnboundedStatType))
+                .Cast<UnboundedStatType>()
+                .Where(type => type != UnboundedStatType.Movement);
+
+        private static SerializedProperty FindStatValue(
+            SerializedProperty list,
+            bool isBounded,
+            int statType
+        )
+        {
+            if (list == null)
+            {
+                return null;
+            }
+
+            string typeField = isBounded ? "boundedStatType" : "unboundedStatType";
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                var entry = list.GetArrayElementAtIndex(i);
+                if (
+                    entry.FindPropertyRelative("isBounded").boolValue == isBounded
+                    && entry.FindPropertyRelative(typeField).intValue == statType
+                )
+                {
+                    return entry.FindPropertyRelative("value");
+                }
+            }
+
+            return null;
         }
 
         private void DrawRequirementsTab(GameplayGeneralSettings.ClassSelectionMode mode)
@@ -136,7 +293,6 @@ namespace Turnroot.Characters.CharacterClass
             );
             DrawGroup("Weapon Types", "Requirements.AllowedWeaponTypes");
             DrawGroup("Experience", "Requirements.ExperienceRequirements");
-            DrawGroup("Required Stats", "Requirements.MinimumStats");
 
             if (mode == GameplayGeneralSettings.ClassSelectionMode.PromotionBased)
             {
@@ -146,9 +302,51 @@ namespace Turnroot.Characters.CharacterClass
 
         private void DrawMasteryTab()
         {
-            DrawGroup("Innate Skills", "Mastery.InnateSkills");
+            DrawUnlabeledListGroup("Innate Skills", "Mastery.InnateSkills");
             DrawGroup("Mastery", "Mastery.MasteredSkill");
-            DrawGroup("Weapon Level Bonuses", "Mastery.WeaponLevelBonuses");
+            DrawUnlabeledListGroup("Weapon Level Bonuses", "Mastery.WeaponLevelBonuses");
+        }
+
+        // The box title names the list, so the list's own foldout label is left blank.
+        private void DrawUnlabeledListGroup(string title, string propertyPath)
+        {
+            var prop = serializedObject.FindProperty(propertyPath);
+            if (prop == null)
+            {
+                EditorGUILayout.HelpBox(
+                    $"Missing serialized property: {propertyPath}",
+                    MessageType.Warning
+                );
+                return;
+            }
+
+            NaughtyEditorGUI.BeginBoxGroup_Layout(title);
+            EditorGUILayout.PropertyField(prop, GUIContent.none, includeChildren: true);
+            NaughtyEditorGUI.EndBoxGroup_Layout();
+        }
+
+        private void DrawOutfitGroup()
+        {
+            var hasOutfit = serializedObject.FindProperty("HasOutfit");
+            var prefab = serializedObject.FindProperty("Identity.ClassModelPrefab");
+            if (hasOutfit == null || prefab == null)
+            {
+                DrawGroup("Outfit", "HasOutfit", "Identity.ClassModelPrefab");
+                return;
+            }
+
+            NaughtyEditorGUI.BeginBoxGroup_Layout("Outfit");
+            NaughtyEditorGUI.PropertyField_Layout(hasOutfit, includeChildren: true);
+            EditorGUILayout.HelpBox(
+                "Class Model Prefab is a prefab containing only the class outfit meshes.\n"
+                    + "- Each mesh is a SkinnedMeshRenderer tagged with UnitOutfitPart. Exactly one mesh is Part = Body, and any other mesh is Part = Hat.\n"
+                    + "- Do not add UnitModelParts. The game adds it at runtime to the unit root and fills in the outfit, head/hands, hair, and armature.\n"
+                    + "- Do not include a Hair mesh. Hair comes from the character's own prefab, and only unique characters get it.\n"
+                    + "- Materials should expose the class texture properties (_BaseMap, _TintMask) so class textures apply. Use TurnrootClassOutfitCelShader.",
+                MessageType.Info
+            );
+            NaughtyEditorGUI.PropertyField_Layout(prefab, includeChildren: true);
+            NaughtyEditorGUI.EndBoxGroup_Layout();
         }
 
         private void DrawGroup(string title, params string[] propertyPaths)
@@ -246,6 +444,13 @@ namespace Turnroot.Characters.CharacterClass
             var pronounKeys = Subclasses.Pronouns.GetAvailablePronounKeys();
 
             NaughtyEditorGUI.BeginBoxGroup_Layout("Pronoun-specific Class Models");
+            EditorGUILayout.HelpBox(
+                "Optional overrides. When a unit's pronouns match an entry's key, that entry's prefab is used instead of Class Model Prefab.\n"
+                    + "- Each override must follow the same rules as Class Model Prefab: UnitOutfitPart on every mesh, exactly one Body, and no Hair mesh.\n"
+                    + "- Leave an override out to use Class Model Prefab for that pronoun set.\n"
+                    + "- Class textures above still apply to overrides.",
+                MessageType.Info
+            );
             if (pronounClassModelPrefabsProp == null)
             {
                 EditorGUILayout.HelpBox(

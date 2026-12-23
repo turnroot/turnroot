@@ -185,21 +185,6 @@ namespace Turnroot.Characters.CharacterClass
 
             public override string ToString() => $"{weaponType}:{rank.Value}";
         }
-
-        /// <summary>
-        /// Defines minimum level and stat requirements for accessing a character class.
-        /// </summary>
-        [Serializable]
-        public struct ClassRequirement
-        {
-            [Tooltip("Minimum level required to access this class")]
-            public int minLevel;
-
-            [Tooltip(
-                "Minimum bounded stat requirements to change into this class; leave empty for none"
-            )]
-            public List<BoundedCharacterStat> minimumStats;
-        }
     }
 
     /// <summary>
@@ -208,6 +193,7 @@ namespace Turnroot.Characters.CharacterClass
     [Serializable]
     public struct ExperienceRequirement
     {
+        [ExperienceTypeDropdown]
         [Tooltip(
             "ID of the experience type this requirement applies to (e.g. 'sword' or 'riding')"
         )]

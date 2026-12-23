@@ -81,7 +81,6 @@ namespace Turnroot.Characters.CharacterClass
                 (_classData, nameof(_classData)),
                 (_classData.Identity, "classData.Identity"),
                 (_classData.Identity.Base, "classData.Identity.Base"),
-                (_classData.Identity.MSE, "classData.Identity.MSE"),
                 (_classData.Identity.TintMask, "classData.Identity.TintMask"),
             };
 
@@ -120,21 +119,16 @@ namespace Turnroot.Characters.CharacterClass
                     continue;
                 }
 
-                if (m.HasProperty("_Base") || m.HasProperty("_Tint_Mask") || m.HasProperty("_MSE"))
+                if (m.HasProperty("_BaseMap") || m.HasProperty("_TintMask"))
                 {
                     if (identity.Base != null)
                     {
-                        m.SetTexture("_Base", identity.Base);
-                    }
-
-                    if (identity.MSE != null)
-                    {
-                        m.SetTexture("_MSE", identity.MSE);
+                        m.SetTexture("_BaseMap", identity.Base);
                     }
 
                     if (identity.TintMask != null)
                     {
-                        m.SetTexture("_Tint_Mask", identity.TintMask);
+                        m.SetTexture("_TintMask", identity.TintMask);
                     }
                 }
             }

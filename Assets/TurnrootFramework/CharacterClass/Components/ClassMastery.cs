@@ -15,17 +15,14 @@ namespace Turnroot.Characters.CharacterClass
     [Serializable]
     public class ClassMastery
     {
-        [Header("Innate Skills")]
         [Tooltip("Skills automatically granted when this class is equipped")]
         public List<Skill> InnateSkills = new();
 
-        [Header("Mastery System")]
         // Mastery is always enabled for every class (per-turn + kill bonus). The inspector
         // exposes the skill granted on mastery.
         [Tooltip("Skill granted when this class is mastered")]
         public Skill MasteredSkill;
 
-        [Header("Weapon Level Bonuses")]
         [Tooltip("Skills granted upon reaching specific weapon level milestones")]
         public List<WeaponLevelBonus> WeaponLevelBonuses = new();
 

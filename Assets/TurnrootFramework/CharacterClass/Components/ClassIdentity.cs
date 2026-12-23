@@ -30,9 +30,6 @@ namespace Turnroot.Characters.CharacterClass
         [Tooltip("Base texture")]
         public Texture2D Base;
 
-        [Tooltip("MSE texture")]
-        public Texture2D MSE;
-
         [Tooltip(
             "Prefab containing a SkinnedMeshRenderer for this class outfit (required). May include head/hands or hat; hair should NOT be included — unit HairPrefab will be used."
         )]

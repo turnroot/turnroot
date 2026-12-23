@@ -36,13 +36,6 @@ namespace Turnroot.Characters.CharacterClass
         [Tooltip("If not empty, only characters of these species can use this class")]
         public List<SpeciesType> AllowedSpecies = new();
 
-        [Header("Stat Minimums")]
-        [ShowIf(nameof(ShowRequirementFields))]
-        [Tooltip(
-            "Minimum bounded stat requirements to change into this class; leave empty for none"
-        )]
-        public List<Stats.BoundedCharacterStat> MinimumStats = new();
-
         [Header("Promotion Paths")]
         [HideInInspector]
         [Tooltip("List of class promotion targets this class can advance into")]
@@ -103,14 +96,6 @@ namespace Turnroot.Characters.CharacterClass
             if (MinimumLevelRequirement > 1)
             {
                 parts.Add($"Level {MinimumLevelRequirement}+");
-            }
-
-            if (MinimumStats != null && MinimumStats.Count > 0)
-            {
-                var statParts = MinimumStats
-                    .Where(s => s != null)
-                    .Select(s => $"{s.DisplayName} {s.GetCurrent()}");
-                parts.Add($"Stats: {string.Join(", ", statParts)}");
             }
 
             if (ExperienceRequirements != null && ExperienceRequirements.Count > 0)
