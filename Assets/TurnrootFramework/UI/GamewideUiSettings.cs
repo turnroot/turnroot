@@ -528,7 +528,16 @@ namespace Turnroot.GameSettings
         public GameObject HpGaugeOverlayPrefab;
 
         [BoxGroup("Battle UI")]
+        public GameObject EquippedWeaponTypeOverlayPrefab;
+
+        [BoxGroup("Battle UI")]
         public Vector3 HpGaugeOverlayOffset = new(0f, 2f, 0f);
+
+        [BoxGroup("Battle UI")]
+        public Vector3 EquippedWeaponTypeOverlayOffset = new(0f, 2f, 0f);
+
+        [BoxGroup("Battle UI")]
+        public float EquippedWeaponTypeOverlayScale = .3f;
 
         [BoxGroup("Battle Grid")]
         [Tooltip(

@@ -1,6 +1,7 @@
 using Turnroot.Characters.Components;
 using Turnroot.Gameplay.PlayerSettings;
 using Turnroot.GameSettings;
+using Turnroot.Utilities;
 using UnityEngine;
 
 namespace Turnroot.UI.Components.Battle.BattleOverlays
@@ -22,7 +23,6 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
                 Debug.LogError("UnitOverlayHpGauge needs a Renderer on its plane.");
                 return;
             }
-            // .material gives this instance its own copy so HP fill and color don't affect other gauges.
             material = plane.material;
         }
 
@@ -37,9 +37,9 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             this.targetRoot = targetRoot;
             this.offset = offset;
             ApplyHpColor();
-            // Stays parented so it is destroyed with the model, but its world transform is set in LateUpdate.
+            // Stays parented so it is destroyed with the model, but its world transform is set in LateUpdate
             transform.SetParent(targetRoot, false);
-            // Local scale is divided by the parent's scale so the final world scale equals worldScale.
+            // Local scale is divided by the parent's scale so the final world scale equals worldScale
             float parentScale =
                 targetRoot != null ? Mathf.Max(targetRoot.lossyScale.x, 0.0001f) : 1f;
             transform.localScale = Vector3.one * (worldScale / parentScale);
@@ -49,39 +49,44 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
 
         private void LateUpdate() => FollowTargetRoot();
 
-        // Keeps the gauge at a fixed world offset from the root and facing world forward, ignoring root rotation.
-        private void FollowTargetRoot()
+        private OperationResult ApplyHpColor()
         {
-            if (targetRoot == null)
+            try
             {
-                return;
+                switch (rootCharacterWhich)
+                {
+                    case CharacterWhich.ALLY:
+                    case CharacterWhich.AVATAR:
+                        material.SetColor("_HpColor", GamewideUiSettings.Instance.AllyHpColor);
+                        material.SetColor(
+                            "_BorderColor",
+                            GamewideUiSettings.Instance.AllyHpBorderColor
+                        );
+                        break;
+                    case CharacterWhich.ENEMY:
+                        material.SetColor("_HpColor", GamewideUiSettings.Instance.EnemyHpColor);
+                        material.SetColor(
+                            "_BorderColor",
+                            GamewideUiSettings.Instance.EnemyHpBorderColor
+                        );
+                        break;
+                    case CharacterWhich.NPC:
+                        material.SetColor("_HpColor", GamewideUiSettings.Instance.NpcHpColor);
+                        material.SetColor(
+                            "_BorderColor",
+                            GamewideUiSettings.Instance.NpcHpBorderColor
+                        );
+                        break;
+                }
             }
-            transform.SetPositionAndRotation(targetRoot.position + offset, Quaternion.identity);
-        }
-
-
-        private void ApplyHpColor()
-        {
-            if (material == null)
+            catch (System.Exception e)
             {
-                return;
+                return OperationResult.Failure(
+                    $"Failed to apply HP color for {rootCharacterWhich}: {e.Message}",
+                    caller: "UnitOverlayHpGauge.ApplyHpColor"
+                );
             }
-            switch (rootCharacterWhich)
-            {
-                case CharacterWhich.ALLY:
-                case CharacterWhich.AVATAR:
-                    material.SetColor("_HpColor", GamewideUiSettings.Instance.AllyHpColor);
-                    material.SetColor("_BorderColor", GamewideUiSettings.Instance.AllyHpBorderColor);
-                    break;
-                case CharacterWhich.ENEMY:
-                    material.SetColor("_HpColor", GamewideUiSettings.Instance.EnemyHpColor);
-                    material.SetColor("_BorderColor", GamewideUiSettings.Instance.EnemyHpBorderColor);
-                    break;
-                case CharacterWhich.NPC:
-                    material.SetColor("_HpColor", GamewideUiSettings.Instance.NpcHpColor);
-                    material.SetColor("_BorderColor", GamewideUiSettings.Instance.NpcHpBorderColor);
-                    break;
-            }
+            return OperationResult.Successful();
         }
 
         public void UpdateHpGauge(int amount, int maxAmount)

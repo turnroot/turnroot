@@ -107,5 +107,14 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
                 SetRenderersEnabled(false);
             }
         }
+
+        protected void FollowTargetRoot()
+        {
+            if (targetRoot == null)
+            {
+                return;
+            }
+            transform.SetPositionAndRotation(targetRoot.position + offset, Quaternion.identity);
+        }
     }
 }
