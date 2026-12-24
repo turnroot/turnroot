@@ -55,6 +55,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             if (!subscribed)
             {
                 brain.OnItemEquipped += HandleItemEquipped;
+                brain.OnPreBattleCompleted += HandlePreBattleCompleted;
                 brain.OnItemUnequipped += HandleItemUnequipped;
                 subscribed = true;
             }
@@ -65,6 +66,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             if (subscribed && brain != null)
             {
                 brain.OnItemEquipped -= HandleItemEquipped;
+                brain.OnPreBattleCompleted -= HandlePreBattleCompleted;
                 brain.OnItemUnequipped -= HandleItemUnequipped;
                 subscribed = false;
             }
@@ -86,6 +88,28 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
                 return;
             }
             ApplyWeaponType(item);
+        }
+
+        private void HandlePreBattleCompleted() =>
+            HandleEquippedWeaponType(characterInstance, characterInstance.GetEquippedWeapon());
+
+        private OperationResult HandleEquippedWeaponType(
+            CharacterInstance character,
+            ObjectItemInstance item
+        )
+        {
+            try
+            {
+                ApplyWeaponType(item);
+            }
+            catch (System.Exception e)
+            {
+                return OperationResult.Failure(
+                    $"Failed to apply weapon type icon for character {characterInstance?.Id}. Exception: {e.Message}",
+                    caller: "UnitOverlayEquippedWeaponType.HandlePreBattleCompleted"
+                );
+            }
+            return OperationResult.Successful();
         }
 
         private OperationResult ApplyWeaponType(ObjectItemInstance item)
