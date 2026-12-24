@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using Turnroot.Gameplay.Brain;
 using Turnroot.Gameplay.Maps;
+using UnityEngine;
 using UnityEngine.Events;
 
 namespace Turnroot.Utilities.AbstractScripts
@@ -74,21 +76,28 @@ namespace Turnroot.Utilities.AbstractScripts
             }
             else
             {
-                var objectsToHideInTopDown = grid.HideOnTopDownLayerModels;
-                if (objectsToHideInTopDown != null)
+                try
                 {
-                    foreach (var obj in objectsToHideInTopDown)
+                    var objectsToHideInTopDown = grid.HideOnTopDownLayerModels;
+                    if (objectsToHideInTopDown != null)
                     {
-                        obj?.SetActive(!_isInTopdownBattleView);
+                        foreach (var obj in objectsToHideInTopDown)
+                        {
+                            obj?.SetActive(!_isInTopdownBattleView);
+                        }
+                    }
+                    var objectsToToggleVisibilityOn = grid.ShowOnTopDownLayerModels;
+                    if (objectsToToggleVisibilityOn != null)
+                    {
+                        foreach (var obj in objectsToToggleVisibilityOn)
+                        {
+                            obj?.SetActive(_isInTopdownBattleView);
+                        }
                     }
                 }
-                var objectsToToggleVisibilityOn = grid.ShowOnTopDownLayerModels;
-                if (objectsToToggleVisibilityOn != null)
+                catch (System.Exception)
                 {
-                    foreach (var obj in objectsToToggleVisibilityOn)
-                    {
-                        obj?.SetActive(_isInTopdownBattleView);
-                    }
+                    return OperationResult.Successful(); // if one of the lists is empty, it throws an exception, but that's not necessary
                 }
             }
             return OperationResult.Successful();

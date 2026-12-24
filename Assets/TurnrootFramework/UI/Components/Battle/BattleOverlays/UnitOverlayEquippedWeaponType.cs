@@ -48,7 +48,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
 
         private void LateUpdate()
         {
-            FollowTargetRoot();
+            FollowTargetRoot(rotateY180: true);
             if (brain == null)
             {
                 brain = Brain.Instance;
