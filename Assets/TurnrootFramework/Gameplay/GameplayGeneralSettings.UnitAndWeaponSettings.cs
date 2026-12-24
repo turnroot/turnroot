@@ -26,15 +26,6 @@ namespace Turnroot.GameSettings
         public CharacterClassData GetDefaultStartingClass() => DefaultStartingClass;
 
         [
-            BoxGroup("Unit Classes"),
-            InfoBox(
-                "Don't change this unless you're making your own shader graph system to handle unit appearance!",
-                EInfoBoxType.Warning
-            )
-        ]
-        public Material UnitOutfitMaterialTemplate;
-
-        [
             BoxGroup("Unit Body"),
             InfoBox(
                 "Height in centimetres of the reference rig. Each character's model is scaled by its HeightCm divided by this value."

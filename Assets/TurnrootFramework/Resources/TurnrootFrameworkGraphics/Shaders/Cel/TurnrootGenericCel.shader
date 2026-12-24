@@ -4,7 +4,8 @@ Shader "Turnroot/Generic Cel Shader"
     {
         [Header(Outline)]
         [Toggle(_USE_OUTLINES_ON)] _UseOutlines("Use Outlines", Float) = 0
-        _OutlineWidth("Outline Width", Range(0, 0.03)) = 0.002
+        _OutlineWidth("Outline Width (screen)", Range(0, 0.02)) = 0.004
+        _OutlineSilhouette("Silhouette Bias", Range(0, 4)) = 1
         _OutlineColor("Outline Color", Color) = (0, 0, 0, 1)
 
         [Header(Surface)]
@@ -95,6 +96,7 @@ Shader "Turnroot/Generic Cel Shader"
 
             CBUFFER_START(UnityPerMaterial)
             float  _OutlineWidth;
+            float  _OutlineSilhouette;
             float4 _OutlineColor;
             CBUFFER_END
 
@@ -117,8 +119,27 @@ Shader "Turnroot/Generic Cel Shader"
                 Varyings output;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-                float3 positionOS = input.positionOS.xyz + input.normalOS * _OutlineWidth;
-                output.positionCS = TransformObjectToHClip(positionOS);
+                // Offset in clip space so the line keeps a constant screen width, and weight the
+                // offset toward silhouette edges. Front-facing strands get almost none, which stops
+                // the back-facing hull from showing through the strands in front.
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS   = TransformObjectToWorldNormal(input.normalOS);
+                float3 viewDirWS  = GetWorldSpaceNormalizeViewDir(positionWS);
+                float silhouette  = pow(saturate(1.0 - abs(dot(normalWS, viewDirWS))), _OutlineSilhouette);
+
+                float4 positionCS = TransformWorldToHClip(positionWS);
+                float2 normalCS   = mul((float3x3)UNITY_MATRIX_VP, normalWS).xy;
+                float  aspect     = _ScreenParams.x / _ScreenParams.y;
+                normalCS.x       *= aspect;
+                float  normalLen  = length(normalCS);
+                if (normalLen > 1e-5)
+                {
+                    normalCS /= normalLen;
+                    normalCS.x /= aspect;
+                    positionCS.xy += normalCS * _OutlineWidth * silhouette * positionCS.w;
+                }
+
+                output.positionCS = positionCS;
                 return output;
             }
 
