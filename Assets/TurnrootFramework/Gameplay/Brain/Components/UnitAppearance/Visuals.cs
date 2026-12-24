@@ -99,9 +99,10 @@ namespace Turnroot.Gameplay.Brain
 
                 for (int i = 0; i < sharedMaterials.Length; i++)
                 {
-                    var source = sharedMaterials[i] ?? _settings?.UnitOutfitMaterialTemplate;
+                    var source = sharedMaterials[i];
                     if (source == null)
                     {
+                        LogError($"ApplyOutfitMaterials: null material found for {unit.CharacterTemplate.DisplayName}");
                         continue;
                     }
 
