@@ -41,7 +41,7 @@ namespace Turnroot.UI.Components.Battle.BattleOverlays
             float parentScale =
                 targetRoot != null ? Mathf.Max(targetRoot.lossyScale.x, 0.0001f) : 1f;
             transform.localScale = Vector3.one * (worldScale / parentScale);
-            FollowTargetRoot();
+            FollowTargetRoot(rotateY180: true);
             ApplyWeaponType(character?.GetEquippedWeapon());
             Appear();
         }
