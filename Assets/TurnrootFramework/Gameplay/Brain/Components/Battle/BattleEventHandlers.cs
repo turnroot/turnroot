@@ -23,7 +23,7 @@ namespace Turnroot.Gameplay.Brain
             _brain.OnUnitDefeated += HandleUnitDefeated;
             _brain.OnUnitMoved += HandleUnitMoved;
             _brain.OnLongTermMemoryInitialized += InitializeLTMDependentData;
-            _brain.Subscribe<ModelSpawnedEvent>(HandleModelSpawnedForHpGauge);
+            _brain.Subscribe<ModelSpawnedEvent>(HandleModelSpawnedForUnitOverlays);
             _brain.Subscribe<UnitDamagedEvent>(HandleUnitDamagedForHpGauge);
             _brain.Subscribe<UnitHealedEvent>(HandleUnitHealedForHpGauge);
             _brain.Subscribe<UnitDefeatedEvent>(HandleUnitDefeatedForHpGauge);
@@ -50,7 +50,7 @@ namespace Turnroot.Gameplay.Brain
             _brain.OnUnitDefeated -= HandleUnitDefeated;
             _brain.OnUnitMoved -= HandleUnitMoved;
             _brain.OnLongTermMemoryInitialized -= InitializeLTMDependentData;
-            _brain.Unsubscribe<ModelSpawnedEvent>(HandleModelSpawnedForHpGauge);
+            _brain.Unsubscribe<ModelSpawnedEvent>(HandleModelSpawnedForUnitOverlays);
             _brain.Unsubscribe<UnitDamagedEvent>(HandleUnitDamagedForHpGauge);
             _brain.Unsubscribe<UnitHealedEvent>(HandleUnitHealedForHpGauge);
             _brain.Unsubscribe<UnitDefeatedEvent>(HandleUnitDefeatedForHpGauge);
@@ -286,10 +286,7 @@ namespace Turnroot.Gameplay.Brain
 
             // Perform the steal via InventoryBrain.TransferItem, which validates, moves the
             // item (restoring on failure), and publishes OnItemTransferred
-            var transferResult = _brain.inventoryBrain.TransferStolenItem(
-                bestItem,
-                thiefInventory
-            );
+            var transferResult = _brain.inventoryBrain.TransferStolenItem(bestItem, thiefInventory);
             if (!transferResult.Success)
             {
                 return transferResult;

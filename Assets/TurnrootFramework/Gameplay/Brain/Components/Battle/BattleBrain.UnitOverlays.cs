@@ -11,17 +11,18 @@ namespace Turnroot.Gameplay.Brain
 {
     public partial class BattleBrain
     {
-        private void HandleModelSpawnedForHpGauge(ModelSpawnedEvent evt)
+        private void HandleModelSpawnedForUnitOverlays(ModelSpawnedEvent evt)
         {
             if (BattleObject?.Context == null || evt.Unit == null || evt.Model == null)
             {
                 return;
             }
 
-            var prefab = GamewideUiSettings.Instance.HpGaugeOverlayPrefab;
-            if (prefab == null)
+            var hpPrefab = GamewideUiSettings.Instance.HpGaugeOverlayPrefab;
+            var weaponTypePrefab = GamewideUiSettings.Instance.EquippedWeaponTypeOverlayPrefab;
+            if (hpPrefab == null || weaponTypePrefab == null)
             {
-                "BattleBrain: HpGaugeOverlayPrefab is not set in GamewideUiSettings".LogWarning();
+                "BattleBrain: HpGaugeOverlayPrefab or EquippedWeaponTypeOverlayPrefab is not set in GamewideUiSettings".LogWarning();
                 return;
             }
 
@@ -38,25 +39,40 @@ namespace Turnroot.Gameplay.Brain
             }
 
             var uiSettings = GamewideUiSettings.Instance;
-            var gaugeObject = Instantiate(prefab);
+            var gaugeObject = Instantiate(hpPrefab);
+            var weaponTypeObject = Instantiate(weaponTypePrefab);
             if (!gaugeObject.TryGetComponent<UnitOverlayHpGauge>(out var gauge))
             {
                 "BattleBrain: HpGaugeOverlayPrefab has no UnitOverlayHpGauge component".LogWarning();
                 Destroy(gaugeObject);
                 return;
             }
-            var heightScale = evt.Model.GetComponent<UnitModelParts>()?.HeightScale ?? 1f;
+            if (
+                !weaponTypeObject.TryGetComponent<UnitOverlayEquippedWeaponType>(out var weaponType)
+            )
+            {
+                "BattleBrain: EquippedWeaponTypeOverlayPrefab has no UnitOverlayEquippedWeaponType component".LogWarning();
+                Destroy(weaponTypeObject);
+                return;
+            }
             gauge.Attach(
                 evt.Model.transform,
                 uiSettings.HpGaugeOverlayOffset,
                 evt.Unit.CharacterTemplate.Which,
                 uiSettings.ModelsScale * uiSettings.HpGaugeOverlayScale
             );
-            overlays[evt.UnitId] = new UnitOverlayPlane[] { gauge };
+            weaponType.Attach(
+                evt.Unit,
+                evt.Model.transform,
+                uiSettings.EquippedWeaponTypeOverlayOffset,
+                uiSettings.ModelsScale * uiSettings.EquippedWeaponTypeOverlayScale
+            );
+            overlays[evt.UnitId] = new UnitOverlayPlane[] { gauge, weaponType };
             RefreshHpGauge(evt.Unit);
         }
 
-        private void HandleUnitDamagedForHpGauge(UnitDamagedEvent evt) => RefreshHpGauge(evt.Target);
+        private void HandleUnitDamagedForHpGauge(UnitDamagedEvent evt) =>
+            RefreshHpGauge(evt.Target);
 
         private void HandleUnitHealedForHpGauge(UnitHealedEvent evt) => RefreshHpGauge(evt.Target);
 
