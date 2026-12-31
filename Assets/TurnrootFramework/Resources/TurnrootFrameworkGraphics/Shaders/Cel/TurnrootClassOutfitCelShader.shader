@@ -59,13 +59,15 @@ Shader "Turnroot/Class Outfit Cel Shader"
         _EmissionMap("Emission Map", 2D) = "white" {}
         [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 1)
 
-        [Header(Matcap Highlight)]
-        [Toggle(_USE_MATCAP_ON)] _UseMatcap("Use Matcap Highlight", Float) = 0
-        _MatcapTex("Matcap Texture", 2D) = "black" {}
-        _MatcapColor("Matcap Color", Color) = (1, 1, 1, 1)
-        _MatcapAmount("Matcap Amount", Range(0, 3)) = 1
-        _MatcapLightThreshold("Light Threshold", Range(-1, 1)) = 0.5
-        _MatcapThresholdSoftness("Threshold Softness", Range(0.001, 1)) = 0.05
+        [Header(Specular)]
+        [Toggle(_USE_SPECULAR_ON)] _UseSpecular("Use Specular", Float) = 0
+        // Mask R: 0 = none, 0.5 = white at half intensity, 1 = pure white (screened over base color).
+        _SpecularMaskTex("Specular Mask (R)", 2D) = "black" {}
+        // 0 = tight/small highlight, 1 = broad/large highlight.
+        _SpecularRoughness("Roughness (Highlight Size)", Range(0, 1)) = 0.5
+        _SpecularSoftness("Highlight Edge Softness", Range(0.001, 1)) = 0.05
+        // 0 = base color screened on itself (hue preserved), 1 = screened to pure white.
+        _SpecularWhiteAmount("Screen Toward White", Range(0, 1)) = 1
 
         [Header(Fresnel)]
         [Toggle(_USE_FRESNEL_ON)] _UseFresnel("Use Fresnel", Float) = 0
@@ -193,7 +195,7 @@ Shader "Turnroot/Class Outfit Cel Shader"
             #pragma fragment frag
 
             // ── Feature toggles ─────────────────────────────────────
-            #pragma shader_feature_local _USE_MATCAP_ON
+            #pragma shader_feature_local _USE_SPECULAR_ON
             #pragma shader_feature_local _USE_FRESNEL_ON
             #pragma shader_feature_local _USE_EMISSION_ON
             #pragma shader_feature_local _USE_SHADOW_NOISE_ON
@@ -230,7 +232,7 @@ Shader "Turnroot/Class Outfit Cel Shader"
             float4 _EmissionMap_ST;
             float4 _HighlightMaskTex_ST;
             float4 _ShadowNoiseTex_ST;
-            float4 _MatcapTex_ST;
+            float4 _SpecularMaskTex_ST;
             float4 _TintMask_ST;
 
             float4 _BaseColor;
@@ -263,10 +265,9 @@ Shader "Turnroot/Class Outfit Cel Shader"
 
             float4 _EmissionColor;
 
-            float4 _MatcapColor;
-            float  _MatcapAmount;
-            float  _MatcapLightThreshold;
-            float  _MatcapThresholdSoftness;
+            float  _SpecularRoughness;
+            float  _SpecularSoftness;
+            float  _SpecularWhiteAmount;
 
             float4 _FresnelColor;
             float  _FresnelRange;
@@ -281,7 +282,7 @@ Shader "Turnroot/Class Outfit Cel Shader"
             TEXTURE2D(_EmissionMap);       SAMPLER(sampler_EmissionMap);
             TEXTURE2D(_HighlightMaskTex);  SAMPLER(sampler_HighlightMaskTex);
             TEXTURE2D(_ShadowNoiseTex);    SAMPLER(sampler_ShadowNoiseTex);
-            TEXTURE2D(_MatcapTex);         SAMPLER(sampler_MatcapTex);
+            TEXTURE2D(_SpecularMaskTex);   SAMPLER(sampler_SpecularMaskTex);
             TEXTURE2D(_TintMask);          SAMPLER(sampler_TintMask);
 
             struct Attributes
@@ -514,23 +515,29 @@ Shader "Turnroot/Class Outfit Cel Shader"
                 }
                 #endif // _ADDITIONAL_LIGHTS
 
-                // ── Thresholded matcap highlight ──────────────────────────
+                // ── UV-mapped specular (cel-gated by main light) ──────────
+                // Screen layer is the base color screened on itself, pushed toward
+                // white by _SpecularWhiteAmount. The mask sets how much of it is applied.
                 float3 basePart = litColor;
-                #if defined(_USE_MATCAP_ON)
+                #if defined(_USE_SPECULAR_ON)
                 {
-                    float3 normalVS = normalize(TransformWorldToViewDir(normalWS, true));
-                    float2 matcapUV = normalVS.xy * 0.5 + 0.5;
-                    matcapUV = matcapUV * _MatcapTex_ST.xy + _MatcapTex_ST.zw;
-                    float3 matcap = SAMPLE_TEXTURE2D(_MatcapTex, sampler_MatcapTex, matcapUV).rgb
-                        * _MatcapColor.rgb;
-                    float matcapLight = dot(normalWS, mainLight.direction)
+                    float2 uv_Spec = TRANSFORM_TEX(input.uv, _SpecularMaskTex);
+                    float  specMask = SAMPLE_TEXTURE2D(_SpecularMaskTex, sampler_SpecularMaskTex, uv_Spec).r;
+
+                    // Roughness widens the Blinn-Phong lobe: low = small/sharp, high = broad.
+                    float3 halfDir = normalize(mainLight.direction + viewDirWS);
+                    float  ndh = saturate(dot(normalWS, halfDir));
+                    float  shininess = exp2(lerp(10.0, 1.0, saturate(_SpecularRoughness)));
+                    float  lobe = pow(ndh, shininess);
+                    float  specGate = smoothstep(0.5, 0.5 + max(_SpecularSoftness, 0.0001), lobe);
+
+                    float  litAmount = saturate(dot(normalWS, mainLight.direction))
                         * mainLight.shadowAttenuation * mainLight.distanceAttenuation;
-                    float matcapMask = smoothstep(
-                        _MatcapLightThreshold,
-                        _MatcapLightThreshold + max(_MatcapThresholdSoftness, 0.0001),
-                        matcapLight);
-                    basePart = 1.0 - (1.0 - basePart)
-                        * (1.0 - saturate(matcap * (_MatcapAmount * matcapMask)));
+
+                    float  spec = saturate(specMask * specGate * litAmount);
+                    float3 screenLayer = lerp(litColor, 1.0, saturate(_SpecularWhiteAmount));
+                    float3 screened = 1.0 - (1.0 - litColor) * (1.0 - screenLayer);
+                    basePart = lerp(litColor, screened, spec);
                 }
                 #endif
 
@@ -560,7 +567,7 @@ Shader "Turnroot/Class Outfit Cel Shader"
                 // ApplyDecalToBaseColor does a straight over-blend using the
                 // decal's own opacity: result = color*(1-opacity) + decalColor.
                 // Applied here, that means a fully opaque decal shows its exact
-                // authored color regardless of shadow/highlight/matcap/fresnel —
+                // authored color regardless of shadow/highlight/specular/fresnel —
                 // by design, not "physically correct" lighting response, per
                 // your call. A partially-opaque decal blends proportionally.
                 #if defined(_DBUFFER_MRT1) || defined(_DBUFFER_MRT2) || defined(_DBUFFER_MRT3)

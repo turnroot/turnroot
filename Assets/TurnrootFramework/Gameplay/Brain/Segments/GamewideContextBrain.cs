@@ -90,7 +90,7 @@ namespace Turnroot.Gameplay.Brain
             var fallbackHair =
                 settings.AvatarHairColorChoices != null
                 && settings.AvatarHairColorChoices.Length > 0
-                    ? settings.AvatarHairColorChoices[0]
+                    ? settings.AvatarHairColorChoices[0].MediumColor
                     : Color.white;
             var fallbackEye =
                 settings.AvatarEyeColorChoices != null && settings.AvatarEyeColorChoices.Length > 0

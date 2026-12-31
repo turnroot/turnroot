@@ -150,7 +150,7 @@ Shader "Turnroot/Hair Cel Shader"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
-            Cull Back
+            Cull Off
             ZWrite On
 
             HLSLPROGRAM
@@ -246,7 +246,7 @@ Shader "Turnroot/Hair Cel Shader"
                 return output;
             }
 
-            half4 frag(Varyings input) : SV_Target
+            half4 frag(Varyings input, bool isFrontFace : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
@@ -267,7 +267,8 @@ Shader "Turnroot/Hair Cel Shader"
                     Light mainLight = GetMainLight();
                 #endif
 
-                float3 normalWS = normalize(input.normalWS);
+                // Back faces are lit from their inside, so flip the normal to face the viewer.
+                float3 normalWS = normalize(input.normalWS) * (isFrontFace ? 1.0 : -1.0);
                 float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
 
                 float ndl = dot(normalWS, mainLight.direction);

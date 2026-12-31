@@ -14,6 +14,16 @@ namespace Turnroot.GameSettings
         HairStyle,
     }
 
+    [System.Serializable]
+    public struct AvatarHairColors
+    {
+        public Color DarkColor;
+        public Color MediumColor;
+        public Color HighlightColor;
+        public Color HighlightGlowColor;
+        public Color OutlineColor;
+    }
+
     public enum AvatarUnlockableCondition
     {
         ClearChapter,
@@ -68,7 +78,26 @@ namespace Turnroot.GameSettings
         : SingletonScriptableObject<GameplayGeneralSettings>
     {
         [BoxGroup("Avatar Settings"), HorizontalLine(color: EColor.Indigo)]
-        public Color[] AvatarHairColorChoices;
+        public AvatarHairColors[] AvatarHairColorChoices;
+
+        /// <summary>
+        /// Finds the hair color set whose medium color matches the given hair color, which is the value
+        /// stored on the character. Returns false when no choice matches.
+        /// </summary>
+        public bool TryGetHairColors(Color mediumColor, out AvatarHairColors hairColors)
+        {
+            foreach (var choice in AvatarHairColorChoices ?? new AvatarHairColors[0])
+            {
+                if (choice.MediumColor == mediumColor)
+                {
+                    hairColors = choice;
+                    return true;
+                }
+            }
+
+            hairColors = default;
+            return false;
+        }
 
         [BoxGroup("Avatar Settings")]
         public Color[] AvatarEyeColorChoices;
