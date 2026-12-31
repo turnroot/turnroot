@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NaughtyAttributes;
 using Turnroot.GameSettings;
 using Turnroot.Utilities;
@@ -39,7 +40,9 @@ namespace Turnroot.UI
             {
                 case ScrollerType.HairColor:
                     ParseColorList(
-                        GameplayGeneralSettings.Instance.AvatarHairColorChoices,
+                        GameplayGeneralSettings
+                            .Instance.AvatarHairColorChoices.Select(hair => hair.MediumColor)
+                            .ToArray(),
                         "Hair Color"
                     );
                     break;

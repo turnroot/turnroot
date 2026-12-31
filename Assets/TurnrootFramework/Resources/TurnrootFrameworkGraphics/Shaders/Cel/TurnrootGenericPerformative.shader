@@ -32,13 +32,15 @@ Shader "Turnroot/Performative Generic Cel Shader"
         _HighlightMaskTex("Highlight Mask (R)", 2D) = "black" {}
         _HighlightMaskAmount("Highlight Mask Amount", Range(0, 1)) = 1
 
-        [Header(Matcap Highlight)]
-        [Toggle(_USE_MATCAP_ON)] _UseMatcap("Use Matcap Highlight", Float) = 0
-        _MatcapTex("Matcap Texture", 2D) = "black" {}
-        _MatcapColor("Matcap Color", Color) = (1, 1, 1, 1)
-        _MatcapAmount("Matcap Amount", Range(0, 3)) = 1
-        _MatcapLightThreshold("Light Threshold", Range(-1, 1)) = 0.5
-        _MatcapThresholdSoftness("Threshold Softness", Range(0.001, 1)) = 0.05
+        [Header(Specular)]
+        [Toggle(_USE_SPECULAR_ON)] _UseSpecular("Use Specular", Float) = 0
+        // Mask R: 0 = none, 0.5 = white at half intensity, 1 = pure white (screened over base color).
+        _SpecularMaskTex("Specular Mask (R)", 2D) = "black" {}
+        // 0 = tight/small highlight, 1 = broad/large highlight.
+        _SpecularRoughness("Roughness (Highlight Size)", Range(0, 1)) = 0.5
+        _SpecularSoftness("Highlight Edge Softness", Range(0.001, 1)) = 0.05
+        // 0 = base color screened on itself (hue preserved), 1 = screened to pure white.
+        _SpecularWhiteAmount("Screen Toward White", Range(0, 1)) = 1
 
         [Header(Cel Noise)]
         [Toggle(_USE_SHADOW_NOISE_ON)] _UseShadowNoise("Break Up Band Edges With Noise", Float) = 0
@@ -176,7 +178,7 @@ Shader "Turnroot/Performative Generic Cel Shader"
             #pragma shader_feature_local _USE_EMISSION_ON
             #pragma shader_feature_local _USE_SHADOW_NOISE_ON
             #pragma shader_feature_local _USE_HIGHLIGHT_MASK_ON
-            #pragma shader_feature_local _USE_MATCAP_ON
+            #pragma shader_feature_local _USE_SPECULAR_ON
 
             // ── URP lighting variants ───────────────────────────────
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -202,7 +204,7 @@ Shader "Turnroot/Performative Generic Cel Shader"
             float4 _EmissionMap_ST;
             float4 _HighlightMaskTex_ST;
             float4 _ShadowNoiseTex_ST;
-            float4 _MatcapTex_ST;
+            float4 _SpecularMaskTex_ST;
 
             float4 _BaseColor;
             float  _Cutoff;
@@ -221,10 +223,9 @@ Shader "Turnroot/Performative Generic Cel Shader"
             float  _HighlightSaturation;
             float  _HighlightMaskAmount;
 
-            float4 _MatcapColor;
-            float  _MatcapAmount;
-            float  _MatcapLightThreshold;
-            float  _MatcapThresholdSoftness;
+            float  _SpecularRoughness;
+            float  _SpecularSoftness;
+            float  _SpecularWhiteAmount;
 
             float  _ShadowNoiseAmount;
 
@@ -240,7 +241,7 @@ Shader "Turnroot/Performative Generic Cel Shader"
             TEXTURE2D(_EmissionMap);      SAMPLER(sampler_EmissionMap);
             TEXTURE2D(_HighlightMaskTex); SAMPLER(sampler_HighlightMaskTex);
             TEXTURE2D(_ShadowNoiseTex);   SAMPLER(sampler_ShadowNoiseTex);
-            TEXTURE2D(_MatcapTex);        SAMPLER(sampler_MatcapTex);
+            TEXTURE2D(_SpecularMaskTex);  SAMPLER(sampler_SpecularMaskTex);
 
             struct Attributes
             {
@@ -372,24 +373,6 @@ Shader "Turnroot/Performative Generic Cel Shader"
                     ? lerp(litColor, highlightRgb, hm)
                     : 1.0 - (1.0 - litColor) * (1.0 - saturate(highlightRgb * hm));
 
-                #if defined(_USE_MATCAP_ON)
-                {
-                    float3 normalVS = normalize(TransformWorldToViewDir(normalWS, true));
-                    float2 matcapUV = normalVS.xy * 0.5 + 0.5;
-                    matcapUV = matcapUV * _MatcapTex_ST.xy + _MatcapTex_ST.zw;
-                    float3 matcap = SAMPLE_TEXTURE2D(_MatcapTex, sampler_MatcapTex, matcapUV).rgb
-                        * _MatcapColor.rgb;
-                    float matcapLight = dot(normalWS, mainLight.direction)
-                        * mainLight.shadowAttenuation * mainLight.distanceAttenuation;
-                    float matcapMask = smoothstep(
-                        _MatcapLightThreshold,
-                        _MatcapLightThreshold + max(_MatcapThresholdSoftness, 0.0001),
-                        matcapLight);
-                    litColor = 1.0 - (1.0 - litColor)
-                        * (1.0 - saturate(matcap * (_MatcapAmount * matcapMask)));
-                }
-                #endif
-
                 // ── Additional lights ─────────────────────────────────────
                 #if defined(_ADDITIONAL_LIGHTS)
                 {
@@ -437,6 +420,33 @@ Shader "Turnroot/Performative Generic Cel Shader"
                     litColor = 1.0 - (1.0 - litColor) * (1.0 - saturate(additionalRgb));
                 }
                 #endif // _ADDITIONAL_LIGHTS
+
+                // ── UV-mapped specular (cel-gated by main light) ──────────
+                // Screen layer is the base color screened on itself, pushed toward
+                // white by _SpecularWhiteAmount. The mask sets how much of it is applied.
+                #if defined(_USE_SPECULAR_ON)
+                {
+                    float2 uv_Spec = TRANSFORM_TEX(input.uv, _SpecularMaskTex);
+                    float  specMask = SAMPLE_TEXTURE2D(_SpecularMaskTex, sampler_SpecularMaskTex, uv_Spec).r;
+
+                    float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+
+                    // Roughness widens the Blinn-Phong lobe: low = small/sharp, high = broad.
+                    float3 halfDir = normalize(mainLight.direction + viewDirWS);
+                    float  ndh = saturate(dot(normalWS, halfDir));
+                    float  shininess = exp2(lerp(10.0, 1.0, saturate(_SpecularRoughness)));
+                    float  lobe = pow(ndh, shininess);
+                    float  specGate = smoothstep(0.5, 0.5 + max(_SpecularSoftness, 0.0001), lobe);
+
+                    float  litAmount = saturate(dot(normalWS, mainLight.direction))
+                        * mainLight.shadowAttenuation * mainLight.distanceAttenuation;
+
+                    float  spec = saturate(specMask * specGate * litAmount);
+                    float3 screenLayer = lerp(litColor, 1.0, saturate(_SpecularWhiteAmount));
+                    float3 screened = 1.0 - (1.0 - litColor) * (1.0 - screenLayer);
+                    litColor = lerp(litColor, screened, spec);
+                }
+                #endif
 
                 // ── Emission ───────────────────────────────────────────────
                 float3 color = litColor;

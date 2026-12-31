@@ -1,6 +1,7 @@
 using System.Linq;
 using Turnroot.Characters;
 using Turnroot.Characters.CharacterClass;
+using Turnroot.GameSettings;
 using UnityEngine;
 
 namespace Turnroot.Gameplay.Brain
@@ -11,6 +12,8 @@ namespace Turnroot.Gameplay.Brain
     /// </summary>
     public partial class UnitAppearanceBrain
     {
+        private const string HairShaderName = "Turnroot/Hair Cel Shader";
+
         private void HandleCharacterClassChanged(CharacterInstance character)
         {
             var model = character == null ? null : GetModelForUnit(character.Id);
@@ -28,6 +31,7 @@ namespace Turnroot.Gameplay.Brain
             }
 
             ApplyOutfitMaterials(unit, parts);
+            ApplyAvatarMaterials(unit, parts);
 
             // Generic units don't have blendshapes.
             if (unit.CharacterTemplate.IsUnique)
@@ -133,6 +137,110 @@ namespace Turnroot.Gameplay.Brain
 
             material.SetColor("_Skin_Color", template.SkinColor);
             material.SetColor("_SkinColor", template.SkinColor);
+        }
+
+        /// <summary>
+        /// Sets the skin and hair colors on the head/hands mesh, on the non-battle outfit, and on the hair
+        /// mesh. The head/hands and non-battle outfit use the general avatar mask, where R is skin and G is hair.
+        /// </summary>
+        private void ApplyAvatarMaterials(CharacterInstance unit, UnitModelParts parts)
+        {
+            ApplyAvatarSkinAndHair(parts.GetHeadRenderer(), unit, parts);
+
+            if (!parts.UseBattleOutfit)
+            {
+                foreach (var renderer in parts.OutfitRenderers)
+                {
+                    ApplyAvatarSkinAndHair(renderer, unit, parts);
+                }
+            }
+
+            ApplyHairMaterials(unit, parts);
+        }
+
+        private void ApplyAvatarSkinAndHair(Renderer renderer, CharacterInstance unit, UnitModelParts parts)
+        {
+            if (renderer == null)
+            {
+                return;
+            }
+
+            var sourceMaterials = renderer.sharedMaterials;
+            var materials = new Material[sourceMaterials.Length];
+
+            for (int i = 0; i < sourceMaterials.Length; i++)
+            {
+                var source = sourceMaterials[i];
+                materials[i] = source;
+
+                if (source == null)
+                {
+                    continue;
+                }
+
+                var material = parts.GetOrCreateOutfitClone(
+                    source,
+                    $"{unit.CharacterTemplate.DisplayName}_{source.name}"
+                );
+                ApplyColorSettings(material, unit);
+                material.SetColor("_HairColor", unit.CharacterTemplate.HairColor);
+                materials[i] = material;
+            }
+
+            renderer.sharedMaterials = materials;
+        }
+
+        /// <summary>
+        /// Applies the hair color set that matches the unit's hair color to every TurnrootHair material.
+        /// Generic units have no hair mesh, so nothing is changed for them.
+        /// </summary>
+        private void ApplyHairMaterials(CharacterInstance unit, UnitModelParts parts)
+        {
+            if (parts.Hair == null)
+            {
+                return;
+            }
+
+            if (
+                !GameplayGeneralSettings.Instance.TryGetHairColors(
+                    unit.CharacterTemplate.HairColor,
+                    out var hairColors
+                )
+            )
+            {
+                LogWarning($"ApplyHairMaterials: no hair color set matches the hair color of {unit.CharacterTemplate.DisplayName}");
+                return;
+            }
+
+            foreach (var renderer in parts.Hair.GetComponentsInChildren<Renderer>(true))
+            {
+                var sourceMaterials = renderer.sharedMaterials;
+                var materials = new Material[sourceMaterials.Length];
+
+                for (int i = 0; i < sourceMaterials.Length; i++)
+                {
+                    var source = sourceMaterials[i];
+                    materials[i] = source;
+
+                    if (source == null || source.shader == null || source.shader.name != HairShaderName)
+                    {
+                        continue;
+                    }
+
+                    var material = parts.GetOrCreateOutfitClone(
+                        source,
+                        $"{unit.CharacterTemplate.DisplayName}_{source.name}"
+                    );
+                    material.SetColor("_DarkColor", hairColors.DarkColor);
+                    material.SetColor("_MediumColor", hairColors.MediumColor);
+                    material.SetColor("_HighlightColor", hairColors.HighlightColor);
+                    material.SetColor("_GlowColor", hairColors.HighlightGlowColor);
+                    material.SetColor("_OutlineColor", hairColors.OutlineColor);
+                    materials[i] = material;
+                }
+
+                renderer.sharedMaterials = materials;
+            }
         }
 
         private void ApplyClassTextures(Material material, CharacterClassDataInstance classInst)
