@@ -11,8 +11,6 @@ Shader "Turnroot/General Avatar Cel Shader"
         [Header(Surface)]
         _BaseMap("Base Map", 2D) = "white" {}
         _BaseColor("Base Color Tint", Color) = (1, 1, 1, 1)
-        _BumpMap("Normal Map", 2D) = "bump" {}
-        _BumpScale("Normal Scale", Float) = 1
         _Cutoff("Alpha Clip Threshold", Range(0, 1)) = 0.5
         [HideInInspector] _texcoord("", 2D) = "white" {}
 
@@ -24,6 +22,11 @@ Shader "Turnroot/General Avatar Cel Shader"
         _AvatarMask("Avatar Mask (R = Skin, G = Hair, B = Specular)", 2D) = "black" {}
         _SkinColor("Skin Color", Color) = (1, 0.87, 0.77, 1)
         _HairColor("Hair Color", Color) = (0.35, 0.25, 0.2, 1)
+
+        [Header(Shadow Highlight Mask)]
+        // Channel-packed mask. R forces shadow (1 = always in shadow),
+        // G forces highlight (1 = always fully highlight). Red wins where both are set.
+        _ShadowHighlightMask("Shadow/Highlight Mask (R = Shadow, G = Highlight)", 2D) = "black" {}
 
         [Header(Shadow Band)]
         _ShadowColor("Shadow Color", Color) = (0.35, 0.38, 0.5, 1)
@@ -225,14 +228,13 @@ Shader "Turnroot/General Avatar Cel Shader"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
-            float4 _BumpMap_ST;
             float4 _EmissionMap_ST;
             float4 _HighlightMaskTex_ST;
             float4 _ShadowNoiseTex_ST;
             float4 _AvatarMask_ST;
+            float4 _ShadowHighlightMask_ST;
 
             float4 _BaseColor;
-            float  _BumpScale;
             float  _Cutoff;
 
             float4 _SkinColor;
@@ -272,18 +274,17 @@ Shader "Turnroot/General Avatar Cel Shader"
             CBUFFER_END
 
             TEXTURE2D(_BaseMap);           SAMPLER(sampler_BaseMap);
-            TEXTURE2D(_BumpMap);           SAMPLER(sampler_BumpMap);
             TEXTURE2D(_EmissionMap);       SAMPLER(sampler_EmissionMap);
             TEXTURE2D(_HighlightMaskTex);  SAMPLER(sampler_HighlightMaskTex);
             TEXTURE2D(_ShadowNoiseTex);    SAMPLER(sampler_ShadowNoiseTex);
             TEXTURE2D(_AvatarMask);        SAMPLER(sampler_AvatarMask);
+            TEXTURE2D(_ShadowHighlightMask); SAMPLER(sampler_ShadowHighlightMask);
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float2 uv         : TEXCOORD0;
                 float3 normalOS   : NORMAL;
-                float4 tangentOS  : TANGENT;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -293,10 +294,8 @@ Shader "Turnroot/General Avatar Cel Shader"
                 float2 uv          : TEXCOORD0;
                 float3 positionWS  : TEXCOORD1;
                 float3 normalWS    : TEXCOORD2;
-                float4 tangentWS   : TEXCOORD3;
-                float3 bitangentWS : TEXCOORD4;
-                float4 shadowCoord : TEXCOORD5;
-                float  fogFactor   : TEXCOORD6;
+                float4 shadowCoord : TEXCOORD3;
+                float  fogFactor   : TEXCOORD4;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -310,10 +309,7 @@ Shader "Turnroot/General Avatar Cel Shader"
                 output.positionCS = vertexInput.positionCS;
                 output.positionWS = vertexInput.positionWS;
 
-                VertexNormalInputs normalInput = GetVertexNormalInputs(input.normalOS, input.tangentOS);
-                output.normalWS    = normalInput.normalWS;
-                output.tangentWS   = float4(normalInput.tangentWS, input.tangentOS.w);
-                output.bitangentWS = normalInput.bitangentWS;
+                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
 
                 output.uv = input.uv;
                 output.shadowCoord = GetShadowCoord(vertexInput);
@@ -345,11 +341,8 @@ Shader "Turnroot/General Avatar Cel Shader"
 
                 float3 albedo = baseTex.rgb;
 
-                // ── Normal ────────────────────────────────────────────────
-                float2 uv_Bump = TRANSFORM_TEX(input.uv, _BumpMap);
-                float3 tangentNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv_Bump), _BumpScale);
-                float3x3 tbn = float3x3(input.tangentWS.xyz, input.bitangentWS, input.normalWS);
-                float3 normalWS = normalize(mul(tangentNormal, tbn));
+                // ── Normal (geometric; no normal map) ─────────────────────
+                float3 normalWS = normalize(input.normalWS);
 
                 float3 viewDirWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
 
@@ -385,6 +378,7 @@ Shader "Turnroot/General Avatar Cel Shader"
 
                 float shadowMask = 0.0;
                 float highlightMask = 0.0;
+                float forcedHighlight = 0.0;
 
                 if (IsMatchingLightLayer(mainLight.layerMask, meshRenderingLayers))
                 {
@@ -404,6 +398,13 @@ Shader "Turnroot/General Avatar Cel Shader"
                     highlightMask = smoothstep(_HighlightOffset, _HighlightOffset + highlightEdge, litNoised);
                 }
 
+                // ── Forced shadow / highlight areas (independent of lighting) ──
+                // R = always in shadow, G = always fully highlight. Red wins over
+                // green where both are set, so forced highlight is masked by red.
+                float4 shMask = SAMPLE_TEXTURE2D(_ShadowHighlightMask, sampler_ShadowHighlightMask, TRANSFORM_TEX(input.uv, _ShadowHighlightMask));
+                shadowMask = max(shadowMask, saturate(shMask.r));
+                forcedHighlight = saturate(shMask.g) * (1.0 - saturate(shMask.r));
+
                 // ── Debug mask visualisation ─────────────────────────────
                 if (_ShowCelMasks > 0.5)
                 {
@@ -418,7 +419,7 @@ Shader "Turnroot/General Avatar Cel Shader"
                     : lerp(albedo, albedo * _ShadowColor.rgb, sm);
 
                 // ── Apply highlight band (main light) ────────────────────
-                float hm = saturate((highlightMask - shadowMask) * _HighlightStrength);
+                float hm = max(saturate((highlightMask - shadowMask) * _HighlightStrength), forcedHighlight);
 
                 #if defined(_USE_HIGHLIGHT_MASK_ON)
                 {
@@ -739,19 +740,15 @@ Shader "Turnroot/General Avatar Cel Shader"
 
             CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
-            float4 _BumpMap_ST;
-            float  _BumpScale;
             float  _Cutoff;
             CBUFFER_END
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-            TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
-                float4 tangentOS  : TANGENT;
                 float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -761,8 +758,6 @@ Shader "Turnroot/General Avatar Cel Shader"
                 float4 positionCS  : SV_POSITION;
                 float2 uv          : TEXCOORD0;
                 float3 normalWS    : TEXCOORD1;
-                float3 tangentWS   : TEXCOORD2;
-                float3 bitangentWS : TEXCOORD3;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -783,10 +778,7 @@ Shader "Turnroot/General Avatar Cel Shader"
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv         = input.uv;
 
-                VertexNormalInputs ni = GetVertexNormalInputs(input.normalOS, input.tangentOS);
-                output.normalWS    = ni.normalWS;
-                output.tangentWS   = ni.tangentWS;
-                output.bitangentWS = ni.bitangentWS;
+                output.normalWS   = TransformObjectToWorldNormal(input.normalOS);
                 return output;
             }
 
@@ -802,10 +794,7 @@ Shader "Turnroot/General Avatar Cel Shader"
                 float4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
                 clip(base.a - _Cutoff);
 
-                float2 uv_Bump = TRANSFORM_TEX(input.uv, _BumpMap);
-                float3 tangentNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv_Bump), _BumpScale);
-                float3x3 tbn = float3x3(input.tangentWS, input.bitangentWS, input.normalWS);
-                float3 normalWS = normalize(mul(tangentNormal, tbn));
+                float3 normalWS = normalize(input.normalWS);
 
                 // _CameraNormalsTexture is read back elsewhere with a plain
                 // "rgb * 2 - 1" unpack, so it must be written as "* 0.5 + 0.5"
