@@ -18,9 +18,10 @@ Shader "Turnroot/General Avatar Cel Shader"
 
         [Header(Avatar Colors)]
         // Channel-packed mask. R selects the skin region (replaced by Skin Color),
-        // G selects the hair region (eyebrows, facial hair, replaced by Hair Color).
+        // G selects the hair region (eyebrows, facial hair, replaced by Hair Color),
+        // B is the specular mask (0 = none, 1 = full highlight strength).
         // Set from Visuals.cs at spawn.
-        _AvatarMask("Avatar Mask (R = Skin, G = Hair)", 2D) = "black" {}
+        _AvatarMask("Avatar Mask (R = Skin, G = Hair, B = Specular)", 2D) = "black" {}
         _SkinColor("Skin Color", Color) = (1, 0.87, 0.77, 1)
         _HairColor("Hair Color", Color) = (0.35, 0.25, 0.2, 1)
 
@@ -58,8 +59,7 @@ Shader "Turnroot/General Avatar Cel Shader"
 
         [Header(Specular)]
         [Toggle(_USE_SPECULAR_ON)] _UseSpecular("Use Specular", Float) = 0
-        // Mask R: 0 = none, 0.5 = white at half intensity, 1 = pure white (screened over base color).
-        _SpecularMaskTex("Specular Mask (R)", 2D) = "black" {}
+        // Specular mask is read from the Avatar Mask blue channel.
         // 0 = tight/small highlight, 1 = broad/large highlight.
         _SpecularRoughness("Roughness (Highlight Size)", Range(0, 1)) = 0.5
         _SpecularSoftness("Highlight Edge Softness", Range(0.001, 1)) = 0.05
@@ -229,7 +229,6 @@ Shader "Turnroot/General Avatar Cel Shader"
             float4 _EmissionMap_ST;
             float4 _HighlightMaskTex_ST;
             float4 _ShadowNoiseTex_ST;
-            float4 _SpecularMaskTex_ST;
             float4 _AvatarMask_ST;
 
             float4 _BaseColor;
@@ -277,7 +276,6 @@ Shader "Turnroot/General Avatar Cel Shader"
             TEXTURE2D(_EmissionMap);       SAMPLER(sampler_EmissionMap);
             TEXTURE2D(_HighlightMaskTex);  SAMPLER(sampler_HighlightMaskTex);
             TEXTURE2D(_ShadowNoiseTex);    SAMPLER(sampler_ShadowNoiseTex);
-            TEXTURE2D(_SpecularMaskTex);   SAMPLER(sampler_SpecularMaskTex);
             TEXTURE2D(_AvatarMask);        SAMPLER(sampler_AvatarMask);
 
             struct Attributes
@@ -505,8 +503,8 @@ Shader "Turnroot/General Avatar Cel Shader"
                 float3 basePart = litColor;
                 #if defined(_USE_SPECULAR_ON)
                 {
-                    float2 uv_Spec = TRANSFORM_TEX(input.uv, _SpecularMaskTex);
-                    float  specMask = SAMPLE_TEXTURE2D(_SpecularMaskTex, sampler_SpecularMaskTex, uv_Spec).r;
+                    float2 uv_Spec = TRANSFORM_TEX(input.uv, _AvatarMask);
+                    float  specMask = SAMPLE_TEXTURE2D(_AvatarMask, sampler_AvatarMask, uv_Spec).b;
 
                     // Roughness widens the Blinn-Phong lobe: low = small/sharp, high = broad.
                     float3 halfDir = normalize(mainLight.direction + viewDirWS);
