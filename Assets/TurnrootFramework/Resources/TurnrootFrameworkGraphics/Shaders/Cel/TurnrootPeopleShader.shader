@@ -4,7 +4,8 @@ Shader "Turnroot/People Shader"
     {
         [Header(Outline)]
         [Toggle(_USE_OUTLINES_ON)] _UseOutlines("Use Outlines", Float) = 0
-        _OutlineWidth("Outline Width (screen)", Range(0, 0.02)) = 0.004
+        _OutlineWidth("Outline Width", Range(0, 0.02)) = 0.004
+        [Toggle(_OUTLINE_WORLD_SPACE)] _OutlineWorldSpace("World Space Outline (off = screen)", Float) = 0
         _OutlineSilhouette("Silhouette Bias", Range(0, 4)) = 1
         _OutlineColor("Outline Color", Color) = (0, 0, 0, 1)
 
@@ -95,6 +96,7 @@ Shader "Turnroot/People Shader"
             #pragma vertex   outlineVert
             #pragma fragment outlineFrag
             #pragma shader_feature_local _USE_OUTLINES_ON
+            #pragma shader_feature_local _OUTLINE_WORLD_SPACE
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -132,6 +134,10 @@ Shader "Turnroot/People Shader"
                 float3 viewDirWS  = GetWorldSpaceNormalizeViewDir(positionWS);
                 float silhouette  = pow(saturate(1.0 - abs(dot(normalWS, viewDirWS))), _OutlineSilhouette);
 
+                #if defined(_OUTLINE_WORLD_SPACE)
+                // World-space hull: the line width scales with distance from the camera.
+                positionWS += normalWS * _OutlineWidth * silhouette;
+                #endif
                 float4 positionCS = TransformWorldToHClip(positionWS);
                 float2 normalCS   = mul((float3x3)UNITY_MATRIX_VP, normalWS).xy;
                 float  aspect     = _ScreenParams.x / _ScreenParams.y;
@@ -141,7 +147,9 @@ Shader "Turnroot/People Shader"
                 {
                     normalCS /= normalLen;
                     normalCS.x /= aspect;
+                #if !defined(_OUTLINE_WORLD_SPACE)
                     positionCS.xy += normalCS * _OutlineWidth * silhouette * positionCS.w;
+                #endif
                 }
 
                 output.positionCS = positionCS;
@@ -381,8 +389,9 @@ Shader "Turnroot/People Shader"
                 // R = always in shadow, G = always fully highlight. Red wins over
                 // green where both are set, so forced highlight is masked by red.
                 float4 peopleMask = SAMPLE_TEXTURE2D(_PeopleMask, sampler_PeopleMask, TRANSFORM_TEX(input.uv, _PeopleMask));
-                shadowMask = max(shadowMask, saturate(peopleMask.r));
-                forcedHighlight = saturate(peopleMask.g) * (1.0 - saturate(peopleMask.r));
+                float forcedShadow = saturate(peopleMask.r);
+                shadowMask = max(shadowMask, forcedShadow);
+                forcedHighlight = saturate(peopleMask.g) * (1.0 - forcedShadow);
 
                 // ── Debug mask visualisation ─────────────────────────────
                 if (_ShowCelMasks > 0.5)
@@ -392,7 +401,8 @@ Shader "Turnroot/People Shader"
                 }
 
                 // ── Apply shadow band ─────────────────────────────────────
-                float sm = saturate(shadowMask * _ShadowStrength);
+                // Forced (red) shadow always reaches full strength, regardless of _ShadowStrength.
+                float sm = saturate(max(shadowMask * _ShadowStrength, forcedShadow));
                 float3 litColor = (_ShadowColorReplace > 0.5)
                     ? lerp(albedo, _ShadowColor.rgb, sm)
                     : lerp(albedo, albedo * _ShadowColor.rgb, sm);
@@ -473,7 +483,8 @@ Shader "Turnroot/People Shader"
                     float addGray = dot(additionalRgb, float3(0.2126, 0.7152, 0.0722));
                     additionalRgb = saturate(addGray + (additionalRgb - addGray) * _HighlightSaturation);
 
-                    litColor = 1.0 - (1.0 - litColor) * (1.0 - saturate(additionalRgb));
+                    // Forced shadow areas receive no additional-light contribution.
+                    litColor = 1.0 - (1.0 - litColor) * (1.0 - saturate(additionalRgb) * (1.0 - forcedShadow));
                 }
                 #endif // _ADDITIONAL_LIGHTS
 
@@ -496,7 +507,7 @@ Shader "Turnroot/People Shader"
                     float  litAmount = saturate(dot(normalWS, mainLight.direction))
                         * mainLight.shadowAttenuation * mainLight.distanceAttenuation;
 
-                    float  spec = saturate(specMask * specGate * litAmount);
+                    float  spec = saturate(specMask * specGate * litAmount) * (1.0 - forcedShadow);
                     float3 screenLayer = lerp(litColor, 1.0, saturate(_SpecularWhiteAmount));
                     float3 screened = 1.0 - (1.0 - litColor) * (1.0 - screenLayer);
                     basePart = lerp(litColor, screened, spec);
@@ -510,7 +521,7 @@ Shader "Turnroot/People Shader"
                     float  nv = dot(normalWS, viewDirWS);
                     float  rim = 1.0 - nv;
                     float  rimSmooth = smoothstep(_FresnelRange, _FresnelRange + _FresnelHardness, rim);
-                    color += (_FresnelColor.rgb * _FresnelPower) * saturate(rimSmooth);
+                    color += (_FresnelColor.rgb * _FresnelPower) * saturate(rimSmooth) * (1.0 - forcedShadow);
                 }
                 #endif
 
