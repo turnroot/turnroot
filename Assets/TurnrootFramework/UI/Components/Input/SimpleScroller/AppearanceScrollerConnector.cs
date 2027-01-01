@@ -85,7 +85,13 @@ namespace Turnroot.UI
                 choices[i] = prefix + " " + i.ToString();
             }
             scroller.SetChoices(choices, selected: StartsSelected);
-            ColorPreviewImage.color = colorList[0];
+            SetPreviewImageColor(colorList[0]);
+        }
+
+        private void SetPreviewImageColor(Color color)
+        {
+            color.a = 1f;
+            ColorPreviewImage.color = color;
         }
 
         private void ParseModelList(GameObject[] modelList, string prefix)
@@ -132,7 +138,7 @@ namespace Turnroot.UI
                 return;
             }
 
-            ColorPreviewImage.color = GetColorFromChoice(scroller.SelectedChoice);
+            SetPreviewImageColor(GetColorFromChoice(scroller.SelectedChoice));
         }
     }
 }
