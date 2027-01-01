@@ -6,7 +6,9 @@ Shader "Turnroot/Hair Cel Shader"
         [Toggle(_USE_OUTLINES_ON)] _UseOutlines("Use Outlines", Float) = 0
         _OutlineWidth("Outline Width", Range(0, 0.02)) = 0.004
         [Toggle(_OUTLINE_WORLD_SPACE)] _OutlineWorldSpace("World Space Outline (off = screen)", Float) = 0
-        _OutlineSilhouette("Silhouette Bias", Range(0, 4)) = 1
+        _OutlineSilhouette("Silhouette Bias (at Bias Distance)", Range(0, 4)) = 1
+        // Distance (m) at which the silhouette bias reaches its full value. Bias is 0 up close.
+        _OutlineBiasDistance("Silhouette Bias Distance (m)", Float) = 10
         // Also used as the line art color (mask blue channel).
         _OutlineColor("Outline / Line Art Color", Color) = (0, 0, 0, 1)
 
@@ -62,10 +64,6 @@ Shader "Turnroot/Hair Cel Shader"
             Tags { "LightMode" = "SRPDefaultUnlit" }
             Cull Front
             ZWrite On
-            // Push the hull slightly back in depth so front-facing hair at the same depth
-            // (where precision runs out at distance) wins the depth test instead of being
-            // covered by black hull patches.
-            Offset 1, 1
 
             HLSLPROGRAM
             #pragma vertex   outlineVert
@@ -79,6 +77,7 @@ Shader "Turnroot/Hair Cel Shader"
             CBUFFER_START(UnityPerMaterial)
             float  _OutlineWidth;
             float  _OutlineSilhouette;
+            float  _OutlineBiasDistance;
             float4 _OutlineColor;
             CBUFFER_END
 
@@ -102,12 +101,15 @@ Shader "Turnroot/Hair Cel Shader"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 // Offset in clip space so the line keeps a constant screen width, and weight the
-                // offset toward silhouette edges. Front-facing strands get almost none, which stops
-                // the back-facing hull from showing through the strands in front.
+                // offset toward silhouette edges. The silhouette bias ramps up with camera distance
+                // (0 up close, _OutlineSilhouette at _OutlineBiasDistance), so far-away strands only
+                // get outlined at their edges instead of filling in solid black.
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 float3 normalWS   = TransformObjectToWorldNormal(input.normalOS);
                 float3 viewDirWS  = GetWorldSpaceNormalizeViewDir(positionWS);
-                float silhouette  = pow(saturate(1.0 - abs(dot(normalWS, viewDirWS))), _OutlineSilhouette);
+                float dist        = length(positionWS - _WorldSpaceCameraPos);
+                float bias        = lerp(0.0, _OutlineSilhouette, saturate(dist / max(_OutlineBiasDistance, 1e-4)));
+                float silhouette  = pow(saturate(1.0 - abs(dot(normalWS, viewDirWS))), bias);
 
                 #if defined(_OUTLINE_WORLD_SPACE)
                 // World-space hull: the line width scales with distance from the camera.
