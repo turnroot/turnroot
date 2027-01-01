@@ -4,7 +4,8 @@ Shader "Turnroot/Generic Cel Shader"
     {
         [Header(Outline)]
         [Toggle(_USE_OUTLINES_ON)] _UseOutlines("Use Outlines", Float) = 0
-        _OutlineWidth("Outline Width (screen)", Range(0, 0.02)) = 0.004
+        _OutlineWidth("Outline Width", Range(0, 0.02)) = 0.004
+        [Toggle(_OUTLINE_WORLD_SPACE)] _OutlineWorldSpace("World Space Outline (off = screen)", Float) = 0
         _OutlineSilhouette("Silhouette Bias", Range(0, 4)) = 1
         _OutlineColor("Outline Color", Color) = (0, 0, 0, 1)
 
@@ -90,6 +91,7 @@ Shader "Turnroot/Generic Cel Shader"
             #pragma vertex   outlineVert
             #pragma fragment outlineFrag
             #pragma shader_feature_local _USE_OUTLINES_ON
+            #pragma shader_feature_local _OUTLINE_WORLD_SPACE
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -127,6 +129,10 @@ Shader "Turnroot/Generic Cel Shader"
                 float3 viewDirWS  = GetWorldSpaceNormalizeViewDir(positionWS);
                 float silhouette  = pow(saturate(1.0 - abs(dot(normalWS, viewDirWS))), _OutlineSilhouette);
 
+                #if defined(_OUTLINE_WORLD_SPACE)
+                // World-space hull: the line width scales with distance from the camera.
+                positionWS += normalWS * _OutlineWidth * silhouette;
+                #endif
                 float4 positionCS = TransformWorldToHClip(positionWS);
                 float2 normalCS   = mul((float3x3)UNITY_MATRIX_VP, normalWS).xy;
                 float  aspect     = _ScreenParams.x / _ScreenParams.y;
@@ -136,7 +142,9 @@ Shader "Turnroot/Generic Cel Shader"
                 {
                     normalCS /= normalLen;
                     normalCS.x /= aspect;
+                #if !defined(_OUTLINE_WORLD_SPACE)
                     positionCS.xy += normalCS * _OutlineWidth * silhouette * positionCS.w;
+                #endif
                 }
 
                 output.positionCS = positionCS;
